@@ -184,7 +184,7 @@ function CreateWorkspace({ onClose, onDone }: { onClose: () => void; onDone: () 
   return (
     <Modal title="New workspace" onClose={onClose}>
       <form className="form-grid admin-form" onSubmit={submit}>
-        <Field label="Name" hint="Shown in the sidebar and on every page.">
+        <Field label="Name" hint="Shown on cards, in the Where picker and on every page.">
           <input
             value={name}
             maxLength={64}

@@ -46,4 +46,10 @@ describe("keyboard shortcuts", () => {
     const listed = SHORTCUTS.flatMap((g) => g.items.flatMap((s) => s.keys.map((k) => k.join("+"))));
     for (const k of ["?", "/", "N", "Ctrl+K", "Esc"]) expect(listed).toContain(k);
   });
+
+  it("the overlay lists the viewer's keys too", () => {
+    const viewer = SHORTCUTS.find((g) => g.title === "Attachment viewer");
+    const keys = viewer?.items.flatMap((s) => s.keys.map((k) => k.join("+"))) ?? [];
+    for (const k of ["←", "→", "0", "F", "Esc"]) expect(keys).toContain(k);
+  });
 });

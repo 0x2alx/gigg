@@ -139,6 +139,22 @@
 - Attachment quota: a workspace's use is now what its attachments take on disk. Image previews
   count, and a file attached several times in a workspace (stored once) counts once; the upload
   check counts the same way, preview included.
+- **PostgreSQL** as an alternative to SQLite: set `GIGG_DATABASE_URL` (or `GIGG_DATABASE_URL_FILE`) to a
+  `postgres://` URL; unset, the data stays in SQLite as before. A new database starts at the PostgreSQL
+  baseline and later migrations run on both. The nightly and pre-migration snapshots are SQLite only, and
+  there is no tool to move an existing SQLite board yet. See [Configuration](docs/reference/configuration.md#postgresql).
+- Templates and recurring gigs: **Starts in** chooses where their gigs start: **Project default**,
+  **Backlog** or **To-Do** (`start_category`: `backlog` or `todo` in the API and MCP; empty for the
+  project's default status). Backlog keeps a recurring job's gigs away from a runner until someone moves
+  them. Migration 0023 adds the column.
+- The **?** shortcuts list also shows the attachment viewer's keys and the profile picture crop keys.
+- Docs: the README, user guide and reference were checked against the code. Among the fixes: the README's
+  agent key example used a `-workspace` flag `key-add` doesn't have (it's `-reach`) and, like the CLI
+  reference's runner key examples, lacked `gigs:work`, without which an agent can't move its gigs (the
+  runner examples now use the runner protocol's scopes); the MCP reference
+  gained the missing parameters (`assignees`, `followers`, `auto_archive_minutes`, `start_category`); the
+  access reference lists the attachment permissions; the API reference has the `/shared/*` lists and the
+  current limits.
 
 ## 0.1.0 (2026-11-19)
 

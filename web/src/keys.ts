@@ -45,6 +45,22 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [["@"]], what: "Mention someone" },
     ],
   },
+  {
+    title: "Attachment viewer",
+    items: [
+      { keys: [["←"], ["→"]], what: "Previous or next attachment (at fit, not while zoomed in)" },
+      { keys: [["0"]], what: "Fit the image again" },
+      { keys: [["F"]], what: "Fullscreen on or off" },
+      { keys: [["Esc"]], what: "Leave fullscreen, then close the viewer" },
+    ],
+  },
+  {
+    title: "Picture crop (Profile)",
+    items: [
+      { keys: [["←"], ["→"], ["↑"], ["↓"]], what: "Move the square" },
+      { keys: [["+"], ["−"]], what: "Zoom in or out" },
+    ],
+  },
 ];
 
 export interface KeyLike {
