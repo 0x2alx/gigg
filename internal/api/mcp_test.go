@@ -185,6 +185,35 @@ func TestMCP(t *testing.T) {
 	if r.IsError || !strings.Contains(text(r), `"title":"Weekly report"`) || !strings.Contains(text(r), `"template_uses":2`) {
 		t.Fatalf("pair a template and a schedule: %s", text(r))
 	}
+	// make the next occurrence now: its gig at once, made by that recurring gig; another workspace's is refused
+	var paired struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.Unmarshal([]byte(text(r)), &paired)
+	r = call("make_next_now", map[string]any{"id": paired.ID})
+	if r.IsError || !strings.Contains(text(r), `"title":"Weekly report"`) || !strings.Contains(text(r), fmt.Sprintf(`"recurrence_id":%d`, paired.ID)) {
+		t.Fatalf("make_next_now: %s", text(r))
+	}
+	if r = call("make_next_now", map[string]any{"id": e.ids["atlas.rec"]}); !r.IsError || strings.Contains(text(r), "atlas secret") {
+		t.Fatalf("make_next_now on another workspace's recurring gig: %s", text(r))
+	}
+	// custom field filters on list_gigs, the same as the REST list's field=<id>:<value>
+	code, out, _ := e.req("POST", "/workspaces/scout/fields", `{"name":"Size","kind":"select","options":["S","L"]}`, e.ada())
+	e.ok(code, out, 201)
+	var size struct {
+		ID int64 `json:"id"`
+	}
+	_ = json.Unmarshal(out, &size)
+	code, out, _ = e.req("PATCH", "/gigs/GIG-2/custom", fmt.Sprintf(`{"values":{"%d":"L"}}`, size.ID), e.ada())
+	e.ok(code, out, 200)
+	r = call("list_gigs", map[string]any{"field": []string{fmt.Sprintf("%d:L", size.ID)}})
+	if r.IsError || !strings.Contains(text(r), `"key":"GIG-2"`) || strings.Contains(text(r), `"key":"GIG-1"`) {
+		t.Fatalf("list_gigs field L: %s", text(r))
+	}
+	r = call("list_gigs", map[string]any{"field": []string{fmt.Sprintf("%d:S", size.ID)}})
+	if r.IsError || strings.Contains(text(r), `"key":"GIG-2"`) {
+		t.Fatalf("list_gigs field S: %s", text(r))
+	}
 	r = call("save_schedule", map[string]any{"id": sched.ID, "window_start": "15:00"})
 	if r.IsError || !strings.Contains(text(r), `"window_start":"15:00"`) || !strings.Contains(text(r), `"name":"Fridays"`) || !strings.Contains(text(r), `"uses":1`) {
 		t.Fatalf("change a schedule: %s", text(r))

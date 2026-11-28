@@ -124,20 +124,21 @@ type (
 		Hours     *int   `json:"hours,omitempty" jsonschema:"No progress for at least this many hours (default 24)"`
 	}
 	listGigsArgs struct {
-		Workspace   string `json:"workspace,omitempty" jsonschema:"Workspace id or slug; omit for every workspace in reach (a limited key: its first place)"`
-		Project     int64  `json:"project,omitempty" jsonschema:"Project id"`
-		Category    string `json:"category,omitempty" jsonschema:"backlog, todo, doing, waiting, done or cancelled"`
-		Label       string `json:"label,omitempty" jsonschema:"Label name"`
-		Q           string `json:"q,omitempty" jsonschema:"Text search in titles, descriptions and comments"`
-		PriorityMin int64  `json:"priority_min,omitempty" jsonschema:"0-4"`
-		Sort        string `json:"sort,omitempty" jsonschema:"board (default) or e.g. -priority,due"`
-		Limit       int    `json:"limit,omitempty" jsonschema:"Default 50, max 500"`
-		Cursor      string `json:"cursor,omitempty"`
-		Archived    string `json:"archived,omitempty" jsonschema:"only or include (archived gigs are hidden by default)"`
-		Parent      int64  `json:"parent,omitempty" jsonschema:"Only subgigs of this gig id"`
-		Blocked     bool   `json:"blocked,omitempty" jsonschema:"Only gigs with an open blocker"`
-		Recurring   string `json:"recurring,omitempty" jsonschema:"Gigs a recurring gig made: hide or only (default: all)"`
-		AlwaysRun   string `json:"always_run,omitempty" jsonschema:"Always-run gigs: hide or only (default: all)"`
+		Workspace   string   `json:"workspace,omitempty" jsonschema:"Workspace id or slug; omit for every workspace in reach (a limited key: its first place)"`
+		Project     int64    `json:"project,omitempty" jsonschema:"Project id"`
+		Category    string   `json:"category,omitempty" jsonschema:"backlog, todo, doing, waiting, done or cancelled"`
+		Label       string   `json:"label,omitempty" jsonschema:"Label name"`
+		Q           string   `json:"q,omitempty" jsonschema:"Text search in titles, descriptions and comments"`
+		PriorityMin int64    `json:"priority_min,omitempty" jsonschema:"0-4"`
+		Sort        string   `json:"sort,omitempty" jsonschema:"board (default) or e.g. -priority,due"`
+		Limit       int      `json:"limit,omitempty" jsonschema:"Default 50, max 500"`
+		Cursor      string   `json:"cursor,omitempty"`
+		Archived    string   `json:"archived,omitempty" jsonschema:"only or include (archived gigs are hidden by default)"`
+		Parent      int64    `json:"parent,omitempty" jsonschema:"Only subgigs of this gig id"`
+		Blocked     bool     `json:"blocked,omitempty" jsonschema:"Only gigs with an open blocker"`
+		Recurring   string   `json:"recurring,omitempty" jsonschema:"Gigs a recurring gig made: hide or only (default: all)"`
+		AlwaysRun   string   `json:"always_run,omitempty" jsonschema:"Always-run gigs: hide or only (default: all)"`
+		Field       []string `json:"field,omitempty" jsonschema:"Custom field filters, each <field id>:<value>, all must match (at most 20): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone means no value set. Field ids: list_fields"`
 	}
 	gigArg struct {
 		Gig string `json:"gig" jsonschema:"Gig id or key, e.g. GIG-12"`
@@ -413,6 +414,9 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 				}
 				if in.Limit != 0 {
 					q.Set("limit", strconv.Itoa(in.Limit))
+				}
+				for _, f := range in.Field {
+					q.Add("field", f)
 				}
 				return toolResult(span(ctx, in.Workspace, "/gigs", q))
 			})
@@ -709,6 +713,12 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 					path += "?" + strings.Join(q, "&")
 				}
 				return toolResult(call("DELETE", path, nil, nil))
+			})
+		addToolIf(p.AllowedAnywhere("create_gigs"), s, &mcp.Tool{Name: "make_next_now", Description: "Make a recurring gig's next occurrence now, to try it without waiting: its gig is created at once with its window starting now (the window keeps its length). That occurrence then counts as made, so the schedule carries on with the one after it.", Annotations: rw("Make next occurrence now", false)},
+			func(ctx context.Context, _ *mcp.CallToolRequest, in struct {
+				ID int64 `json:"id" jsonschema:"Recurring gig id"`
+			}) (*mcp.CallToolResult, any, error) {
+				return toolResult(call("POST", fmt.Sprintf("/recurrences/%d/make-now", in.ID), nil, nil))
 			})
 	}
 	addScheduleTools(s, p, call, ws)
