@@ -31,7 +31,7 @@ export function InboxPage() {
             {items && items.length > 0 && <span className="count count-alert big">{items.length}</span>}
             <HelpButton topic="inbox" label="Help: inbox and notifications" />
           </h1>
-          <p className="muted small">Gigs waiting for you, oldest question first.</p>
+          <p className="muted small">Gigs waiting for a person, the one changed longest ago first.</p>
         </div>
       </header>
       {err && <p className="danger">{err}</p>}

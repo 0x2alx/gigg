@@ -92,6 +92,9 @@ steps = [
     {"goto": "/board/p/1/g/PLT-4"},
     {"wait": "section[aria-label='Agent run']"},
     {"wait": 1500},
+    # the section folds to a one-line summary: open it, so the shot shows the settings
+    {"eval": "(() => { const b = document.querySelector(\"section[aria-label='Agent run'] .tp-fold-head[aria-expanded=false]\"); if (b) b.click(); return true; })()", "expect": True},
+    {"wait": 400},
     # the section itself (the panel can't scroll it to the top: it's near the end), scrolled at once
     # (the panel scrolls smoothly, and the shot would catch it on the way)
     {"eval": "(() => { document.querySelector(\"section[aria-label='Agent run']\").scrollIntoView({ block: 'center', behavior: 'instant' }); return true; })()", "expect": True},

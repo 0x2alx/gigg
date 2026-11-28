@@ -317,6 +317,13 @@
    "wait": 1500
   },
   {
+   "eval": "(() => { const b = document.querySelector(\"section[aria-label='Agent run'] .tp-fold-head[aria-expanded=false]\"); if (b) b.click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": 400
+  },
+  {
    "eval": "(() => { document.querySelector(\"section[aria-label='Agent run']\").scrollIntoView({ block: 'center', behavior: 'instant' }); return true; })()",
    "expect": true
   },
