@@ -21,7 +21,7 @@ variables are read by `gigg serve`, `gigg healthcheck` and `gigg admin`. An inva
 | `GIGG_BACKUP_AT` | `03:30` | Local time (`HH:MM`, 24 h) of the nightly database snapshot, or `off` to disable it. |
 | `GIGG_DEFAULT_TZ` | `UTC` | IANA time zone for schedules and recurring gigs that name none and whose creator has no time zone preference (Profile). Also the default of `GIGG_BACKUP_TZ`. The zone database is built into the binary. |
 | `GIGG_BACKUP_TZ` | `GIGG_DEFAULT_TZ` | IANA time zone `GIGG_BACKUP_AT` is read in. |
-| `GIGG_STALE_RUN_HOURS` | `6` | A run that sends no heartbeat (start or progress) for this many hours (1-168) is closed as `interrupted` by the server's housekeeping. |
+| `GIGG_STALE_RUN_HOURS` | `6` | A run that sends no heartbeat (start or progress) for this many hours (6-168) is closed as `interrupted` by the server's housekeeping. It can't be set lower than 6: a run may go quiet for up to its longest timeout, 5 h (`run_timeout_minutes` 300), and must not be closed for that. |
 | `GIGG_BACKUP_KEEP` | `7` | How many nightly snapshots to keep (1-365). |
 | `GIGG_REMOTE_FONTS` | on | The 20 fonts the theme editor offers are bundled, so pages never contact Google on their own; another Google Fonts family loads only after someone presses **Load from Google Fonts** on the Themes page (kept per browser). `off` removes Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) from the Content-Security-Policy and hides that button. Any other value leaves them allowed. |
 | `GIGG_SOURCE_URL` | `https://github.com/0x2alx/gigg` | Where users get this server's source code, linked at the bottom of the profile page. gigg is under the AGPL-3.0: if you run a changed version for others, point this at your changed source. |

@@ -299,7 +299,7 @@ them; applying them is the runner's job.
 | `effort` | `low`, `medium`, `high`, `xhigh`, `max`, or `""` = the agent's default | Effort level for the agent. Note: gigg only stores it; how it reaches the agent (flag, setting or environment) depends on the agent CLI and the runner. |
 | `always_run` | boolean | Run the gig whatever the runner's usage budget, day or night. On the server side it ranks first in claims and counts against `daily_cap` but not `night_cap`. Pauses and caps still apply. |
 | `allowed_tools` | up to 64 rules, each up to 500 characters; `[]` = none | Tools the agent may use for this gig, as Claude Code permission rules. |
-| `run_timeout_minutes` | 5-300, or `null` = the agent's default | How long the runner lets one run go before it stops the agent. A runner should cap it at its own ceiling. It stays under the time after which the server closes a run that sends no heartbeat (`GIGG_STALE_RUN_HOURS`, 6 h by default). |
+| `run_timeout_minutes` | 5-300, or `null` = the agent's default | How long the runner lets one run go before it stops the agent. A runner should cap it at its own ceiling. It stays under the time after which the server closes a run that sends no heartbeat (`GIGG_STALE_RUN_HOURS`, 6 h by default and at least 6 h, so always over the 5 h maximum). |
 
 `allowed_tools` rules are one rule per entry: a tool name (`Read`, `Bash`, `WebFetch`,
 `mcp__server__tool`) optionally followed by a specifier in parentheses (`Bash(git status *)`,

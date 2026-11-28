@@ -60,13 +60,14 @@ func TestListenersAndHosts(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	cases := map[string]map[string]string{
-		"only cert":    {"GIGG_TLS_CERT": "/c"},
-		"bad url":      {"GIGG_PUBLIC_URL": "ftp://x"},
-		"url path":     {"GIGG_PUBLIC_URL": "https://x/board"},
-		"bad cidr":     {"GIGG_TRUSTED_PROXIES": "10.0.0.0/99"},
-		"bad addr":     {"GIGG_LISTEN": "8080"},
-		"same address": {"GIGG_LISTEN": ":8080", "GIGG_LISTEN_INTERNAL": ":8080"},
-		"bad zone":     {"GIGG_DEFAULT_TZ": "Mars/Olympus"},
+		"only cert":                        {"GIGG_TLS_CERT": "/c"},
+		"bad url":                          {"GIGG_PUBLIC_URL": "ftp://x"},
+		"url path":                         {"GIGG_PUBLIC_URL": "https://x/board"},
+		"bad cidr":                         {"GIGG_TRUSTED_PROXIES": "192.0.2.0/99"},
+		"bad addr":                         {"GIGG_LISTEN": "8080"},
+		"same address":                     {"GIGG_LISTEN": ":8080", "GIGG_LISTEN_INTERNAL": ":8080"},
+		"bad zone":                         {"GIGG_DEFAULT_TZ": "Mars/Olympus"},
+		"stale runs under a run's timeout": {"GIGG_STALE_RUN_HOURS": "5"},
 	}
 	for name, m := range cases {
 		if _, err := load(env(m)); err == nil {
@@ -77,5 +78,12 @@ func TestErrors(t *testing.T) {
 	c, err := load(env(map[string]string{"GIGG_LISTEN_bad": ":1", "GIGG_LISTEN_": ":2"}))
 	if err != nil || len(c.Listeners) != 1 {
 		t.Fatalf("odd names: %v %+v", err, c.Listeners)
+	}
+}
+
+func TestStaleRunHours(t *testing.T) {
+	c, err := load(env(map[string]string{"GIGG_STALE_RUN_HOURS": "6"}))
+	if err != nil || c.StaleRunHours != 6 {
+		t.Fatalf("6 h: %v %d", err, c.StaleRunHours)
 	}
 }

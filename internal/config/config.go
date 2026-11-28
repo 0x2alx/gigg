@@ -16,6 +16,11 @@ import (
 	"time"
 )
 
+// MinStaleRunHours: the server must not close a run that is merely quiet within its own timeout, so the
+// stale-run limit stays above the longest run_timeout_minutes (store.RunTimeoutMax, 300 = 5 h; a test
+// in internal/api keeps the two in step).
+const MinStaleRunHours = 6
+
 // Listener is one address gigg serves on. The main listener is always present; extra listeners are
 // named and optional (for example "internal": plain HTTP for local API clients).
 type Listener struct {
@@ -42,7 +47,8 @@ type Config struct {
 	// DefaultTZ: the IANA time zone used when neither the request nor the user's preference names
 	// one (schedules), and for the nightly snapshot unless GIGG_BACKUP_TZ says otherwise.
 	DefaultTZ string
-	// StaleRunHours: a run with no heartbeat for this many hours is closed as interrupted.
+	// StaleRunHours: a run with no heartbeat for this many hours is closed as interrupted; at least
+	// MinStaleRunHours.
 	StaleRunHours int
 	RemoteFonts   bool
 	SourceURL     string // where users get this server's source (AGPL-3.0 section 13)
@@ -98,8 +104,8 @@ func load(get func(string) string, environ []string) (*Config, error) {
 	c.StaleRunHours = 6
 	if v := get("GIGG_STALE_RUN_HOURS"); v != "" {
 		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 || n > 168 {
-			errs = append(errs, fmt.Errorf("GIGG_STALE_RUN_HOURS is 1-168: %q", v))
+		if err != nil || n < MinStaleRunHours || n > 168 {
+			errs = append(errs, fmt.Errorf("GIGG_STALE_RUN_HOURS is %d-168 (a run may go quiet for up to its 5 h timeout): %q", MinStaleRunHours, v))
 		}
 		c.StaleRunHours = n
 	}
