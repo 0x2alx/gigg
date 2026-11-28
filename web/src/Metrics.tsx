@@ -1,6 +1,7 @@
 // Metrics: what was done over a period, in numbers and small charts: gigs created and done, agent runs
 // by outcome, cost and tokens, errands, recurring gigs. Everything comes from GET /metrics and is drawn
 // here as inline SVG (no chart library, no outside calls). You see what you may see anywhere else.
+import { HelpButton } from "./help";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useApp } from "./App";
 import { localTZ } from "./recurrence";
@@ -92,7 +93,7 @@ export function MetricsPage() {
     <div className="metrics">
       <header className="page-head">
         <div>
-          <h1>Metrics</h1>
+          <h1>Metrics<HelpButton topic="metrics" label="Help: metrics" /></h1>
           <p className="muted small">Gigs, agent runs, cost and errands over a period, for the workspaces and projects you can see. Days are cut in {data?.tz ?? tz}.</p>
         </div>
       </header>

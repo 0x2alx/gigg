@@ -10,7 +10,7 @@ const Markdown = lazy(() => import("./markdown").then((m) => ({ default: m.Markd
 
 const pages = import.meta.glob("../../docs/guide/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
-export type HelpTopic = "board" | "gigs" | "agents" | "recurring" | "errands" | "dashboard" | "inbox" | "views" | "themes" | "profile" | "admin";
+export type HelpTopic = "board" | "gigs" | "agents" | "recurring" | "errands" | "dashboard" | "inbox" | "views" | "themes" | "profile" | "admin" | "metrics" | "attachments" | "import-export";
 
 export function helpPage(topic: HelpTopic): { title: string; body: string } {
   const src = pages[`../../docs/guide/${topic}.md`] ?? "";
@@ -21,7 +21,10 @@ export function helpPage(topic: HelpTopic): { title: string; body: string } {
     .filter((_, i) => i !== h1)
     .filter((l) => !/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(l)) // screenshots
     .join("\n")
-    .replace(/\[([^\]]+)\]\((?!https?:)[^)]*\)/g, "$1") // links to other doc files: keep the words
+    // links to other doc files: keep the words; not inside `code`, where a link is an example to copy
+    .split(/(`[^`\n]*`)/)
+    .map((part, i) => (i % 2 ? part : part.replace(/\[([^\]]+)\]\((?!https?:)[^)]*\)/g, "$1")))
+    .join("")
     .trim();
   return { title, body: body || "No help for this section yet." };
 }

@@ -3,6 +3,7 @@
 // one by one, so validation and permissions are exactly the forms' (and the API's); the preview only
 // catches the gaps it can see (kind, missing fields, a name that resolves to nothing).
 // Also here: copyJson, the "Copy as JSON" of every item.
+import { HelpButton } from "./help";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, canShare, canWriteIn, errandMakers, gigChoices, hasCap, type GigCreateBody, type RecurrenceBody, type Schedule, type ScheduleBody, type Template, type TemplateBody, type User } from "./api";
 import { useApp, type WorkspaceTree } from "./App";
@@ -206,7 +207,7 @@ export function ImportJsonModal({ kinds, initialPlace = "", onClose, onDone }: {
   const made = results ? Object.values(results).filter((o) => o.ok).length : 0;
   const title = kinds.length === 1 ? `Import ${KIND_LABEL[kinds[0]!].toLowerCase()}s from JSON` : "Import from JSON";
   return (
-    <Modal title={title} onClose={() => (busy ? undefined : onClose())} wide>
+    <Modal title={title} onClose={() => (busy ? undefined : onClose())} wide help={<HelpButton topic="import-export" label="Help: Import JSON and Copy as JSON" />}>
       <div className="import">
         <p className="muted small">
           Paste JSON or choose a file: one object or a list, up to 100 and 1 MB. Each object has a <code>kind</code> ({kinds.join(", ")}). Ids, workspaces and who made it are ignored.

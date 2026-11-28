@@ -2,6 +2,7 @@
 // text as rows that open a viewer, other files as rows with a download, links and commits as chips.
 // Attaching: the Attach button (several files, sent one at a time), files dropped on the panel, and
 // Add link (a URL or a commit id). Reloaded when a live event names an attachment of this gig.
+import { HelpButton } from "./help";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { api, fmtTime, type Attachment, type AttachmentList, type Gig } from "./api";
 import { useApp } from "./App";
@@ -335,6 +336,7 @@ export function AttachmentsSection({ gig, canAdd, canDeleteAny, canDownload, dro
                 </span>
               )
             )}
+            <HelpButton topic="attachments" label="Help: attachments" />
           </div>
           {items.length === 0 && !busy && !linking && <p className="muted small att-hint">Drop files on the panel to attach them.</p>}
           {linking && (
