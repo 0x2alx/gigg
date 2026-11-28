@@ -271,7 +271,8 @@ gigg admin status-rename <workspace> <category> <new name>
 ```
 
 Renames the status of a category (`backlog`, `todo`, `doing`, `waiting`, `done`, `cancelled`) in the
-workspace's status template and in every project of the workspace.
+workspace's status template and in every project of the workspace. Another category, or one the
+workspace's template has no status for, is an error and nothing changes.
 
 ```sh
 gigg admin status-rename acme waiting "Needs input"

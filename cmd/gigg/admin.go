@@ -383,7 +383,12 @@ func runAdmin(ctx context.Context, st *store.Store, a store.Actor, cmd string, a
 		if len(args) != 3 {
 			return errors.New("usage: status-rename <workspace> <category> <new name>")
 		}
-		return st.Tx(ctx, func(tx *sql.Tx) error {
+		// a mistyped category used to succeed and rename nothing
+		if !store.ValidCategory(args[1]) {
+			return fmt.Errorf("unknown category %q: one of %s", args[1], strings.Join(store.Categories, ", "))
+		}
+		inTemplate, renamed := 0, 0
+		err := st.Tx(ctx, func(tx *sql.Tx) error {
 			w, err := store.GetWorkspaceBySlug(ctx, tx, args[0])
 			if err != nil {
 				return err
@@ -392,7 +397,11 @@ func runAdmin(ctx context.Context, st *store.Store, a store.Actor, cmd string, a
 			for i := range tmpl {
 				if tmpl[i].Category == args[1] {
 					tmpl[i].Name = args[2]
+					inTemplate++
 				}
+			}
+			if inTemplate == 0 {
+				return fmt.Errorf("workspace %s has no %s status", w.Slug, args[1])
 			}
 			if _, err := store.PatchWorkspace(ctx, tx, a, w.ID, 0, store.WorkspacePatch{StatusTemplate: tmpl}); err != nil {
 				return err
@@ -412,11 +421,16 @@ func runAdmin(ctx context.Context, st *store.Store, a store.Actor, cmd string, a
 						if _, err := store.PatchStatus(ctx, tx, a, s, 0, store.StatusPatch{Name: &name}); err != nil {
 							return err
 						}
+						renamed++
 					}
 				}
 			}
 			return nil
 		})
+		if err == nil {
+			fmt.Fprintf(os.Stderr, "%s renamed to %q in %s: the workspace's status template and %d project status(es)\n", args[1], args[2], args[0], renamed)
+		}
+		return err
 	case "key-add":
 		fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 		user := fs.String("user", "", "acting user")
