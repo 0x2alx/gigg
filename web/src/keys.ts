@@ -57,7 +57,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
   {
     title: "Picture crop (Profile)",
     items: [
-      { keys: [["←"], ["→"], ["↑"], ["↓"]], what: "Move the square" },
+      { keys: [["← ↑ → ↓"]], what: "Move the square" },
       { keys: [["+"], ["−"]], what: "Zoom in or out" },
     ],
   },
