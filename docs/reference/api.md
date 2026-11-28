@@ -32,6 +32,7 @@ A key acts as one user and has these properties:
 
 | Property | Meaning |
 |---|---|
+| `name` | 1-64 characters. |
 | `user_id` | The user the key acts as. A key never has more permissions than its user. |
 | `bound` | `false`: the key follows its user's access wherever it reaches (and changes with it). `true`: it reaches only the places in `reach`. |
 | `reach` | A bound key's places, in order: whole workspaces (`{"workspace_id": 3}`) and single projects (`{"workspace_id": 3, "project_id": 12}`). The first one's workspace is the key's `current`. A bound key whose places are all gone reaches nothing. On creation, `reach` is a list of `"workspace"` or `"workspace/project"` (ids or slugs; `current` is the caller's current workspace). |
@@ -177,6 +178,7 @@ Errors are RFC 9457 `application/problem+json` with a stable `code`:
 | 405 | `method_not_allowed` | |
 | 409 | `conflict` | State conflict (e.g. run already ended, cap reached, name taken). |
 | 409 | `ambiguous_key` | Gig key matches several of your workspaces. |
+| 409 | `in_trash` | The gig is in the trash: restore it first (only reading, deleting and restoring work on it). |
 | 409 | `idempotency_in_progress` | A request with this `Idempotency-Key` is still running. |
 | 409 | `idempotency_unreplayable` | The request with this `Idempotency-Key` already ran, but its answer was too large to keep. |
 | 412 | `version_conflict` | `If-Match` doesn't match the current version. |
@@ -194,7 +196,7 @@ Errors are RFC 9457 `application/problem+json` with a stable `code`:
 ### Versions, ETag and If-Match
 
 Versioned objects (gigs, comments, workspaces, projects, statuses, labels, users, groups, templates,
-schedules, recurring gigs, custom fields) have a `version` that increases with every change.
+schedules, recurring gigs, custom fields, errands, errand templates, keys, runner settings) have a `version` that increases with every change.
 Responses that return a single versioned object (for example `GET /gigs/{id}`, gig writes, a
 successful claim, `GET /me`) carry `ETag: "<version>"`; the `version` field in the body is the same number.
 
@@ -225,7 +227,8 @@ Any authenticated `POST` may carry `Idempotency-Key` (1-200 printable ASCII char
 - Not stored: responses with status 500 or above (the request didn't complete, so a repeat runs it
   again) and anything beyond 2000 stored responses per principal. A response body over 256 KiB isn't
   stored either, but the key is: a repeat answers 409 `idempotency_unreplayable` instead of running
-  the request a second time. Request bodies over 4 MiB are refused (413) when the header is set.
+  the request a second time. Request bodies over 50 MiB + 64 KiB (above every route's own limit,
+  uploads included) are refused (413) when the header is set.
 - Ignored on routes that carry credentials: paths under `/auth/`, `/keys`, `/me/keys`, `/users`,
   paths containing `/password` and paths ending in `/rotate`.
 
@@ -236,9 +239,10 @@ Any authenticated `POST` may carry `Idempotency-Key` (1-200 printable ASCII char
 | Gig lists (`/workspaces/{ws}/gigs`, `/projects/{p}/gigs`) | `limit` (default 50, max 500), `cursor` (pass back `next_cursor`; absent when there is no more) | board order, or `sort` |
 | Activity (`/workspaces/{ws}/activity`, `/audit`) | `limit` (default 100, max 500), `before_id` | newest first |
 | Change feed (`/workspaces/{ws}/changes`) | `after_id` (an id or `latest`), `limit` (default 100, max 500); response `next_after_id`, `more` | oldest first |
-| Comments (`/gigs/{id}/comments`) | `since_id`, `limit` (max 500) | oldest first |
+| Comments (`/gigs/{id}/comments`) | `since_id`, `limit` (default and max 500) | oldest first |
 | Runs (`/workspaces/{ws}/runs`) | `limit` (default 200, max 500), `status`, `started_since` | newest first |
-| Notifications | `limit` (max 200), `unread` | newest first |
+| Errand runs (`/errands/{id}/runs`) | `limit` (default 50, max 200), `before` (a run id) | newest first |
+| Notifications | `limit` (default 50, max 200), `unread` | newest first |
 
 Note: the gig `cursor` is an opaque string (currently an offset), so pages can shift if gigs change
 between requests.
@@ -252,10 +256,12 @@ Fixed one-minute windows, counted in memory per process:
 | Each API key | 300 requests per minute |
 | Each browser session | 600 requests per minute |
 | Anonymous requests, per client address | 120 per minute |
+| Requests with an invalid key, per client address | 30 per minute (then 429 before any lookup) |
 | Login, per address and username | 5 per minute |
 | Login, per username | 20 per minute |
 | Login, per address | 30 per minute |
-| Open event streams, per user | 5 at a time |
+| Password changes, per user | 5 per minute |
+| Open event streams, per user | 24 at a time |
 
 Over the limit: 429 `rate_limited`. Note: an MCP tool call is one request to `/mcp` plus one or more
 in-process API calls, each counted against the key.
@@ -272,7 +278,7 @@ as `text/event-stream`, with the same visibility as the change feed (viewer, and
 - it starts after `Last-Event-ID`, else after `?after_id=` (an id or `latest`), else from now;
 - the stream begins with `retry: 3000`, sends a `: ping` comment every 25 s, and ends after 2 minutes;
   clients reconnect with `Last-Event-ID` (and are authenticated again);
-- at most 5 open streams per user.
+- at most 24 open streams per user.
 
 Instance admins see key, member and access events; others don't, and edited or deleted comment text is
 removed from their entries.
@@ -313,7 +319,7 @@ in [access.md](access.md).
 | PUT | `/me/themes/{theme_id}` | Save a custom theme (at most 50; the oldest go). |
 | DELETE | `/me/themes/{theme_id}` | Delete a custom theme. |
 | PUT | `/me/themes-selection` | Choose your theme and the match-the-system switch. |
-| PUT | `/me/avatar` | Upload your picture (PNG, JPEG, WebP or GIF, up to 2 MB; stored as a 256 px PNG). |
+| PUT | `/me/avatar` | Upload your picture (PNG, JPEG, WebP or GIF, up to 2 MB; centre-cropped to a square and stored as a 256 px PNG). |
 | DELETE | `/me/avatar` | Remove your picture. |
 
 ### me
@@ -447,6 +453,8 @@ field of another workspace is a 422),
 optionally prefixed with `-` for descending), `limit`, `cursor`.
 
 
+A subgig carries `parent_id` and `parent_key` (its parent's key; absent on a top-level gig).
+
 Every gig carries `last_run` (absent when it never ran): its latest run in brief (`id`, `status`,
 `worker_user_id`, `started_at`, `heartbeat_at`, `ended_at`, `model`, `progress_pct`, `progress_note`,
 `error_reason`). In gig lists and on the board (`GET /projects/{p}/board`), a gig in a Waiting status
@@ -481,7 +489,7 @@ Delete attachments. A gig in the trash lists none and serves none until it is re
 | GET | `/attachments/{id}/thumb` | An image's preview (JPEG, or PNG when it has transparency; at most 480 px a side), when `has_thumb`: PNG, JPEG, GIF, WebP, BMP and TIFF up to 4096 × 4096 pixels. AVIF and HEIC get none. |
 | DELETE | `/attachments/{id}` | Remove an attachment (yours, or any with Delete attachments). |
 | GET | `/workspaces/{ws}/attachment-limits` | The workspace's `file_max`, `quota`, `used`, and `custom` (either differs from the default). |
-| PUT | `/workspaces/{ws}/attachment-limits` | Set them (admins with `admin:workspaces`): `{"file_max": bytes or null, "quota": bytes or null}`; null is the default (10 MB, 1 GB). `file_max` is at most 50 MB. |
+| PUT | `/workspaces/{ws}/attachment-limits` | Set them (admins with `admin:workspaces`): `{"file_max": bytes or null, "quota": bytes or null}`; null is the default (10 MiB, 1 GiB). `file_max` is at most 50 MiB, `quota` at most 1 TiB. |
 
 An attachment has `id`, `gig_id`, `run_id`, `kind` (`file`, `link`, `commit`), `label`, `value` (the URL
 or commit id), `filename`, `mime` (the sniffed type), `size`, `width` and `height` (images), `inline`,
@@ -505,6 +513,8 @@ or commit id), `filename`, `mime` (the sniffed type), `size`, `width` and `heigh
 |---|---|---|
 | GET | `/workspaces/{ws}/templates` | Gig templates (`?project=` for those usable in a project). |
 | POST | `/workspaces/{ws}/templates` | Save a template. |
+| GET | `/shared/templates` | The shared gig templates (every workspace can use them). Needs `gigs:read` and a view of at least one whole workspace; otherwise the list is empty. |
+| POST | `/shared/templates` | Save a shared gig template (`shared_library`; see [access.md](access.md#the-shared-library)). |
 | GET | `/templates/{id}` | A template. |
 | PUT | `/templates/{id}` | Replace a template. |
 | DELETE | `/templates/{id}` | Delete a template. |
@@ -523,6 +533,8 @@ or commit id), `filename`, `mime` (the sniffed type), `size`, `width` and `heigh
 | DELETE | `/recurrences/{id}` | Stop a recurring gig. Its gigs stay; `?template=true` / `?schedule=true` also delete its template / schedule (409 and nothing deleted while another recurring gig uses it). |
 | GET | `/workspaces/{ws}/schedules` | Schedules (named timing; `minutes`/`hours` ones are for errands only). |
 | POST | `/workspaces/{ws}/schedules` | Make a schedule. |
+| GET | `/shared/schedules` | The shared schedules (every workspace can use them). Needs `gigs:read` and a view of at least one whole workspace; otherwise the list is empty. |
+| POST | `/shared/schedules` | Make a shared schedule (`shared_library`). |
 | GET | `/schedules/{id}` | A schedule. |
 | PUT | `/schedules/{id}` | Replace a schedule (every recurring gig and errand on it follows; with errands on it, this also needs `errands`). |
 | DELETE | `/schedules/{id}` | Delete a schedule no recurring gig or errand uses. |
@@ -552,11 +564,12 @@ an errand's worker needs `manage_workspace`; its failure gig, the worker or `man
 | GET | `/errands/{id}/runs?before=&limit=` | Runs, newest first. |
 | GET | `/errand-runs/{id}` | One run; `output_tail` only with `errands:output`. |
 | GET, POST | `/workspaces/{ws}/errand-templates` | Errand templates. |
+| GET, POST | `/shared/errand-templates` | The shared errand templates. Reading needs `errands:read` and a view of at least one whole workspace (otherwise the list is empty); making one needs `shared_library`. |
 | GET, PUT, DELETE | `/errand-templates/{id}` | An errand template (delete: none uses it). |
 | POST | `/errand-templates/{id}/make-shared` | Make a workspace errand template shared: see [Make shared](#make-shared). |
-| POST | `/workspaces/{ws}/errands/claim` | The executor (view and `errands:run`, own errands only; no Errands permission needed): start due runs, at most `limit` (optional body; its free slots), the rest stay due. Returns `items` (run id, command, timeout, output, unsandboxed, `command_set_by`, `unsandboxed_set_by`) and `paused`. Older missed slots are recorded as `missed`; a slot while the previous run is going as `skipped`. |
+| POST | `/workspaces/{ws}/errands/claim` | The executor (view and `errands:run`, own errands only; no Errands permission needed): start due runs, at most `limit` (optional body, 0-100, 0 or absent for all; its free slots), the rest stay due. Returns `items` (run id, command, timeout, output, unsandboxed, `command_set_by`, `unsandboxed_set_by`) and `paused`. Older missed slots are recorded as `missed`; a slot while the previous run is going as `skipped`. |
 | POST | `/errands/claim` | The same over every workspace and project in reach, own workspace first: `items`, `paused` (true only when every workspace is) and `paused_workspaces` (slugs skipped). |
-| POST | `/errand-runs/{id}/finish` | The executor reports a run: `status` `ok`/`failed`/`timeout`, `exit_code`, `duration_ms`, `output_tail` (last 64 KiB, cut on a character boundary if longer; dropped for `host` output), `output_bytes`, `error`. Returns whether the errand became failing or recovered. |
+| POST | `/errand-runs/{id}/finish` | The executor reports a run: `status` `ok`/`failed`/`timeout`, `exit_code`, `duration_ms`, `output_tail` (last 64 KiB, cut on a character boundary if longer; dropped for `host` output), `output_bytes`, `error` (at most 1000 characters). Returns whether the errand became failing or recovered. |
 
 ### runs
 
@@ -655,7 +668,7 @@ Query parameters, all optional:
 | `assignee` | A user (id or username). Gigs: assigned to them. Agent runs and errand runs: done by them. |
 | `worker_kind` | `human` or `agent`: the same, for every user of that kind. |
 
-The response has `buckets` (each with `date` (the local day it starts on), `start` and `end` in unix ms, clipped to the range), `totals`, and `by_agent`, `by_model` and `by_project` (runs, cost and tokens, most expensive first, at most 50 rows). Every bucket and the totals carry the same figures: `gigs_created`, `gigs_done`, `gigs_cancelled` (gigs moved into a cancelled status, from the activity log), `gigs_archived`, `runs` and `runs_done`, `runs_needs_human`, `runs_error`, `runs_timeout`, `runs_interrupted`, `runs_parked`, `runs_running`, `run_ms`, `cost_usd`, `tokens_in`, `tokens_out`, `tokens_cache`, `errand_runs`, `errand_ok`, `errand_failed`, `errand_timeout`, `errand_missed`, `errand_skipped`, `errand_ms`, `errand_output_bytes`, `recurring_on_time`, `recurring_missed` and `cycle_median_ms` (median time from created to done of the gigs done in the bucket). The totals add `open_now`, `run_avg_ms` and the `success_rate`, `failure_rate`, `timeout_rate` and `interrupted_rate` of the runs that ended. Needs `gigs:read`; errand runs also need `errands:read` and a view of the whole workspace. Time spent in Doing is not reported.
+The response has `from` and `to` (the range in unix ms, `to` exclusive), `bucket`, `tz`, `truncated` (true when a very busy workspace's median cycle time was computed from its first 50000 gigs only), `buckets` (each with `date` (the local day it starts on), `start` and `end` in unix ms, clipped to the range), `totals`, and `by_agent`, `by_model` and `by_project` (runs, cost and tokens, most expensive first, at most 50 rows). Every bucket and the totals carry the same figures: `gigs_created`, `gigs_done`, `gigs_cancelled` (gigs moved into a cancelled status, from the activity log), `gigs_archived`, `runs` and `runs_done`, `runs_needs_human`, `runs_error`, `runs_timeout`, `runs_interrupted`, `runs_parked`, `runs_running`, `run_ms` and `runs_timed` (the total time and the count of the runs that have a duration), `cost_usd`, `tokens_in`, `tokens_out`, `tokens_cache`, `errand_runs`, `errand_ok`, `errand_failed`, `errand_timeout`, `errand_missed`, `errand_skipped`, `errand_ms`, `errand_output_bytes`, `recurring_on_time`, `recurring_missed`, `cycle_count` and `cycle_median_ms` (median time from created to done of the `cycle_count` gigs done in the bucket; null when none). The totals add `open_now`, `run_avg_ms` and the `success_rate`, `failure_rate`, `timeout_rate` and `interrupted_rate` of the runs that ended. Needs `gigs:read`; errand runs also need `errands:read` and a view of the whole workspace. Time spent in Doing is not reported.
 
 ### admin
 

@@ -26,6 +26,9 @@ same workspace: without it, it counts as not held.
 | `create_gigs` | Gigs | Create one-off gigs, clone gigs, and create gigs from templates (with `edit_gigs`). |
 | `delete_gigs` | Gigs | Move gigs to the trash and restore them (with `edit_gigs`). |
 | `archive_gigs` | Gigs | Archive and unarchive gigs (with `edit_gigs`). |
+| `download_attachments` | Attachments | Open and download attached files (and see images in descriptions and comments). Without it the list of attachments still shows, by name. |
+| `add_attachments` | Attachments | Attach files, links and commits to gigs, and remove your own. |
+| `delete_attachments` | Attachments | Remove anyone's attachments. |
 | `always_run` | Runner | Mark gigs to run whatever the usage budget. The gig caps and pauses still apply. |
 | `allowed_tools` | Runner | Give gigs (templates, recurring gigs) the list of tools the agent runner may use for them, and change gigs that have one. |
 | `run_timeout` | Runner | Set, change or clear how long a runner lets one run of a gig (template, recurring gig) go, and give an errand a timeout other than the default or change it. |
@@ -88,12 +91,15 @@ one before it:
 | Permission | `viewer` | `consumer` | `member` | `manager` |
 |---|:-:|:-:|:-:|:-:|
 | `view` | x | x | x | x |
+| `download_attachments` | x | x | x | x |
 | `comment` | | x | x | x |
 | `work_gigs` | | x | x | x |
+| `add_attachments` | | x | x | x |
 | `edit_gigs` | | | x | x |
 | `create_gigs` | | | x | x |
 | `delete_gigs` | | | x | x |
 | `archive_gigs` | | | x | x |
+| `delete_attachments` | | | x | x |
 | `saved_filters` | | | x | x |
 | `recurring_gigs` | | | | x |
 | `templates` | | | | x |
@@ -128,7 +134,8 @@ that has no override is "no opinion" (inherit), not a deny.
 ### Rules for one project
 
 A project rule decides, in that project only, the gig permissions (`view`, `comment`, `work_gigs`,
-`edit_gigs`, `create_gigs`, `delete_gigs`, `archive_gigs`) and `errands`. Its preset is `viewer`,
+`edit_gigs`, `create_gigs`, `delete_gigs`, `archive_gigs`), the attachment permissions
+(`download_attachments`, `add_attachments`, `delete_attachments`) and `errands`. Its preset is `viewer`,
 `consumer` or `member` (the others give workspace-level permissions); `errands` is in no preset there
 either, and is given as an override. Everything else (templates, recurring gigs, schedules, custom
 fields, errand templates, no-sandbox errands, run timeouts, runner settings, managing the workspace) is

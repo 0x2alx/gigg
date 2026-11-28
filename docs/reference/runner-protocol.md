@@ -22,13 +22,13 @@ A runner works for one agent user in one workspace:
 | Claim | `work_gigs` | `gigs:work` |
 | Start run, progress, usage | `work_gigs` | `runs:write` |
 | Finish run | `work_gigs` | `runs:write`; plus `comments:write` with a report, `gigs:work` with a move |
+| Pause / resume runs | `pause_runs` (or admin) | `runs:write` |
 
 **A runner works only the gigs assigned to its user.** Claim hands out only gigs that list the caller
 among their assignees, and starting a run on a gig needs the same (403 otherwise). A workspace can hold
 gigs assigned to someone else; a gig assigned to a person *and* the agent is the agent's to work. New
 gigs get the workspace's owner when nobody is assigned (see [gigs](../guide/gigs.md#assignees)), so an
 agent's own workspace hands it everything by default.
-| Pause / resume runs | `pause_runs` (or admin) | `runs:write` |
 
 ## Runner state: caps and pause
 
@@ -41,17 +41,20 @@ GET /workspaces/{ws}/runner
   "workspace_id": 3, "slug": "acme", "name": "Acme",
   "settings": {
     "daily_cap": 15, "night_cap": 10,
-    "paused": false, "paused_until": null, "paused_open": false, "paused_by": null, "paused_at": null
+    "paused": false, "paused_until": null, "paused_open": false, "paused_by": null, "paused_at": null,
+    "errands_paused": false, "errands_paused_at": null, "errands_paused_by": null, "version": 2
   },
   "usage": {
     "gigs_24h": 4, "always_24h": 1, "optional_24h": 3, "runs_24h": 6,
     "usage_pct_24h": 2.5, "usage_pct_7d": 11.0, "cost_usd_7d": 3.21, "unmeasured_7d": 0,
     "last_run_at": 1763000000000, "window": [1762913600000, 1763000000000]
-  }
+  },
+  "errands": {"total": 3, "failing": 0}
 }
 ```
 
-`GET /runner` returns the same for every workspace in reach. `GET /workspaces/{ws}/stats?since=<ms>`
+`GET /runner` returns the same for every workspace in reach (as `items`). A caller who sees only some
+projects of a workspace gets `pause_only: true` and only the pause state, no caps, usage or errands. `GET /workspaces/{ws}/stats?since=<ms>`
 gives runs started and running, cost, gigs created and done since a time (default 24 h ago).
 
 The workspace's limits, enforced by the server on every claim and every run start:
@@ -72,6 +75,10 @@ POST /runner/pause   {"workspaces": [3], "minutes": 60}   # omit workspaces = ev
                                                         # minutes 0 or omitted = until resumed
 POST /runner/resume  {"workspaces": [3]}
 ```
+
+Both calls also take `"gigs": false` or `"errands": false` to leave that box alone: by default they
+pause (or resume) gig runs and [errand](../guide/errands.md) runs together. `minutes` applies to gig runs only;
+errands stay paused until resumed. Both answer with the runner state of the workspaces changed.
 
 A pause stops new claims and run starts. It doesn't stop runs already going, and finishing,
 progress and usage calls still work. Pausing again replaces the previous pause.
@@ -112,7 +119,10 @@ Answers:
 - **204**: nothing matches.
 - **423** `paused`: the workspace is paused (`POST /gigs/claim`: every workspace in reach is; a paused
   workspace's gigs are skipped while another one runs).
+- **403**: the caller may work gigs in no project of the workspace (`POST /gigs/claim`: of any
+  workspace in reach).
 - **404**: the workspace (or a listed project) is not in reach.
+- **422**: `projects` sent to `POST /gigs/claim`.
 
 `POST /gigs/claim` is for an agent that works in more than one place, for example its own workspace
 and a project of another workspace it was given. Each workspace's pause and limits apply to that
@@ -126,11 +136,12 @@ A gig is eligible when all of these hold:
 - it matches `projects`, `created_by` and `start_due`;
 - if it has a time window (`not_after`): the window is open (`start_at` passed, `not_after` not yet),
   even without `start_due`; and it has not been marked missed;
-- no open gig blocks it (a `blocks` relation from a gig whose category is not `done` or `cancelled`);
+- no open gig blocks it: neither a `blocks` relation from a gig nor a subgig that blocks its parent,
+  whose category is not `done` or `cancelled` (blockers in the trash or archived don't count);
 - the workspace limits above allow it.
 
 Eligible gigs are ordered by: `always_run` first, then higher `priority`, then earliest `due_at` (gigs
-without one last), then the claimer's own workspace (the one it owns) before others, then project
+without one last), then the claimer's own workspace (the one it owns) before others, then workspace id, then project
 position (the projects' order), status position, position in the column, and id. The first one is
 claimed.
 
@@ -157,9 +168,10 @@ POST /gigs/{id}/runs
 | `session_id` | Optional. The agent session's id, a lower-case UUID. Stored on the run and on the gig. |
 | `mode` | Free label up to 32 characters, e.g. `new`, `resume`, `interrupted`. |
 | `attempt` | Attempt number (default 1). |
-| `model` | Model actually used, for the record. |
+| `model` | Model actually used, for the record (up to 100 characters). |
 
-Answers 201 with the run (`status: "running"`). The server checks the pause (423) and the caps (409
+Answers 201 with the run (`status: "running"`), 403 if the caller is not among the gig's assignees,
+409 if the gig is in the trash. The server checks the pause (423) and the caps (409
 `conflict`) again, so a worker that skips the claim gets no more than one that claims. Starting a run
 sets the gig's `last_run_id`, sets its `session_id` if one was given, and clears its
 `resume_requested_at`.
@@ -203,11 +215,11 @@ POST /runs/{id}/finish
 |---|---|
 | `status` | Required: `done`, `needs_human`, `error`, `timeout`, `interrupted` or `parked`. |
 | `report_md` | Stored as a comment on the gig, linked to the run (up to 64 KiB). Needs `comments:write`. |
-| `comment_kind` | `report` (default), `question` or `comment`. Questions and reports notify the gig's assignees and followers (as each one's bell preferences allow: reports are off by default); `@username` mentions notify those users. A run finished as `error` or `timeout` without a question notifies them as a failed run. |
+| `comment_kind` | `report` (default), `question` or `comment`. Questions and reports notify the gig's assignees and followers (as each one's bell preferences allow: reports are off by default); `@username` mentions notify those users. A run finished as `needs_human` without a question notifies them as a question; one finished as `error` or `timeout` without a question, as a failed run. |
 | `move_to_category` | Move the gig there (first status of that category); empty = leave it. Needs `gigs:work`. Moving a gig that is done, cancelled or waiting back to `todo` or `doing` reopens it: like a manual move, an always-run gig then needs the *Always-run gigs* permission and a gig with a tool allowlist the *Gig tool allowlists* permission (403 otherwise). |
 | `check_at` | Only with `parked`: Unix ms, from now to 7 days ahead. The gig's `start_at` moves there, so a claim with `start_due` skips it until then. |
 | `session_id` | The session id if it changed or wasn't known at start. Also stored on the gig. |
-| `cost_usd` | Added to the run and to the gig's `cost_usd_total`. |
+| `cost_usd` | 0 to 1,000,000. Added to the run and to the gig's `cost_usd_total`. |
 | `duration_ms` | Defaults to the time since the run started. |
 | other fields | Stored on the run as reported (text fields up to 1024 characters). |
 
@@ -287,7 +299,7 @@ them; applying them is the runner's job.
 | `effort` | `low`, `medium`, `high`, `xhigh`, `max`, or `""` = the agent's default | Effort level for the agent. Note: gigg only stores it; how it reaches the agent (flag, setting or environment) depends on the agent CLI and the runner. |
 | `always_run` | boolean | Run the gig whatever the runner's usage budget, day or night. On the server side it ranks first in claims and counts against `daily_cap` but not `night_cap`. Pauses and caps still apply. |
 | `allowed_tools` | up to 64 rules, each up to 500 characters; `[]` = none | Tools the agent may use for this gig, as Claude Code permission rules. |
-| `run_timeout_minutes` | 5-300, or `null` = the agent's default | How long the runner lets one run go before it stops the agent. A runner should cap it at its own ceiling. It stays under the 6 h after which the server closes a run that sends no heartbeat. |
+| `run_timeout_minutes` | 5-300, or `null` = the agent's default | How long the runner lets one run go before it stops the agent. A runner should cap it at its own ceiling. It stays under the time after which the server closes a run that sends no heartbeat (`GIGG_STALE_RUN_HOURS`, 6 h by default). |
 
 `allowed_tools` rules are one rule per entry: a tool name (`Read`, `Bash`, `WebFetch`,
 `mcp__server__tool`) optionally followed by a specifier in parentheses (`Bash(git status *)`,

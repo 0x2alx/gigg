@@ -51,7 +51,7 @@ General rules:
 - Messages go to stderr; only key tokens go to stdout.
 - Exit status: 0 on success, 2 on a configuration error, 1 on anything else (including a wrong
   number of arguments, a bad flag or an unknown command). `gigg admin`, `gigg admin help` and
-  `gigg admin -h` print the usage.
+  `gigg admin -h` print the usage and exit with status 2, as does `batch` without exactly one file.
 - Flags may be written before or after the positional arguments.
 - Each command runs in one transaction and is recorded in the activity log with the listener `cli`
   (no acting user).
@@ -185,7 +185,8 @@ Allows or denies permissions on the user's rule for one workspace or project, th
 as a whole. The user needs that rule first (`member` or `access`). The most specific rule wins, so a
 deny meant for the user everywhere goes on `each`. On a project rule, the permissions a project can't
 hold are skipped, and so is `shared_library` on a workspace's or project's rule (only the `all` rule
-holds it).
+holds it). Unknown permission names are refused before anything changes. If a workspace's slug is
+`all` or `each`, that word is refused as ambiguous; use the UI.
 
 ```sh
 # let the agent scout manage its own errands in its workspace
@@ -234,7 +235,7 @@ it on a terminal: redirect stdout into the file that needs it.
 
 ```sh
 gigg admin key-add -user scout -reach acme -name runner \
-  -scopes workspace:read,gigs:read,gigs:write,comments:read,comments:write,runs:write \
+  -scopes workspace:read,gigs:read,gigs:work,comments:read,comments:write,runs:write \
   -listeners internal -out /run/secrets/scout.key
 ```
 
@@ -285,8 +286,9 @@ gigg admin batch <file>
 Runs one admin command per line:
 
 - blank lines and lines starting with `#` are skipped;
-- words are separated by spaces; `"double quotes"` group words (there is no escape character, so a
-  value can't contain a double quote);
+- words are separated by spaces (not tabs); `"double quotes"` group words (there is no escape
+  character, so a value can't contain a double quote);
+- `batch` itself is not available inside a batch file;
 - each line runs in its own transaction; the batch stops at the first failing line, reports its
   line number and exits with status 1. Lines before it stay applied.
 
@@ -308,7 +310,7 @@ member acme sam member
 access scout acme member always_run=allow
 
 # the runner's key, usable only on the internal listener
-key-add -user scout -reach acme -name runner -scopes workspace:read,gigs:read,gigs:write,comments:read,comments:write,runs:write -listeners internal -out /run/secrets/scout.key
+key-add -user scout -reach acme -name runner -scopes workspace:read,gigs:read,gigs:work,comments:read,comments:write,runs:write -listeners internal -out /run/secrets/scout.key
 ```
 
 ```sh

@@ -9,7 +9,7 @@ variables are read by `gigg serve`, `gigg healthcheck` and `gigg admin`. An inva
 | Variable | Default | Meaning |
 |---|---|---|
 | `GIGG_DATA_DIR` | `/data` | Data directory (database, snapshots, uploaded files). Created with mode `0700` if missing. |
-| `GIGG_DATABASE_URL` | (none) | A PostgreSQL connection URL (`postgres://user:password@host:5432/db?sslmode=require`). Unset: SQLite in the data directory. See [PostgreSQL](#postgresql). |
+| `GIGG_DATABASE_URL` | (none) | A PostgreSQL connection URL (`postgres://user:password@host:5432/db?sslmode=require`; `postgresql://` works too, any other scheme is an error). Unset: SQLite in the data directory. See [PostgreSQL](#postgresql). |
 | `GIGG_DATABASE_URL_FILE` | (none) | A file holding that URL (a mounted secret), instead of `GIGG_DATABASE_URL`. Setting both is an error. |
 | `GIGG_LISTEN` | `:8080` | Address of the **main** listener (`host:port` or `:port`). |
 | `GIGG_TLS_CERT` | (none) | PEM certificate file for the main listener. Set both `GIGG_TLS_CERT` and `GIGG_TLS_KEY` for HTTPS, or neither for plain HTTP. With TLS, `GIGG_PUBLIC_URL` (if set) must start with `https://`. |
@@ -107,11 +107,13 @@ Counted per minute, in memory (a restart resets them):
 - **Change password:** 5 per user.
 - **API keys:** 300 requests per key. An address that sends 30 invalid keys gets 429 for every key
   request for the rest of that minute, before any lookup.
+- **Browser sessions:** 600 requests per session.
+- **Unauthenticated requests:** 120 per address (and a body of at most 1 MiB).
 
 ## Security headers
 
 Every response carries a strict Content-Security-Policy (`default-src 'none'`, scripts, styles,
-images and connections from the same origin only; Google Fonts unless `GIGG_REMOTE_FONTS=off`;
+images and connections from the same origin only, plus `data:` and `blob:` images; Google Fonts unless `GIGG_REMOTE_FONTS=off`;
 `frame-ancestors 'none'`), plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
 `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-origin`. API
 responses carry `Cache-Control: no-store`. Every response has an `X-Request-Id` header.
@@ -179,8 +181,11 @@ Once a minute the server:
 
 - creates the gigs of recurring gigs that are due, and marks windowed gigs whose window closed
   untouched as missed;
-- deletes stored idempotency responses older than 24 hours;
+- deletes stored idempotency responses and run progress events older than 24 hours;
 - closes runs that sent no heartbeat for `GIGG_STALE_RUN_HOURS` as `interrupted`;
+- closes errand runs still `running` 5 minutes past their template's timeout as `timeout`, and
+  deletes errand runs older than 14 days beyond the newest 200 per errand;
+- archives done or cancelled gigs whose auto-archive delay has passed;
 - writes the nightly snapshot if it is due;
 - once a day, removes stored files nothing has used for longer than `GIGG_BACKUP_KEEP` days plus one
   (removed attachments, replaced pictures), so every snapshot still kept finds its files. Files in
