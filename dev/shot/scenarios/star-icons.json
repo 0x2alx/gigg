@@ -1,0 +1,129 @@
+{
+ "base": "https://gigg-dev:8443",
+ "viewport": [1440, 1000],
+ "steps": [
+  { "comment": "the star marks (Save view, saved-view chips, palette entries, the all-workspaces access level) are the app's own svg icon, sized like the text and centred on it, in a light and a dark theme, at desktop and phone width; no star text glyph left on those screens" },
+  { "wait": 3000 },
+  { "goto": "/" },
+  { "wait": "input[autocomplete=username]" },
+  { "type": ["input[autocomplete=username]", "ada"] },
+  { "type": ["input[autocomplete=current-password]", "gigg-dev-password"] },
+  { "press": "Enter" },
+  { "wait": ".board" },
+  {
+   "eval": "(async () => { const r = await fetch('/api/v1/me/filters', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({workspace_id: 1, name: 'Open work', query: {q: 'release'}})}); return r.ok; })()",
+   "expect": true
+  },
+
+  { "eval": "(() => { localStorage.setItem('gigg.theme', 'daywalker'); location.href = '/w/scout/table'; return true; })()", "expect": true },
+  { "wait": ".vw-save" },
+  { "wait": ".vw-view-link" },
+  { "wait": 800 },
+  {
+   "eval": "(() => { const ok = (el) => { const s = el && el.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = el.getBoundingClientRect(), fs = parseFloat(getComputedStyle(el).fontSize), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return a.height >= fs * 0.9 && a.height <= fs * 1.2 && d <= 2.5 && !el.textContent.includes('\\u2605') ? true : [a.height, fs, d].map(n => n.toFixed(1)).join('/'); }; const v = [...document.querySelectorAll('.vw-view-link')].find(l => l.textContent.trim() === 'Open work'); return [getComputedStyle(document.documentElement).colorScheme, ok(document.querySelector('.vw-save')), document.querySelector('.vw-save').textContent.trim(), ok(v), document.body.innerText.includes('\\u2605')]; })()",
+   "expect": ["light", true, "Save view", true, false]
+  },
+  { "shot": "save-light-1440", "el": ".vw-save", "margin": 24 },
+  { "shot": "chips-light-1440", "el": ".vw-views", "margin": 12 },
+  { "press": "Control+k" },
+  { "wait": ".cp" },
+  { "wait": 800 },
+  {
+   "eval": "(() => { const o = [...document.querySelectorAll('.cp-opt')].find(x => x.querySelector('.cp-label')?.textContent === 'Open work'); if (!o) return 'no entry'; const i = o.querySelector('.cp-icon'), s = i.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = o.getBoundingClientRect(), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return [i.textContent.includes('\\u2605'), a.height > 10 && a.height < 24, d <= 2.5 || d.toFixed(1)]; })()",
+   "expect": [false, true, true]
+  },
+  { "shot": "palette-light-1440", "el": ".cp", "margin": 8 },
+  { "press": "Escape" },
+  { "goto": "/admin/users" },
+  { "wait": "button[aria-label='Permissions scout']" },
+  { "click": "button[aria-label='Permissions scout']" },
+  { "wait": ".acc-levels" },
+  { "wait": 600 },
+  {
+   "eval": "(() => { const n = document.querySelector('.acc-level-name'), s = n.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = n.getBoundingClientRect(), fs = parseFloat(getComputedStyle(n).fontSize), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return [n.textContent.trim(), a.height >= fs * 0.9 && a.height <= fs * 1.2, d <= 2.5 || d.toFixed(1)]; })()",
+   "expect": ["All workspaces", true, true]
+  },
+  { "shot": "levels-light-1440", "el": ".acc-levels", "margin": 8 },
+
+  { "eval": "(() => { localStorage.setItem('gigg.theme', 'nightwalker'); location.href = '/w/scout/table'; return true; })()", "expect": true },
+  { "wait": ".vw-save" },
+  { "wait": ".vw-view-link" },
+  { "wait": 800 },
+  {
+   "eval": "(() => { const ok = (el) => { const s = el && el.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = el.getBoundingClientRect(), fs = parseFloat(getComputedStyle(el).fontSize), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return a.height >= fs * 0.9 && a.height <= fs * 1.2 && d <= 2.5 && !el.textContent.includes('\\u2605') ? true : [a.height, fs, d].map(n => n.toFixed(1)).join('/'); }; const v = [...document.querySelectorAll('.vw-view-link')].find(l => l.textContent.trim() === 'Open work'); return [getComputedStyle(document.documentElement).colorScheme, ok(document.querySelector('.vw-save')), document.querySelector('.vw-save').textContent.trim(), ok(v), document.body.innerText.includes('\\u2605')]; })()",
+   "expect": ["dark", true, "Save view", true, false]
+  },
+  { "shot": "save-dark-1440", "el": ".vw-save", "margin": 24 },
+  { "shot": "chips-dark-1440", "el": ".vw-views", "margin": 12 },
+  { "press": "Control+k" },
+  { "wait": ".cp" },
+  { "wait": 800 },
+  {
+   "eval": "(() => { const o = [...document.querySelectorAll('.cp-opt')].find(x => x.querySelector('.cp-label')?.textContent === 'Open work'); if (!o) return 'no entry'; const i = o.querySelector('.cp-icon'), s = i.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = o.getBoundingClientRect(), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return [i.textContent.includes('\\u2605'), a.height > 10 && a.height < 24, d <= 2.5 || d.toFixed(1)]; })()",
+   "expect": [false, true, true]
+  },
+  { "shot": "palette-dark-1440", "el": ".cp", "margin": 8 },
+  { "press": "Escape" },
+  { "goto": "/admin/users" },
+  { "wait": "button[aria-label='Permissions scout']" },
+  { "click": "button[aria-label='Permissions scout']" },
+  { "wait": ".acc-levels" },
+  { "wait": 600 },
+  {
+   "eval": "(() => { const n = document.querySelector('.acc-level-name'), s = n.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = n.getBoundingClientRect(), fs = parseFloat(getComputedStyle(n).fontSize), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return [n.textContent.trim(), a.height >= fs * 0.9 && a.height <= fs * 1.2, d <= 2.5 || d.toFixed(1)]; })()",
+   "expect": ["All workspaces", true, true]
+  },
+  { "shot": "levels-dark-1440", "el": ".acc-levels", "margin": 8 },
+
+  { "viewport": [390, 844] },
+  { "goto": "/w/scout/table" },
+  { "wait": ".vw-save" },
+  { "wait": ".vw-view-link" },
+  { "wait": 800 },
+  {
+   "eval": "(() => { const ok = (el) => { const s = el && el.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = el.getBoundingClientRect(), fs = parseFloat(getComputedStyle(el).fontSize), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return a.height >= fs * 0.9 && a.height <= fs * 1.2 && d <= 2.5 && !el.textContent.includes('\\u2605') ? true : [a.height, fs, d].map(n => n.toFixed(1)).join('/'); }; const v = [...document.querySelectorAll('.vw-view-link')].find(l => l.textContent.trim() === 'Open work'); return [getComputedStyle(document.documentElement).colorScheme, ok(document.querySelector('.vw-save')), document.querySelector('.vw-save').textContent.trim(), ok(v), document.body.innerText.includes('\\u2605')]; })()",
+   "expect": ["dark", true, "Save view", true, false]
+  },
+  { "shot": "table-dark-390", "full": false },
+  { "press": "Control+k" },
+  { "wait": ".cp" },
+  { "wait": 800 },
+  {
+   "eval": "(() => { const o = [...document.querySelectorAll('.cp-opt')].find(x => x.querySelector('.cp-label')?.textContent === 'Open work'); if (!o) return 'no entry'; const i = o.querySelector('.cp-icon'), s = i.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = o.getBoundingClientRect(), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return [i.textContent.includes('\\u2605'), a.height > 10 && a.height < 24, d <= 2.5 || d.toFixed(1)]; })()",
+   "expect": [false, true, true]
+  },
+  { "shot": "palette-dark-390", "full": false },
+  { "press": "Escape" },
+  { "goto": "/admin/users" },
+  { "wait": "button[aria-label='Permissions scout']" },
+  { "click": "button[aria-label='Permissions scout']" },
+  { "wait": ".acc-levels" },
+  { "wait": 600 },
+  {
+   "eval": "(() => { const n = document.querySelector('.acc-level-name'), s = n.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = n.getBoundingClientRect(), fs = parseFloat(getComputedStyle(n).fontSize), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return [n.textContent.trim(), a.height >= fs * 0.9 && a.height <= fs * 1.2, d <= 2.5 || d.toFixed(1)]; })()",
+   "expect": ["All workspaces", true, true]
+  },
+  { "shot": "levels-dark-390", "full": false },
+
+  { "eval": "(() => { localStorage.setItem('gigg.theme', 'daywalker'); location.href = '/w/scout/table'; return true; })()", "expect": true },
+  { "wait": ".vw-save" },
+  { "wait": ".vw-view-link" },
+  { "wait": 800 },
+  {
+   "eval": "(() => { const ok = (el) => { const s = el && el.querySelector('svg.ico'); if (!s) return 'no icon'; const a = s.getBoundingClientRect(), b = el.getBoundingClientRect(), fs = parseFloat(getComputedStyle(el).fontSize), d = Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2); return a.height >= fs * 0.9 && a.height <= fs * 1.2 && d <= 2.5 && !el.textContent.includes('\\u2605') ? true : [a.height, fs, d].map(n => n.toFixed(1)).join('/'); }; const v = [...document.querySelectorAll('.vw-view-link')].find(l => l.textContent.trim() === 'Open work'); return [getComputedStyle(document.documentElement).colorScheme, ok(document.querySelector('.vw-save')), document.querySelector('.vw-save').textContent.trim(), ok(v), document.body.innerText.includes('\\u2605')]; })()",
+   "expect": ["light", true, "Save view", true, false]
+  },
+  { "shot": "table-light-390", "full": false },
+  { "press": "Control+k" },
+  { "wait": ".cp" },
+  { "wait": 800 },
+  { "shot": "palette-light-390", "full": false },
+  { "press": "Escape" },
+  { "goto": "/admin/users" },
+  { "wait": "button[aria-label='Permissions scout']" },
+  { "click": "button[aria-label='Permissions scout']" },
+  { "wait": ".acc-levels" },
+  { "wait": 600 },
+  { "shot": "levels-light-390", "full": false }
+ ]
+}
