@@ -147,7 +147,8 @@
   **Backlog** or **To-Do** (`start_category`: `backlog` or `todo` in the API and MCP; empty for the
   project's default status). Backlog keeps a recurring job's gigs away from a runner until someone moves
   them. Migration 0023 adds the column.
-- The **?** shortcuts list also shows the attachment viewer's keys and the profile picture crop keys.
+- The **?** shortcuts list also shows the attachment viewer's keys and the profile picture crop keys. The
+  Inbox's subtitle says its real order (every waiting gig you can see, least recently changed first).
 - Docs: the README, user guide and reference were checked against the code. Among the fixes: the README's
   agent key example used a `-workspace` flag `key-add` doesn't have (it's `-reach`) and, like the CLI
   reference's runner key examples, lacked `gigs:work`, without which an agent can't move its gigs (the
