@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useApp } from "../App";
 import { accessApi, PROJECT_PRESETS, RULE_ORDER, ruleAt, ruleSummary, sections, sourceText, withOverride, withPreset, type AccessRule, type Decision, type Group, type PermissionsInfo, type RuleBody, type Tri, type UserAccess } from "../access";
+import { Icon } from "../icons";
 import { CATEGORY_COLOR, readableOn } from "../theme";
 import { Avatar, Modal, Pill } from "../ui";
 import { errMsg, type AdminUser } from "./adminApi";
@@ -88,7 +89,7 @@ function LevelPicker({ rules, info, level, onPick }: { rules: AccessRule[]; info
         return (
           <li key={`${l.ws ?? 0}/${l.project ?? 0}`}>
             <button type="button" role="tab" aria-selected={on} className={"acc-level" + (l.project ? " acc-level-project" : "") + (on ? " on" : "") + (r ? " has" : "")} onClick={() => onPick({ ws: l.ws, project: l.project })}>
-              <span className="acc-level-name">{l.ws === null ? "★ " : l.project ? "› " : ""}{l.name}</span>
+              <span className="acc-level-name">{l.ws === null ? <><Icon name="star" />{" "}</> : l.project ? "› " : ""}{l.name}</span>
               <span className="muted small acc-level-sum">{ruleSummary(r, info.permissions)}</span>
             </button>
           </li>

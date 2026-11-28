@@ -17,6 +17,7 @@
   - The profile saves every field as you change it (the Save button is gone).
   - Admin: categories read "To-Do", "Waiting" and so on, the new key dialog lists people by name, and a person without a password is marked **no password** (users gain `has_password`, sent to admins only, on humans only). `/admin/workspaces/<slug>` works with a slug as well as an id.
   - Smaller fixes:
+    - the star on **Save view**, the saved-view chips, the palette's saved views and the permissions' *All workspaces* level is the app's own line icon (it was a text glyph, which some systems drew as a coloured emoji box);
     - the card menu's labels line up behind one icon column;
     - Templates and Import JSON have their own icons;
     - the errand Agent row shows the display name;

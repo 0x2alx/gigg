@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { useLocation, useSearch } from "wouter";
 import { api, canShare, errandMakers, hasCap, type Gig } from "../api";
 import { useApp, type WorkspaceTree } from "../App";
+import { Icon } from "../icons";
 import { colorFor } from "../theme";
 import { Kbd, Pill, PriorityBadge, StatusBadge, rememberOpener } from "../ui";
 import { OPEN_PALETTE, openShortcuts } from "../keyboard";
@@ -217,7 +218,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         return {
           id: `view-${v.id}`,
           group: "Saved views",
-          icon: "★",
+          icon: <Icon name="star" />,
           label: v.name,
           hint: (
             <>

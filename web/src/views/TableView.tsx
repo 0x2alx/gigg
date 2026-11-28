@@ -453,7 +453,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
         <ClearFilters active={filtered || place !== ""} onClear={clearAll} />
         {canSave && (
           <button type="button" className="button secondary small vw-save" onClick={() => setSaving(true)}>
-            ★ Save view
+            <Icon name="star" /> Save view
           </button>
         )}
       </div>
@@ -722,7 +722,7 @@ function ViewChip({ view, fields, href, active, onDeleted }: { view: SavedFilter
   return (
     <span className={"vw-view" + (active ? " on" : "")}>
       <Link href={href} className="vw-view-link" aria-current={active ? "page" : undefined} title={chips.join(" · ") || "No filters"}>
-        ★ {view.name}
+        <Icon name="star" /> {view.name}
       </Link>
       <button type="button" className="vw-view-x" aria-label={`Delete saved view ${view.name}`} onClick={() => setConfirm(true)}>
         ×
