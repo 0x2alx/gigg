@@ -2008,9 +2008,10 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .skip-link {
   position: fixed; top: var(--sp-2); left: var(--sp-2); z-index: 120; transform: translateY(calc(-100% - 1rem));
   padding: 0.5rem 0.9rem; border-radius: var(--ctl-r); background: var(--accent); color: var(--on-accent);
-  font-weight: 600; text-decoration: none; box-shadow: var(--shadow-pop);
+  font-weight: 600; text-decoration: none;
 }
-.skip-link:focus { transform: none; }
+.skip-link:focus { transform: none; box-shadow: var(--shadow-pop); }
+/* the shadow only while shown: hidden above the page, its blur still reached into the top-left corner */
 @media (prefers-reduced-motion: no-preference) { .skip-link { transition: transform 0.12s ease-out; } }
 /* what the skip link focuses is a container, not a control: no ring around the whole board */
 .content:focus, .board:focus { outline: none; }

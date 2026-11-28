@@ -27,7 +27,8 @@
     - the empty theme list uses body text;
     - on a phone the Repeat choice (errands, recurring gigs) is a select, and other segmented controls stay on one row instead of wrapping;
     - **Clear filters** only shows when something is filtered;
-    - the template editor's help opens the templates help.
+    - the template editor's help opens the templates help;
+    - the hidden **Skip to board** link no longer casts a faint shadow into the top-left corner of every page.
 
 - Small wins from a QA round:
   - Cards show a paperclip with the number of attachments, next to the comment count.
