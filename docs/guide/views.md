@@ -32,4 +32,6 @@ Press **?** anywhere for the list of keyboard shortcuts (it's also the palette's
 
 Single keys don't fire while you type in a field or the editor, or while a dialog is open.
 
+Some dialogs have keys of their own, also in the **?** list: the attachment viewer steps with ← →, fits the image again with `0` and goes fullscreen with `F` (see [Attachments](attachments.md#the-viewer)); the profile picture's crop dialog moves the square with the arrow keys and zooms with + and −.
+
 The first Tab on any page reaches a **Skip to board** link (**Skip to content** on other pages), which jumps past the top bar and the filters to the first card. Rows of colour swatches (gig and template colours, the theme editor) are one Tab stop each: the arrow keys pick the previous or next colour, Home and End the first and last. In the theme editor, Esc leaves like Cancel; with unsaved changes it asks once first.

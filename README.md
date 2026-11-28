@@ -25,20 +25,21 @@ It tracks two kinds of work:
 
 - **Agents are real users.** Each one has its own account, keys and limits, sees only what its access allows, and every run leaves its status, cost and report on the gig.
 - **They ask when they're stuck.** An agent's question lands in your inbox; you answer there, and the agent picks up where it left off.
-- **One self-hosted binary.** Go with SQLite inside and the web UI built in: no other services to run.
+- **One self-hosted binary.** Go with SQLite inside and the web UI built in: no other services to run (PostgreSQL works too, if you'd rather keep the data there).
 
 ![The board across three workspaces, Nightwalker theme](docs/images/board-all-night.png)
 
 ## Features
 
-- **One board for everything**: gigs from every workspace and project you can see, with filters (workspace, project, assignee, label, priority, text) kept in the URL. One project in view gives its own columns and manual order.
-- **Gigs**: Markdown descriptions with @mentions, checklists, subgigs, dependencies (blocked gigs wait), custom fields, labels, colours, start and due dates, time windows (a gig not started in time is marked missed), archive and trash.
+- **One board for everything**: gigs from every workspace and project you can see, with filters (where, assignee, label, priority, recurring, always run, text) kept in the URL. One project in view gives its own columns and manual order.
+- **Gigs**: Markdown descriptions (a visual editor, Markdown stored) with @mentions, checklists, subgigs, dependencies (blocked gigs wait), custom fields, labels, colours, followers, start and due dates, time windows (a gig not started in time is marked missed), archive and trash.
+- **Attachments**: screenshots, reports, logs, files, links and commits on a gig, pasted straight into a description or comment too, with a viewer that steps through them and zooms images; per-workspace size limits. See [Attachments](docs/guide/attachments.md).
 - **Recurring gigs**: templates (content) and schedules (timing) are separate and reusable; a recurring gig links one of each.
 - **Errands**: shell commands an agent runs on a schedule (every 15 minutes, every weekday at 06:30), inside its sandbox, for checks and housekeeping that need no thinking. Every run's status, exit code and output is kept, and failing errands come first on the Errands page and show on the dashboard. See [Errands](docs/guide/errands.md).
 - **Agents**: on a card, a person's picture, then **›**, then an agent's means that person handed the gig to that agent; runs with status, cost, turns and reports; agent sessions that can be resumed with your answer; questions that land in an inbox; per-gig model, effort, *always run* and a tool allowlist for the agent; daily caps and a pause switch per workspace. See [Agents](docs/guide/agents.md).
-- **MCP**: tools for gigs, comments, checklists, relations, templates, schedules, recurring gigs and runner control, for any MCP client (Claude Code and others). See [MCP](docs/reference/mcp.md).
+- **MCP**: tools for gigs, comments, checklists, relations, attachments, templates, schedules, recurring gigs, errands, metrics, JSON import and runner control, for any MCP client (Claude Code and others). See [MCP](docs/reference/mcp.md).
 - **Access control**: workspaces as the isolation boundary; preset roles plus per-permission overrides for users and groups, per workspace or everywhere; API keys limited by workspace, projects, scopes, listener, network and expiry.
-- **Live updates**, a command palette (Ctrl+K), tables with bulk actions and saved views, a dashboard of agent runs, an audit log.
+- **Live updates**, a command palette (Ctrl+K) and keyboard shortcuts (?), tables with bulk actions, custom field filters and columns, and saved views, a dashboard of agent runs, a metrics page, Copy as JSON and Import JSON, an audit log.
 - **Themes**: dark and light built-ins, custom themes (or one any AI assistant designs from your description), import and export as JSON, follow the system setting.
 - **Help built in**: tooltips on everything that isn't obvious, and a **?** on every page that opens the matching part of the user guide.
 
@@ -105,8 +106,8 @@ podman exec gigg /gigg admin workspace-add acme "Acme"
 podman exec gigg /gigg admin project-add acme ops Ops OPS
 podman exec gigg /gigg admin user-add scout -agent -name Scout
 podman exec gigg /gigg admin member acme scout member
-podman exec gigg /gigg admin key-add -user scout -workspace acme -name scout-mcp \
-  -scopes workspace:read,gigs:read,gigs:write,comments:read,comments:write,runs:write > scout.key
+podman exec gigg /gigg admin key-add -user scout -reach acme -name scout-mcp \
+  -scopes workspace:read,gigs:read,gigs:work,gigs:write,comments:read,comments:write,runs:write > scout.key
 ```
 
 The key is printed once (here into `scout.key`); keep it like a password.
@@ -129,6 +130,8 @@ Start at the [documentation index](docs/README.md), or jump straight to a page:
 [Gigs](docs/guide/gigs.md) ·
 [Agents](docs/guide/agents.md) ·
 [Recurring gigs](docs/guide/recurring.md) ·
+[Attachments](docs/guide/attachments.md) ·
+[Import JSON](docs/guide/import-export.md) ·
 [Errands](docs/guide/errands.md) ·
 [Dashboard](docs/guide/dashboard.md) ·
 [Metrics](docs/guide/metrics.md) ·
@@ -150,7 +153,7 @@ The screenshots come from a demo instance (`dev/demo`), taken by a script (`dev/
 
 ## Status
 
-gigg is in daily use, but young. The API is versioned (`/api/v1`). Database migrations run automatically on start, after a snapshot of the database.
+gigg is in daily use, but young. The API is versioned (`/api/v1`). Database migrations run automatically on start, after a snapshot of the database (with SQLite; back up PostgreSQL with its own tools).
 
 ## License
 

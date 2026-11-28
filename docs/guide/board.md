@@ -6,7 +6,7 @@ The bar runs across the top of every page and stays there while the page scrolls
 
 - On the left, the gigg logo and the two pages: **Gigs** (this board, and its table) and **Errands**. The page you are on is filled with the theme's accent colour.
 - On the right, **+ New gig** and **+ New errand** (each shown only where you can make one), **Inbox** (an envelope) and **Notifications** (a bell), each with its count (see [Inbox and notifications](inbox.md)), and your picture.
-- Your picture opens the account menu: rest the pointer on it, or click it. It holds **Recurring**, **Schedules**, **Templates**, **Archive done** and **Trash** (described below); your saved views; **Dashboard** and **Admin** (admins only; click it for its sections); then **Profile**, **Themes** and **Log out**.
+- Your picture opens the account menu: rest the pointer on it, or click it. It holds **Recurring**, **Schedules**, **Templates**, **Import JSON** (see [Import JSON](import-export.md)), **Archive done** and **Trash** (described below; Templates, Import JSON and Archive done only show where you may use them); your saved views; **Dashboard**, **Metrics** (see [Metrics](metrics.md)) and **Admin** (admins only; click it for its sections); then **Profile**, **Themes** and **Log out**.
 
 On a phone the two pages are icons, and **+** holds New gig and New errand.
 
@@ -46,7 +46,7 @@ A card is quiet on purpose: the theme's border colour and width, the title first
 - **Foot:** a recurring gig's card shows its schedule (for example "Every Tue all day"); a done gig shows when it was done ("Done 8h ago"; hover for the exact time).
 - **Recurring:** a gig a recurring gig made has a purple-tinted card and border besides its badge, so it stands out in any theme (the hue is the same everywhere; how strong it is follows the theme). **More filters → Recurring** hides them or shows only them.
 - **The gig's colour:** a coloured stripe on the card's left edge appears only when the gig has a colour. A card that is blocked or missed has a red border, and an archived card a dashed one.
-- **Gear** (bottom left, at the start of the foot, always shown): the card's menu: **Open**, **Assign to me** (adds you to its assignees), **Copy link** (the gig's address, for a chat or a note), **Copy as JSON**, reorder and move the card (see below). On a done card, the archive button follows it.
+- **Gear** (bottom left, at the start of the foot, always shown): the card's menu: **Open**, **Assign to me** (adds you to its assignees), the reorder items (one project in view), **Copy link** (the gig's address, for a chat or a note), **Copy as JSON**, and the moves (see below). On a done card, the archive button follows it.
 
 | Mark | Meaning |
 |---|---|
