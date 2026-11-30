@@ -1,0 +1,124 @@
+# The test loop: a fresh instance (its own network and volumes), the e2e API test, optionally UI
+# scenarios against the same instance, then everything removed. See dev/README.md, "One-command test loop".
+#
+#   docker compose -f dev/compose.test.yml -p gigg-test run --build --rm e2e
+#   docker compose -f dev/compose.test.yml -p gigg-test --profile ui run --build --rm --no-deps ui   # optional
+#   docker compose -f dev/compose.test.yml -p gigg-test down -v
+#
+# `run e2e` builds the image, makes the volumes, runs the one-shot seed and bootstrap, starts the
+# server and runs the test; its exit code is the test's. `run --no-deps ui` reuses that instance.
+# (`run` rather than `up --abort-on-container-exit`: with Podman's Docker API, compose may never see
+# the test container exit and waits forever.) Always `down -v` afterwards, also after a failure: a
+# second `run e2e` on the same volumes fails at the bootstrap. podman compose takes the same arguments.
+#
+# Settings come from the environment or --env-file; relative paths are relative to this directory:
+#   GIGG_TLS_CERT     certificate for the name gigg-dev       (default ../scratch/tls.crt)
+#   GIGG_TLS_KEY      its private key, readable by UID 65532  (default ../scratch/tls.key)
+#   GIGG_DEV_CA       directory holding the CA's root.crt     (default ../scratch/ca)
+#   GIGG_SHOT_OUT     where the UI scenarios write            (default ../out/shots)
+#   GIGG_SCENARIOS    UI scenarios to run, in order           (default smoke; or `run -e GIGG_SCENARIOS=...`)
+# Each project name (-p) gets its own image tag, network and volumes, so loops can run side by side.
+
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges]
+
+services:
+  # a fresh scratch volume: the admin's password in, the runner key out (never a stale key file)
+  seed:
+    image: docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+    network_mode: none
+    volumes: [scratch:/s]
+    # the UI scenarios sign in as ada with this password
+    command: ["sh", "-c", "echo gigg-dev-password > /s/pw && chown -R 65532:65532 /s && chmod 0700 /s && chmod 0600 /s/pw"]
+
+  bootstrap:
+    build: {context: .., dockerfile: Containerfile}
+    image: localhost/gigg:${COMPOSE_PROJECT_NAME}
+    <<: *locked
+    network_mode: none
+    depends_on:
+      seed: {condition: service_completed_successfully}
+    volumes:
+      - data:/data
+      - scratch:/s
+      - ./e2e:/b:ro
+    command: ["admin", "batch", "/b/bootstrap.txt"]
+
+  # its log: `logs server`, before `down -v`
+  server:
+    image: localhost/gigg:${COMPOSE_PROJECT_NAME}
+    pull_policy: never
+    <<: *locked
+    tmpfs: [/tmp]
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    environment:
+      GIGG_LISTEN: ":8443"
+      GIGG_TLS_CERT: /run/gigg/tls.crt
+      GIGG_TLS_KEY: /run/gigg/tls.key
+      GIGG_LISTEN_INTERNAL: ":8080"
+      GIGG_PUBLIC_URL: https://gigg-dev:8443
+      GIGG_ALLOWED_HOSTS: gigg
+    # long form for the files from outside: Docker refuses a missing one; Podman makes an empty
+    # directory in its place and then fails to mount it ("not a directory"), so remove that directory
+    volumes:
+      - data:/data
+      - {type: bind, source: "${GIGG_TLS_CERT:-../scratch/tls.crt}", target: /run/gigg/tls.crt, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: "${GIGG_TLS_KEY:-../scratch/tls.key}", target: /run/gigg/tls.key, read_only: true, bind: {create_host_path: false}}
+    networks:
+      default: {aliases: [gigg-dev]}
+    # the image has no shell: exec form only
+    healthcheck:
+      test: ["CMD", "/gigg", "healthcheck"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 2s
+
+  # `run` starts the service's own dependencies without waiting for their condition, so both test
+  # services also wait for the server themselves
+  e2e:
+    build: {context: ./client, dockerfile: Containerfile}
+    image: localhost/gigg-client
+    user: "65532"
+    depends_on:
+      server: {condition: service_healthy}
+    volumes:
+      - scratch:/s:ro
+      - {type: bind, source: "${GIGG_DEV_CA:-../scratch/ca}", target: /ca, read_only: true, bind: {create_host_path: false}}
+      - ./e2e.sh:/e2e.sh:ro
+    command: ["sh", "/e2e.sh"]
+
+  # UI scenarios; only with --profile ui. After `run e2e` use --no-deps (smoke.json wants the gig
+  # e2e leaves behind); without it, it starts a fresh instance of its own.
+  ui:
+    profiles: [ui]
+    build: {context: ./shot, dockerfile: Containerfile}
+    image: localhost/ui-shot
+    depends_on:
+      server: {condition: service_healthy}
+    environment:
+      GIGG_SCENARIOS: ${GIGG_SCENARIOS:-smoke}
+    volumes:
+      - ./shot:/shot:ro
+      - {type: bind, source: "${GIGG_SHOT_OUT:-../out/shots}", target: /out}
+    command:
+      - sh
+      - -c
+      - |
+        i=0
+        until wget -q -O /dev/null --header "Host: gigg" http://gigg-dev:8080/healthz; do
+          i=$$((i+1)); [ "$$i" -lt 30 ] || { echo "the server never answered on gigg-dev:8080"; exit 1; }; sleep 1
+        done
+        rc=0
+        for s in $$GIGG_SCENARIOS; do
+          echo "--- scenario $$s"
+          node /shot/run.js "/shot/scenarios/$$s.json" "/out/$$s" || rc=1
+        done
+        exit $$rc
+
+volumes:
+  data:
+  scratch:

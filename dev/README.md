@@ -39,7 +39,61 @@ puts a clean copy of the source (no `.git`, local dependencies or build output) 
 container to mount. `dev/secret-scan.sh` checks staged changes for
 anything that looks like a secret (it prints file, line and length only); run it before committing.
 
+## One-command test loop
+
+`dev/compose.test.yml` runs the sequence of the next three sections (build, bootstrap on a fresh
+volume, the server, the end-to-end test, UI scenarios) with one command each:
+
+```sh
+podman compose -f dev/compose.test.yml -p gigg-test run --build --rm e2e
+podman compose -f dev/compose.test.yml -p gigg-test --profile ui run --build --rm --no-deps ui   # optional
+podman compose -f dev/compose.test.yml -p gigg-test down -v
+```
+
+`run e2e` builds the image, makes the network and volumes, runs the bootstrap, starts the server and
+runs `dev/e2e.sh`; its exit code is the test's (nonzero when a check fails). `run --no-deps ui` runs
+UI scenarios against that same instance; pick them with `-e`, in order:
+
+```sh
+podman compose -f dev/compose.test.yml -p gigg-test --profile ui run --rm --no-deps -e GIGG_SCENARIOS="smoke cards" ui
+```
+
+Without `--no-deps`, `run ui` starts a fresh instance of its own and skips the e2e test (for
+scenarios that make their own data, such as `viewer`). The server's log: `logs server`, before the
+`down`.
+
+Always finish with `down -v` (add `--profile ui` if you ran `ui`), also after a failure: it removes
+the containers, the network and the data and scratch volumes, so the next run starts fresh. A second
+`run e2e` without it fails at the bootstrap (its users already exist).
+
+The loop uses `run` rather than `up --abort-on-container-exit`: with Podman's Docker API, compose may
+never see the test container exit and waits forever. And `run` starts a service's own dependencies
+without waiting for their health check, so `e2e.sh` and the `ui` service wait for the server
+themselves (up to 30 seconds).
+
+Each project name (`-p`) gets its own image tag (`localhost/gigg:<name>`), network and volumes, so
+two loops with different names can run side by side. The scratch volume (the admin's password and
+the runner key) is made fresh on every run; nothing is written to the source tree.
+
+Settings come from the environment or from a file passed with `--env-file`; relative paths are
+relative to `dev/`:
+
+| Variable | Default | |
+|---|---|---|
+| `GIGG_TLS_CERT` | `../scratch/tls.crt` | certificate for the name `gigg-dev` |
+| `GIGG_TLS_KEY` | `../scratch/tls.key` | its key, readable by UID 65532 |
+| `GIGG_DEV_CA` | `../scratch/ca` | directory with the CA's `root.crt` |
+| `GIGG_SHOT_OUT` | `../out/shots` | where the scenarios write (one folder per scenario) |
+| `GIGG_SCENARIOS` | `smoke` | UI scenarios to run, in order (names in `dev/shot/scenarios/`) |
+
+A missing certificate, key or CA directory stops the run: Docker refuses it, Podman creates an empty
+directory in its place and fails to mount it ("not a directory"; remove that directory). The
+scenarios that want a fresh `e2e.sh` instance because they add gigs (`cards`, `batch`, `mobile`,
+`pass-extra`, `pass-metrics`) take at most one per loop, as the last name in `GIGG_SCENARIOS`.
+
 ## A dev instance
+
+The same steps by hand, for an instance you keep running and poke at:
 
 ```sh
 podman build -t localhost/gigg:dev .
@@ -79,7 +133,7 @@ podman run --rm --user 65532 --network gigg-dev -v "$PWD/scratch":/s:ro -v "$PWD
 ```
 
 It needs a fresh data volume (it expects the first gig to be `GIG-1`): rerun the bootstrap on a new
-volume before each run. `--user 65532`: the key file the bootstrap wrote is readable only by the
+volume before each run. It waits up to 30 seconds for the server, and exits nonzero when a check fails. `--user 65532`: the key file the bootstrap wrote is readable only by the
 image's user. `dev/probe.sh` checks the
 listeners the same way (TLS, headers, host checks).
 

@@ -159,6 +159,10 @@
   gained the missing parameters (`assignees`, `followers`, `auto_archive_minutes`, `start_category`); the
   access reference lists the attachment permissions; the API reference has the `/shared/*` lists and the
   current limits.
+- Development: `dev/compose.test.yml` runs the test loop (build, bootstrap on fresh volumes, the
+  server, `dev/e2e.sh`, UI scenarios) with one `compose run` each and removes it all with `down -v`;
+  each project name gets its own image tag, network and volumes. `dev/e2e.sh` now exits nonzero when
+  a check fails and waits up to 30 seconds for a just-started server. See `dev/README.md`.
 
 ## 0.1.0 (2026-11-19)
 
