@@ -7,6 +7,11 @@ command -v jq >/dev/null || apk add -q --no-cache curl jq >/dev/null 2>&1
 pass=0 fail=0
 check() { if eval "$2"; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1"; fail=$((fail+1)); fi; }
 MAIN=https://gigg-dev:8443/api/v1 INT=http://gigg-dev:8080/api/v1
+# a just-started server gets up to 30 s to answer
+i=0
+until curl -sf -o /dev/null -H "Host: gigg" http://gigg-dev:8080/healthz; do
+  i=$((i+1)); [ "$i" -lt 30 ] || { echo "FAIL the server never answered on gigg-dev:8080"; exit 1; }; sleep 1
+done
 CA="--cacert /ca/root.crt"
 K="Authorization: Bearer $(cat /s/scout.token)"
 J="Content-Type: application/json"
@@ -62,3 +67,4 @@ check "attachments: ada lists both" 'curl -s $CA -b $jar $MAIN/gigs/GIG-1/attach
 check "attachments: the image inline, its preview, the page only as a download" 'curl -s $CA -b $jar -D /tmp/h1 -o /dev/null $MAIN/attachments/$A1/file && grep -qi "^content-type: image/png" /tmp/h1 && [ "$(curl -s $CA -b $jar -o /dev/null -w "%{http_code}" $MAIN/attachments/$A1/thumb)" = 200 ] && curl -s $CA -b $jar -D /tmp/h2 -o /dev/null $MAIN/attachments/$A2/file && grep -qi "^content-type: application/octet-stream" /tmp/h2 && grep -qi "^content-disposition: attachment" /tmp/h2 && grep -qi "^content-security-policy: .*sandbox" /tmp/h2'
 check "OpenAPI served" 'curl -s -H "$H" $INT/openapi.json | jq -e ".paths[\"/gigs/{id}/move\"]" >/dev/null'
 echo "--- $pass passed, $fail failed"
+[ "$fail" -eq 0 ]
