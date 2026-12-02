@@ -366,6 +366,38 @@ func TestNoKeyEscalation(t *testing.T) {
 	}
 }
 
+// A key limited to one project can only create keys within that project.
+func TestProjectKeyCreatesOnlyWithinItsReach(t *testing.T) {
+	e := newEnv(t)
+	code, out, _ := e.req("POST", "/keys", fmt.Sprintf(`{"name":"narrow","user_id":%d,"reach":["scout/main"],"scopes":["gigs:read","keys:self"],"allowed_listeners":["internal"]}`,
+		e.ids["scout.user"]), e.ada())
+	e.ok(code, out, 201)
+	var kc KeyCreated
+	_ = json.Unmarshal(out, &kc)
+	narrow := cred{token: kc.Token, listener: "internal"}
+	for name, c := range map[string]struct {
+		body string
+		want int
+	}{
+		"whole workspace": {`{"name":"x","reach":["scout"],"scopes":["gigs:read"]}`, 403},
+		"not limited":     {`{"name":"x","scopes":["gigs:read"]}`, 403},
+		"other project":   {`{"name":"x","reach":["scout/side"],"scopes":["gigs:read"]}`, 404},
+		"other workspace": {`{"name":"x","reach":["atlas"],"scopes":["gigs:read"]}`, 404},
+		"wider scope":     {`{"name":"x","reach":["scout/main"],"scopes":["gigs:write"]}`, 403},
+	} {
+		if code, out, _ := e.req("POST", "/me/keys", c.body, narrow); code != c.want {
+			t.Errorf("%s: %d %s", name, code, out)
+		}
+	}
+	code, out, _ = e.req("POST", "/me/keys", `{"name":"ok","reach":["scout/main"],"scopes":["gigs:read"]}`, narrow)
+	e.ok(code, out, 201)
+	var child KeyCreated
+	_ = json.Unmarshal(out, &child)
+	if child.Key.ExpiresAt > kc.Key.ExpiresAt || len(child.Key.AllowedListeners) != 1 {
+		t.Fatalf("child not clamped to its parent: %s", out)
+	}
+}
+
 func TestRunnerFlow(t *testing.T) {
 	e := newEnv(t)
 	k := e.key("scout")

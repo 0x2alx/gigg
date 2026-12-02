@@ -487,43 +487,16 @@ func (a *API) createKey(ctx context.Context, p *access.Principal, in KeyCreate) 
 	}
 	if k := p.Key; k != nil {
 		n.CreatedByKey = &k.ID
-		for _, s := range in.Scopes {
-			if !slices.Contains(k.Scopes, s) {
-				return nil, errForbidden("A key can't grant the " + s + " scope it doesn't have.")
-			}
+		if n.AllowedListeners == nil {
+			n.AllowedListeners = k.AllowedListeners
 		}
-		if k.Bound {
-			if !n.Bound {
-				return nil, errForbidden("A key limited to some places can only create keys limited to them.")
-			}
-			for _, pl := range n.Reach {
-				if (pl.ProjectID == nil && !k.WholeWorkspace(pl.WorkspaceID)) || (pl.ProjectID != nil && !k.ReachesProject(pl.WorkspaceID, *pl.ProjectID)) {
-					return nil, errForbidden("A key limited to some places can only create keys limited to them.")
-				}
-			}
+		if n.AllowedCIDRs == nil {
+			n.AllowedCIDRs = k.AllowedCIDRs
 		}
-		if k.AllowedListeners != nil {
-			if n.AllowedListeners == nil {
-				n.AllowedListeners = k.AllowedListeners
-			}
-			for _, l := range n.AllowedListeners {
-				if !slices.Contains(k.AllowedListeners, l) {
-					return nil, errForbidden("A key can't loosen its listener restriction.")
-				}
-			}
-		}
-		if k.AllowedCIDRs != nil {
-			if n.AllowedCIDRs == nil {
-				n.AllowedCIDRs = k.AllowedCIDRs
-			}
-			for _, c := range n.AllowedCIDRs {
-				if !slices.Contains(k.AllowedCIDRs, c) {
-					return nil, errForbidden("A key can't loosen its network restriction.")
-				}
-			}
-		}
-		if n.ExpiresAt > k.ExpiresAt {
-			n.ExpiresAt = k.ExpiresAt
+		n.ExpiresAt = min(n.ExpiresAt, k.ExpiresAt)
+		if err := within(k, &store.APIKey{Scopes: n.Scopes, Bound: n.Bound, Reach: n.Reach,
+			AllowedListeners: n.AllowedListeners, AllowedCIDRs: n.AllowedCIDRs, ExpiresAt: n.ExpiresAt}); err != nil {
+			return nil, err
 		}
 	}
 	tok, prefix, err := auth.NewKeyToken()
