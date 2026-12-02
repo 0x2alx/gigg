@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -129,8 +130,45 @@ func (s *Server) Handler(l config.Listener) http.Handler {
 	var h http.Handler = mux
 	h = s.securityHeaders(l, h)
 	h = s.hostCheck(h)
+	h = bodyDeadline(h)
 	h = s.accessLog(l, h)
 	return h
+}
+
+// bodyReadTimeout is the time a request has to send its body; an API route then sets its own while it
+// reads it (5 s for JSON, longer for uploads). A variable so tests can lower it.
+var bodyReadTimeout = 30 * time.Second
+
+// bodyDeadline gives a request that has a body a read deadline, so a client can't hold a connection
+// open by trickling it (or by never sending what it announced). Reaching the body's end clears it:
+// after that the server watches the idle connection, and a deadline left set would cancel a
+// long-running answer. Requests without a body (event streams included) get none.
+func bodyDeadline(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Body == nil || r.Body == http.NoBody {
+			next.ServeHTTP(w, r)
+			return
+		}
+		rc := http.NewResponseController(w)
+		_ = rc.SetReadDeadline(time.Now().Add(bodyReadTimeout))
+		r.Body = &deadlineBody{ReadCloser: r.Body, rc: rc}
+		next.ServeHTTP(w, r)
+	})
+}
+
+type deadlineBody struct {
+	io.ReadCloser
+	rc  *http.ResponseController
+	eof bool
+}
+
+func (b *deadlineBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if errors.Is(err, io.EOF) && !b.eof {
+		b.eof = true
+		_ = b.rc.SetReadDeadline(time.Time{})
+	}
+	return n, err
 }
 
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {

@@ -112,8 +112,11 @@ one IPv6 /64 network (all addresses in a /64 share one count):
 - **Browser sessions:** 600 requests per session.
 - **Unauthenticated requests:** 120 per address (and a body of at most 1 MiB).
 
-At most four file or picture uploads are read at once (the others wait their turn), and a caller
-who may not attach to a gig is refused before its file is read.
+Request bodies have a time limit as well: 30 seconds to arrive, 5 seconds once a JSON route reads it
+and 10 minutes on file and picture uploads; a body that comes slower is cut off (408, or the
+connection is closed). Requests without a body, such as the event stream, have none. At most four
+uploads are read at once (the others wait their turn), and a caller who may not attach to a gig is
+refused before its file is read.
 
 ## Security headers
 
