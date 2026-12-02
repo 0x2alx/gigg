@@ -9,6 +9,7 @@ import {
   colourOf as roleColour, laneBorderOf, laneOf, logoOf, parseColour, ratio, readableOn, sane, secondaryOf, themeJSON, type ColourKey, type Theme,
 } from "./theme";
 import { Modal } from "./ui";
+import { Toast, useToast } from "./toast";
 import { SwatchGroup } from "./fields";
 import { swatchList } from "./swatches";
 import { LogoMark } from "./Logo";
@@ -16,34 +17,35 @@ import { HelpButton } from "./help";
 import { Icon } from "./icons";
 import { FONTS_ALLOWED_EVENT, allowGoogle, bundledFamily, googleOk, loadGoogleFont, remoteFonts, validFamily } from "./fonts";
 
-function useToast(): [string, (m: string) => void] {
-  const [msg, setMsg] = useState("");
-  const timer = useRef<number>(0);
-  return [
-    msg,
-    (m: string) => {
-      setMsg(m);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setMsg(""), 3500);
-    },
-  ];
-}
-
 export function ThemesPage() {
   const { themes } = useApp();
   useFontsAllowed();
   const missing = missingFontFor(themes.active);
-  const [editing, setEditing] = useState<Theme | null>(null);
+  const [editing, setEditingNow] = useState<Theme | null>(null);
+  // leaving the editor puts the focus back where it was opened: the theme's card, else + New theme
+  // (the page was replaced by the editor, so the button itself is gone)
+  const back = useRef("");
+  const newButton = useRef<HTMLButtonElement>(null);
+  const setEditing = (t: Theme | null, from = "") => {
+    if (t) back.current = from;
+    setEditingNow(t);
+  };
+  useEffect(() => {
+    if (editing || !back.current) return;
+    const card = document.querySelector<HTMLElement>(`.tg-card[data-id="${CSS.escape(back.current)}"] .tg-preview`);
+    (card ?? newButton.current)?.focus();
+    back.current = "";
+  }, [editing]);
   const [importing, setImporting] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  const [toast, show] = useToast();
+  const [toast, show, clearToast] = useToast();
   const [notes, setNotes] = useState<string[]>([]);
 
   const copy = (t: Theme) => {
     void navigator.clipboard?.writeText(themeJSON(t));
     show(`"${t.name}" copied as JSON.`);
   };
-  const duplicate = (t: Theme) => setEditing({ ...t, id: "", name: `${t.name} copy`.slice(0, 40) });
+  const duplicate = (t: Theme) => setEditing({ ...t, id: "", name: `${t.name} copy`.slice(0, 40) }, t.id);
   const [deleting, setDeleting] = useState<Theme | null>(null);
   const remove = async (t: Theme) => {
     await api.deleteTheme(t.id);
@@ -63,7 +65,7 @@ export function ThemesPage() {
 
   const selected = themes.custom.find((c) => c.id === themes.selectedId) ?? findTheme(themes.selectedId) ?? themes.active;
   const customActions = (t: Theme): CardAction[] => [
-    { icon: <Icon name="pencil" />, label: "Edit", run: () => setEditing(t) },
+    { icon: <Icon name="pencil" />, label: "Edit", run: () => setEditing(t, t.id) },
     { icon: <Icon name="copy" />, label: "Duplicate", run: () => duplicate(t) },
     { icon: "{ }", label: "Copy JSON", run: () => copy(t) },
     { icon: <Icon name="trash" />, label: "Delete", run: () => setDeleting(t), danger: true },
@@ -81,7 +83,7 @@ export function ThemesPage() {
           <p className="muted small">Saved on your account, so they follow you to every device. Import and share them as JSON.</p>
         </div>
         <div className="tg-create" role="group" aria-label="New theme">
-          <button type="button" className="button" onClick={() => setEditing({ ...themes.active, id: "", name: "My theme", widget: undefined })}>
+          <button type="button" className="button" ref={newButton} onClick={() => setEditing({ ...themes.active, id: "", name: "My theme", widget: undefined }, "new")}>
             + New theme
           </button>
           <button type="button" className="button secondary" onClick={() => setAiOpen(true)}>
@@ -113,11 +115,7 @@ export function ThemesPage() {
         </label>
       </section>
 
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
+      <Toast toast={toast} onClose={clearToast} />
       {notes.length > 0 && (
         <ul className="notes">
           {notes.map((n, i) => (
@@ -293,6 +291,7 @@ function ThemeCard({ t, selected, onPick, actions }: { t: Theme; selected: boole
     // tool buttons; keyboard and screen readers keep the one preview button, so no extra tab stop
     <article
       className={"tg-card" + (selected ? " selected" : "")}
+      data-id={t.id}
       aria-label={t.name}
       onClick={(e) => {
         if (!(e.target as Element).closest("button, a, input")) onPick();

@@ -259,7 +259,7 @@ function Picture() {
       </div>
       <p className="muted small">PNG, JPEG, WebP or GIF, up to 20 MB. You choose the square to keep; it's stored as a 256 px PNG.</p>
       {err && <p className="danger">{err}</p>}
-      {picked && <AvatarCrop file={picked} onCancel={() => setPicked(null)} onSave={upload} />}
+      {picked && <AvatarCrop file={picked} agent={me.user.kind === "agent"} onCancel={() => setPicked(null)} onSave={upload} />}
     </section>
   );
 }

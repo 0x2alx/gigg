@@ -1,7 +1,7 @@
 // Access rules for a user or a group: one level at a time (all workspaces, one workspace, or one
 // project of a workspace: the gig permissions only), a preset and per-permission overrides (Allow / Deny / no override). For users, the effective result
 // per permission and where it comes from. Browser sessions only (keys get 403), which this page is.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useApp } from "../App";
 import { accessApi, PROJECT_PRESETS, RULE_ORDER, ruleAt, ruleSummary, sections, sourceText, withOverride, withPreset, type AccessRule, type Decision, type Group, type PermissionsInfo, type RuleBody, type Tri, type UserAccess } from "../access";
 import { Icon } from "../icons";
@@ -9,6 +9,7 @@ import { CATEGORY_COLOR, readableOn } from "../theme";
 import { Avatar, Modal, Pill } from "../ui";
 import { errMsg, type AdminUser } from "./adminApi";
 import { ErrorLine } from "./common";
+import { rovingNext } from "../swatches";
 
 // TriState: Allow / Deny / no override. With fromPreset, "no override" reads "Preset ✓" (the preset
 // already allows it); screen readers hear "Preset, allows it" rather than a bare check mark.
@@ -22,15 +23,26 @@ export function TriState({ value, onChange, fromPreset, label, disabled }: {
       ? { v: null, key: "inherit", text: <>Preset <span aria-hidden="true">✓</span></>, name: "Preset, allows it" }
       : { v: null, key: "inherit", text: "Inherit" },
   ];
+  // one Tab stop (the picked option); the arrow keys move and pick, like any radio group
+  const stop = Math.max(0, opts.findIndex((o) => o.v === value));
+  const key = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const next = rovingNext(e.key, i, opts.length);
+    if (next < 0) return;
+    e.preventDefault();
+    (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+    if (value !== opts[next]!.v) onChange(opts[next]!.v);
+  };
   return (
     <div className="admin-seg tri" role="radiogroup" aria-label={label}>
-      {opts.map((o) => (
+      {opts.map((o, i) => (
         <button
           key={o.key}
           type="button"
           role="radio"
           aria-checked={value === o.v}
           aria-label={o.name}
+          tabIndex={i === stop ? 0 : -1}
+          onKeyDown={(e) => key(e, i)}
           disabled={disabled}
           className={"admin-seg-btn" + (value === o.v ? " on" + (o.v === true ? " tri-allow" : o.v === false ? " tri-deny" : "") : "")}
           style={value === o.v && o.v === true ? { background: CATEGORY_COLOR.done, color: readableOn(CATEGORY_COLOR.done!) } : undefined}

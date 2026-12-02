@@ -175,6 +175,7 @@ export function TimeInput({ value, onChange, className, invalid, ...rest }: {
   "aria-label"?: string;
   "aria-describedby"?: string;
   disabled?: boolean;
+  required?: boolean;
 }) {
   const [text, setText] = useState(value);
   const sent = useRef(value); // the value this field last reported
@@ -267,7 +268,7 @@ export function DateTimeInput({ value, onChange, defaultTime, label, disabled, l
         onFocus={() => (sent.current = undefined)} // a save that failed can be sent again
         onBlur={() => !live && emit(v)}
       />
-      <input type="time" value={v.time} disabled={disabled || !v.date} aria-label={`${label} time`} onChange={(e) => set({ ...v, time: e.target.value })} />
+      <TimeInput className="time" value={v.time} disabled={disabled || !v.date} aria-label={`${label} time`} onChange={(t) => set({ ...v, time: t })} />
       {!disabled && v.date && (
         <button type="button" className="icon-button dt-clear" aria-label={`Clear ${label.toLowerCase()}`} title="Clear" onClick={() => {
           const next = { date: "", time: "" };

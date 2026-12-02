@@ -134,7 +134,7 @@ export function WorkspacesPage() {
                         label="Archive"
                         name={`Archive workspace ${ws.name}`}
                         title={`Archive ${ws.name}?`}
-                        message="The workspace becomes read-only and leaves the sidebar. Nothing is deleted; you can unarchive it."
+                        message="The workspace becomes read-only. Nothing is deleted; you can unarchive it."
                         confirmLabel="Archive"
                         onConfirm={() => archive(ws, true)}
                       />
@@ -373,7 +373,7 @@ function WorkspaceSettings({ ws, users, onSaved }: { ws: AdminWorkspace; users: 
             label="Archive workspace"
             small={false}
             title={`Archive ${ws.name}?`}
-            message="The workspace becomes read-only and leaves the sidebar. Nothing is deleted."
+            message="The workspace becomes read-only. Nothing is deleted; you can unarchive it."
             confirmLabel="Archive"
             onConfirm={toggleArchive}
           />
@@ -752,7 +752,7 @@ function Projects({ ws }: { ws: AdminWorkspace }) {
                   label="Archive"
                   name={`Archive project ${p.key}`}
                   title={`Archive ${p.name}?`}
-                  message="The project becomes read-only and leaves the sidebar. You can unarchive it."
+                  message="The project becomes read-only. Nothing is deleted; you can unarchive it."
                   confirmLabel="Archive"
                   onConfirm={() => adminApi.patchProject(p, { archived: true }).then(changed)}
                 />

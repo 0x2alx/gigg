@@ -35,8 +35,8 @@
   { "shot": "palette-light-1440", "el": ".cp", "margin": 8 },
   { "press": "Escape" },
   { "goto": "/admin/users" },
-  { "wait": "button[aria-label='Permissions scout']" },
-  { "click": "button[aria-label='Permissions scout']" },
+  { "wait": "button[aria-label='Permissions of scout']" },
+  { "click": "button[aria-label='Permissions of scout']" },
   { "wait": ".acc-levels" },
   { "wait": 600 },
   {
@@ -65,8 +65,8 @@
   { "shot": "palette-dark-1440", "el": ".cp", "margin": 8 },
   { "press": "Escape" },
   { "goto": "/admin/users" },
-  { "wait": "button[aria-label='Permissions scout']" },
-  { "click": "button[aria-label='Permissions scout']" },
+  { "wait": "button[aria-label='Permissions of scout']" },
+  { "click": "button[aria-label='Permissions of scout']" },
   { "wait": ".acc-levels" },
   { "wait": 600 },
   {
@@ -95,8 +95,8 @@
   { "shot": "palette-dark-390", "full": false },
   { "press": "Escape" },
   { "goto": "/admin/users" },
-  { "wait": "button[aria-label='Permissions scout']" },
-  { "click": "button[aria-label='Permissions scout']" },
+  { "wait": "button[aria-label='Permissions of scout']" },
+  { "click": "button[aria-label='Permissions of scout']" },
   { "wait": ".acc-levels" },
   { "wait": 600 },
   {
@@ -120,8 +120,8 @@
   { "shot": "palette-light-390", "full": false },
   { "press": "Escape" },
   { "goto": "/admin/users" },
-  { "wait": "button[aria-label='Permissions scout']" },
-  { "click": "button[aria-label='Permissions scout']" },
+  { "wait": "button[aria-label='Permissions of scout']" },
+  { "click": "button[aria-label='Permissions of scout']" },
   { "wait": ".acc-levels" },
   { "wait": 600 },
   { "shot": "levels-light-390", "full": false }

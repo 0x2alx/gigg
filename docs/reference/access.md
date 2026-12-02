@@ -147,7 +147,8 @@ Uses:
 
 - **Give someone one project of a workspace**: a project rule alone. They see the workspace's name
   and only the projects they have, with their gigs, comments, runs, activity and errands (and the
-  errand templates, shared ones included, and schedules those errands use); of the workspace itself,
+  errand templates, shared ones included, and schedules those errands use, through those errands: the
+  lists of the shared library itself need a view of at least one whole workspace); of the workspace itself,
   only what those gigs show: the labels used on them, the members who see one of those projects (with
   only those projects' rows), the custom field definitions, and whether runs are paused (not the
   runner's caps or usage, nor the workspace's description). Nothing else workspace-level, and never

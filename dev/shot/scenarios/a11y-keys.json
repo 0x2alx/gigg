@@ -322,7 +322,7 @@
    ]
   },
   {
-   "click": "button[aria-label='Permissions scout']"
+   "click": "button[aria-label='Permissions of scout']"
   },
   {
    "wait": ".acc-levels"
@@ -346,7 +346,7 @@
   },
   {
    "eval": "document.activeElement.getAttribute('aria-label')",
-   "expect": "Permissions scout"
+   "expect": "Permissions of scout"
   },
   {
    "goto": "/admin/workspaces"

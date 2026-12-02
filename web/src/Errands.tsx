@@ -11,6 +11,7 @@ import { runnerApi, type RunnerState } from "./Dashboard";
 import { PlaceFilter, placeMatch, type Place } from "./places";
 import { WorkspaceBadge } from "./WorkspaceBadge";
 import { RfRow } from "./RepeatFields";
+import { TimeInput } from "./fields";
 import { WEEKDAYS, localTZ, ordinal } from "./recurrence";
 import { HelpButton } from "./help";
 import { Icon } from "./icons";
@@ -980,15 +981,15 @@ function ErrandEditor({ errand, template, choices, initialWs, initialProject = 0
                 </label>
                 {f.limited && (
                   <span className="rf-pair">
-                    <input type="time" className="time" value={f.from} onChange={(e) => set({ from: e.target.value })} aria-label="From" required />
+                    <TimeInput className="time" value={f.from} onChange={(v) => set({ from: v })} aria-label="From" required />
                     <span className="rf-unit">and</span>
-                    <input type="time" className="time" value={f.to} onChange={(e) => set({ to: e.target.value })} aria-label="To" required />
+                    <TimeInput className="time" value={f.to} onChange={(v) => set({ to: v })} aria-label="To" required />
                   </span>
                 )}
               </RfRow>
             ) : (
               <RfRow label="At">
-                <input type="time" className="time" value={f.at} onChange={(e) => set({ at: e.target.value })} aria-label="Runs at" required />
+                <TimeInput className="time" value={f.at} onChange={(v) => set({ at: v })} aria-label="Runs at" required />
               </RfRow>
             )}
             <RfRow label="Time zone">

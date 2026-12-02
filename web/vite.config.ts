@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -21,4 +22,7 @@ export default defineConfig({
     // the same origin only, and separate hashed files cache better anyway
     assetsInlineLimit: 0,
   },
+  // the unit tests check local dates and times against fixed expectations: run them in one zone,
+  // whatever the machine's
+  test: { env: { TZ: "UTC" } },
 });

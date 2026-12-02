@@ -10,7 +10,7 @@ const OUT = 256; // the saved picture, in px
 const STEP = 12; // an arrow key moves it this far
 const CENTRE: Pt = { x: BOX / 2, y: BOX / 2 };
 
-export function AvatarCrop({ file, onCancel, onSave }: { file: File; onCancel: () => void; onSave: (png: Blob) => Promise<unknown> }) {
+export function AvatarCrop({ file, agent, onCancel, onSave }: { file: File; agent?: boolean; onCancel: () => void; onSave: (png: Blob) => Promise<unknown> }) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
@@ -140,7 +140,7 @@ export function AvatarCrop({ file, onCancel, onSave }: { file: File; onCancel: (
               style={{ width: iw * scale, height: ih * scale, transform: `translate(${view.off.x}px, ${view.off.y}px)` }}
             />
           )}
-          <span className="crop-ring" aria-hidden="true" />
+          <span className={"crop-ring" + (agent ? " agent" : "")} aria-hidden="true" />
         </div>
         <div className="crop-zoom">
           <button type="button" className="icon-button" onClick={() => zoomTo((z) => z / 1.25)} disabled={!img || view.zoom <= MIN_ZOOM} aria-label="Zoom out">

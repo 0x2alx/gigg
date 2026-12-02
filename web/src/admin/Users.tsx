@@ -136,15 +136,15 @@ export function UsersPage() {
                       Edit
                     </button>
                     {u.kind === "agent" ? (
-                      <button type="button" className="button secondary small" aria-label={`Picture ${u.username}`} onClick={() => setPictureId(u.id)}>
+                      <button type="button" className="button secondary small" aria-label={`Change the picture of ${u.username}`} onClick={() => setPictureId(u.id)}>
                         <SlotLabel show="Picture" alts={["Password"]} />
                       </button>
                     ) : (
-                      <button type="button" className="button secondary small" aria-label={`Password ${u.username}`} onClick={() => setPwFor(u)}>
+                      <button type="button" className="button secondary small" aria-label={`Set a password for ${u.username}`} onClick={() => setPwFor(u)}>
                         <SlotLabel show="Password" alts={["Picture"]} />
                       </button>
                     )}
-                    <button type="button" className="button secondary small" aria-label={`Permissions ${u.username}`} onClick={() => setPermsFor(u)}>
+                    <button type="button" className="button secondary small" aria-label={`Permissions of ${u.username}`} onClick={() => setPermsFor(u)}>
                       Permissions
                     </button>
                     <ConfirmButton
