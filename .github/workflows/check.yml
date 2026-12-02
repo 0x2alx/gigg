@@ -18,8 +18,7 @@ concurrency:
 env:
   NODE_IMAGE: docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
   GO_IMAGE: docker.io/library/golang:1.27-alpine@sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586
-  # shortcut: pinned by tag only, add its @sha256 digest like the images above before this runs on main
-  PG_IMAGE: docker.io/library/postgres:18-alpine
+  PG_IMAGE: docker.io/library/postgres:18-alpine@sha256:68e33adb18d9962952f00d5e3b8644305e10e375f98dd652bf6ee6a1836314ba
 
 jobs:
   check:
