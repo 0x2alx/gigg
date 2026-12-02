@@ -141,7 +141,7 @@ func (a *API) registerProfile() {
 
 	huma.Register(a.h, huma.Operation{OperationID: "put-my-avatar", Method: "PUT", Path: "/me/avatar", Tags: []string{"profile"},
 		Summary: "Upload your picture (PNG, JPEG, WebP or GIF, up to 2 MB; stored as a 256 px PNG)", DefaultStatus: 204,
-		MaxBodyBytes: avatar.MaxBytes + 1024}, func(ctx context.Context, in *avatarIn) (*struct{}, error) {
+		MaxBodyBytes: avatar.MaxBytes + 1024, BodyReadTimeout: uploadReadTimeout}, func(ctx context.Context, in *avatarIn) (*struct{}, error) {
 		p, err := me(ctx)
 		if err != nil {
 			return nil, err
@@ -163,7 +163,7 @@ func (a *API) registerProfile() {
 		return nil, a.tx(ctx, func(tx *sql.Tx) error { return store.SetAvatar(ctx, tx, p.Actor(), p.User.ID, "", 0) })
 	})
 	huma.Register(a.h, huma.Operation{OperationID: "put-user-avatar", Method: "PUT", Path: "/users/{id}/avatar", Tags: []string{"users"},
-		Summary: "Set an agent's picture (admin; people set their own)", DefaultStatus: 204, MaxBodyBytes: avatar.MaxBytes + 1024},
+		Summary: "Set an agent's picture (admin; people set their own)", DefaultStatus: 204, MaxBodyBytes: avatar.MaxBytes + 1024, BodyReadTimeout: uploadReadTimeout},
 		func(ctx context.Context, in *struct {
 			ID          int64  `path:"id"`
 			ContentType string `header:"Content-Type"`

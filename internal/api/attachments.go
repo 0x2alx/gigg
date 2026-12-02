@@ -8,6 +8,7 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
@@ -87,7 +88,7 @@ func (a *API) registerAttachments() {
 
 	huma.Register(a.h, huma.Operation{OperationID: "upload-attachment", Method: "POST", Path: "/gigs/{id}/attachments", Tags: []string{"attachments"},
 		Summary:       "Attach a file (the request body is the file; up to the workspace's limit, 10 MB by default)",
-		DefaultStatus: 201, MaxBodyBytes: store.AttachFileMaxCeiling + 1024}, func(ctx context.Context, in *attachUploadIn) (*attachmentOut, error) {
+		DefaultStatus: 201, MaxBodyBytes: store.AttachFileMaxCeiling + 1024, BodyReadTimeout: uploadReadTimeout}, func(ctx context.Context, in *attachUploadIn) (*attachmentOut, error) {
 		var run *int64
 		if in.RunID != 0 {
 			run = &in.RunID
@@ -270,6 +271,40 @@ func (a *API) attachTarget(ctx context.Context, ref string) (*access.Principal, 
 		return nil, nil, err
 	}
 	return p, t, nil
+}
+
+// uploadReadTimeout: the time an upload route gives its body (huma's default, 5 s, suits small JSON)
+const uploadReadTimeout = 10 * time.Minute
+
+// uploadGate is a huma middleware for the routes that take a body over 1 MiB (uploads), before huma
+// (or the idempotency layer) reads it: the caller's right to attach is checked first (the handler
+// checks again), and only len(bodySlots) such requests run at once; the others wait their turn.
+func (a *API) uploadGate(ctx huma.Context, next func(huma.Context)) {
+	op := ctx.Operation()
+	if op == nil || op.MaxBodyBytes <= defaultMaxBody {
+		next(ctx)
+		return
+	}
+	_, w := humago.Unwrap(ctx)
+	if op.OperationID == "upload-attachment" {
+		if _, _, err := a.attachTarget(ctx.Context(), ctx.Param("id")); err != nil {
+			var p *Problem
+			if !errors.As(storeErr(err), &p) {
+				a.log.Error("upload check", "err", err)
+				p = fail(500, "internal", "Internal error.")
+			}
+			writeProblem(w, p)
+			return
+		}
+	}
+	select {
+	case a.bodySlots <- struct{}{}:
+		defer func() { <-a.bodySlots }()
+	case <-ctx.Context().Done():
+		w.WriteHeader(statusClientClosed)
+		return
+	}
+	next(ctx)
 }
 
 // attachWith adds the attachment in one write transaction; prep (files) writes the blobs there first

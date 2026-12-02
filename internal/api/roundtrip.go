@@ -102,7 +102,7 @@ func (e *echoContext) BodyReader() io.Reader {
 	// the server closes the request body; r stays open so an oversized one can still be streamed on
 	limit := e.limit
 	if limit <= 0 {
-		limit = 1 << 20
+		limit = defaultMaxBody
 	}
 	raw, err := io.ReadAll(io.LimitReader(r, limit+1))
 	if err != nil || int64(len(raw)) > limit {

@@ -112,6 +112,9 @@ one IPv6 /64 network (all addresses in a /64 share one count):
 - **Browser sessions:** 600 requests per session.
 - **Unauthenticated requests:** 120 per address (and a body of at most 1 MiB).
 
+At most four file or picture uploads are read at once (the others wait their turn), and a caller
+who may not attach to a gig is refused before its file is read.
+
 ## Security headers
 
 Every response carries a strict Content-Security-Policy (`default-src 'none'`, scripts, styles,

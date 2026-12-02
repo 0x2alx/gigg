@@ -40,6 +40,8 @@ type API struct {
 	limiter *limiter
 	// hashSlots bounds concurrent argon2id work (64 MiB each).
 	hashSlots chan struct{}
+	// bodySlots bounds the requests reading a body over 1 MiB (uploads) at once.
+	bodySlots chan struct{}
 }
 
 // Prefix is where the API lives.
@@ -64,9 +66,10 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger) *API {
 		"session": {Type: "apiKey", In: "cookie", Name: "__Host-gigg_session"},
 	}
 	hc.Security = []map[string][]string{{"bearer": {}}, {"session": {}}}
-	a := &API{cfg: cfg, st: st, log: log, mux: mux, limiter: newLimiter(), hashSlots: make(chan struct{}, 2)}
+	a := &API{cfg: cfg, st: st, log: log, mux: mux, limiter: newLimiter(), hashSlots: make(chan struct{}, 2), bodySlots: make(chan struct{}, 4)}
 	a.h = humago.New(mux, hc)
-	a.h.UseMiddleware(a.readOnlyEcho()) // before any Register: huma binds the stack at registration
+	// before any Register (huma binds the stack at registration); each runs before the body is read
+	a.h.UseMiddleware(a.uploadGate, a.idempotent, a.readOnlyEcho())
 	reg := a.h.OpenAPI().Components.Schemas
 	schemaRegistry.Store(&reg)
 	a.registerAuth()
@@ -94,7 +97,7 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger) *API {
 
 // Handler is the API with authentication in front.
 func (a *API) Handler() http.Handler {
-	return http.StripPrefix(Prefix, a.authenticate(a.idempotent(a.mux)))
+	return http.StripPrefix(Prefix, a.authenticate(a.mux))
 }
 
 // Huma exposes the huma API (OpenAPI document, tests).

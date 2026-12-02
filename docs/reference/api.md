@@ -231,8 +231,9 @@ Any authenticated `POST` may carry `Idempotency-Key` (1-200 printable ASCII char
 - Not stored: responses with status 500 or above (the request didn't complete, so a repeat runs it
   again) and anything beyond 2000 stored responses per principal. A response body over 256 KiB isn't
   stored either, but the key is: a repeat answers 409 `idempotency_unreplayable` instead of running
-  the request a second time. Request bodies over 50 MiB + 64 KiB (above every route's own limit,
-  uploads included) are refused (413) when the header is set.
+  the request a second time. The request body is held for comparison up to the route's own limit
+  (1 MiB for JSON routes, the upload limit on file and picture uploads); a larger one is refused
+  (413) before any more of it is read.
 - Ignored on routes that carry credentials: paths under `/auth/`, `/keys`, `/me/keys`, `/users`,
   paths containing `/password` and paths ending in `/rotate`.
 
