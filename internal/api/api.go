@@ -128,7 +128,7 @@ func (p *Problem) GetStatus() int            { return p.Status }
 func (p *Problem) ContentType(string) string { return "application/problem+json" }
 
 var codeFor = map[int]string{400: "bad_request", 401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed",
-	409: "conflict", 412: "version_conflict", 413: "too_large", 415: "unsupported_media_type", 422: "invalid", 428: "precondition_required",
+	409: "conflict", 412: "version_conflict", 413: "too_large", 415: "unsupported_media_type", 422: "invalid",
 	429: "rate_limited", 500: "internal"}
 
 // statusClientClosed: the client went away before the answer (nginx's 499). Nobody reads the
