@@ -267,6 +267,12 @@ func fill(ctx context.Context, q Q, ts []*Gig) error {
 	return rows.Err()
 }
 
+// GigHistoryWhere selects a gig's history in activity (both ? are the gig id): its own entries and
+// those of its comments and runs, without progress events. gig.moved_out only tells viewers of the old
+// project that the gig left; gig.moved says it all. Migration 0024's activity_gig index matches the
+// json_extract expression; keep the two the same.
+const GigHistoryWhere = `(entity_type = 'gig' AND entity_id = ? AND action != 'gig.moved_out') OR (entity_type IN ('comment','run') AND action != 'run.progress' AND CAST(json_extract(data, '$.gig_id') AS BIGINT) = ?)`
+
 // GetGig loads a gig by id (including trashed ones).
 func GetGig(ctx context.Context, q Q, id int64) (*Gig, error) {
 	t, err := scanGig(q.QueryRowContext(ctx, "SELECT "+gigCols+gigFrom+" WHERE t.id = ?", id))
