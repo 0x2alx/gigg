@@ -31,3 +31,7 @@ For people who run gigg or connect programs to it.
 - [MCP](reference/mcp.md): connecting an MCP client and the tools it gets.
 - [Access model](reference/access.md): users, workspaces, presets, permissions and keys.
 - [Runner protocol](reference/runner-protocol.md): how a runner claims gigs, records runs and reports back.
+
+## Contributing to the UI
+
+- [Design note](design.md): the direction, the role tokens every theme keeps, the data states and the rules for the core components. Read it before changing a screen.
