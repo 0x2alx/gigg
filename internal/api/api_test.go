@@ -366,6 +366,30 @@ func TestNoKeyEscalation(t *testing.T) {
 	}
 }
 
+// The admin key routes refuse non-admins before any lookup: 403 for a real id and a missing one alike.
+func TestAdminKeyRoutesRefuseNonAdmins(t *testing.T) {
+	e := newEnv(t)
+	code, body, hdr := e.req("POST", "/auth/login", `{"username":"bob","password":"bob's long password"}`, cred{listener: "main"})
+	e.ok(code, body, 200)
+	bob := cred{cookie: regexp.MustCompile(`__Host-gigg_session=([^;]+)`).FindStringSubmatch(hdr.Get("Set-Cookie"))[1], listener: "main", origin: "https://board.example"}
+	for _, id := range []int64{e.ids["scout.key"], 999999} {
+		for _, c := range []struct{ m, p string }{
+			{"GET", fmt.Sprintf("/keys/%d", id)},
+			{"POST", fmt.Sprintf("/keys/%d/rotate", id)},
+			{"DELETE", fmt.Sprintf("/keys/%d", id)},
+		} {
+			for who, cr := range map[string]cred{"bob": bob, "scout key": e.key("scout")} {
+				if code, out, _ := e.req(c.m, c.p, "", cr); code != 403 {
+					t.Errorf("%s %s %s: %d %s", who, c.m, c.p, code, out)
+				}
+			}
+		}
+	}
+	if code, _, _ := e.req("GET", "/auth/me", "", e.key("scout")); code != 200 {
+		t.Fatalf("scout key changed by a refused call: %d", code)
+	}
+}
+
 // A key limited to one project can only create keys within that project.
 func TestProjectKeyCreatesOnlyWithinItsReach(t *testing.T) {
 	e := newEnv(t)

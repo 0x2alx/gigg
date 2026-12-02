@@ -584,10 +584,6 @@ func (a *API) keyFor(ctx context.Context, p *access.Principal, id int64, own boo
 		if p.Key != nil && k.ID != p.Key.ID && (k.CreatedByKey == nil || *k.CreatedByKey != p.Key.ID) {
 			return nil, errForbidden("A key can only manage itself and the keys it created.")
 		}
-		return k, nil
-	}
-	if err := adminWith(p, "admin:keys"); err != nil {
-		return nil, err
 	}
 	return k, nil
 }
