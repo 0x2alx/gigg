@@ -19,6 +19,7 @@ import { WorkspaceBadge } from "./WorkspaceBadge";
 import { Icon } from "./icons";
 import { unarchiveUndo } from "./toast";
 import { copyGigLink } from "./views/viewsApi";
+import { onActivity } from "./live";
 
 const kindBadge: Record<Comment["kind"], [string, string] | null> = {
   comment: null,
@@ -137,20 +138,16 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
   useEffect(() => {
     if (gigId === null) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const on = (e: Event) => {
-      const d = (e as CustomEvent<{ workspaceId?: number; item?: { action?: string; entity_type?: string; entity_id?: number | null; data?: unknown } }>).detail;
-      const it = d?.item;
-      if (!it) return;
+    const off = onActivity(({ item: it }) => {
       const data = (it.data ?? {}) as { gig_id?: unknown };
       const hit = (it.entity_id === gigId && (!it.entity_type || it.entity_type === "gig")) || data.gig_id === gigId;
       if (!hit) return;
       if (timer) clearTimeout(timer);
       // a progress note changes the runs only; anything else reloads the gig, its comments and runs
       timer = setTimeout(() => (it.action === "run.progress" ? api.runs(gigId).then((r) => setRuns(r.items), () => undefined) : loadRef.current(true)), 400);
-    };
-    window.addEventListener("gigg:activity", on);
+    });
     return () => {
-      window.removeEventListener("gigg:activity", on);
+      off();
       if (timer) clearTimeout(timer);
     };
   }, [gigId]);

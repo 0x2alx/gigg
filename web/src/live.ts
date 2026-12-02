@@ -2,7 +2,7 @@
 // each activity event re-dispatched on window as
 //   new CustomEvent("gigg:activity", { detail: { workspaceId, item } })
 // for the board, the gig panel, the bell and the shell to react to. The browser reconnects on its
-// own after the server's 10-minute stream end (with Last-Event-ID); when a stream is closed for
+// own after the server's 2-minute stream end (with Last-Event-ID); when a stream is closed for
 // good (an HTTP error such as 401/429) or keeps failing, we close it and retry with a backoff,
 // resuming after the last id seen.
 import { useEffect, useState } from "react";
@@ -186,7 +186,7 @@ export function useLive(workspaces: { id: number; slug: string }[]): LiveState {
       closers.forEach((c) => c());
       closers = [];
     };
-    // A page kept in the back/forward cache would hold its streams open (the server allows 5 per
+    // A page kept in the back/forward cache would hold its streams open (the server allows 24 per
     // user): close them when the page is hidden, reopen (resuming from the last id) when it returns.
     const onHide = () => stop();
     const onShow = (e: PageTransitionEvent) => {
