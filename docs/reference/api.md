@@ -574,7 +574,7 @@ an errand's worker needs `manage_workspace`; its failure gig, the worker or `man
 | POST | `/errand-templates/{id}/make-shared` | Make a workspace errand template shared: see [Make shared](#make-shared). |
 | POST | `/workspaces/{ws}/errands/claim` | The executor (view and `errands:run`, own errands only; no Errands permission needed): start due runs, at most `limit` (optional body, 0-100, 0 or absent for all; its free slots), the rest stay due. Returns `items` (run id, command, timeout, output, unsandboxed, `command_set_by`, `unsandboxed_set_by`) and `paused`. Older missed slots are recorded as `missed`; a slot while the previous run is going as `skipped`. |
 | POST | `/errands/claim` | The same over every workspace and project in reach, own workspace first: `items`, `paused` (true only when every workspace is) and `paused_workspaces` (slugs skipped). |
-| POST | `/errand-runs/{id}/finish` | The executor reports a run: `status` `ok`/`failed`/`timeout`, `exit_code`, `duration_ms`, `output_tail` (last 64 KiB, cut on a character boundary if longer; dropped for `host` output), `output_bytes`, `error` (at most 1000 characters). Returns whether the errand became failing or recovered. |
+| POST | `/errand-runs/{id}/finish` | The executor reports a run: `status` `ok`/`failed`/`timeout`, `exit_code`, `duration_ms`, `output_tail` (last 64 KiB, cut on a character boundary if longer; dropped for `host` output), `output_bytes`, `error` (at most 1000 characters). Only the errand's worker, with `errands:run`, and with the errand in reach like `GET /errand-runs/{id}` (its project, or the whole workspace for an errand without one; otherwise 404). Returns whether the errand became failing or recovered. |
 
 ### runs
 

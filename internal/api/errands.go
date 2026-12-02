@@ -621,8 +621,13 @@ func (a *API) registerErrands() {
 				return nil, err
 			}
 			r, err := store.GetErrandRun(ctx, a.st.R, in.ID, false)
-			if err != nil || !p.SeesWorkspace(r.WorkspaceID) {
+			if err != nil {
 				return nil, errNotFound()
+			}
+			// reach through the errand (its project, or the whole workspace for one without), as on GET
+			c, err := a.errand(ctx, p, r.ErrandID)
+			if err != nil {
+				return nil, err
 			}
 			if err := requireScope(p, "errands:run"); err != nil {
 				return nil, err
@@ -631,8 +636,7 @@ func (a *API) registerErrands() {
 				return nil, errForbidden("Only the errand's worker reports its runs.")
 			}
 			b := in.Body
-			c, err := store.GetErrand(ctx, a.st.R, r.ErrandID)
-			if err == nil && c.Output == "host" {
+			if c.Output == "host" {
 				b.OutputTail = nil // the errand keeps its output on the host: never store it, whatever was sent
 			}
 			var o *store.ErrandOutcome

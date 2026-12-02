@@ -1,6 +1,8 @@
 package api
 
 import (
+	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -200,4 +202,64 @@ func TestErrandsAPI(t *testing.T) {
 	if code != 404 {
 		t.Fatalf("atlas reading scout's errand: %d", code)
 	}
+}
+
+// TestErrandRunFinishReach: finishing a run is reached through its errand, so a key limited to one
+// project gets 404 for a run of an errand in another project or of a workspace-level errand, while
+// the worker's whole-workspace key finishes it.
+func TestErrandRunFinishReach(t *testing.T) {
+	e := newEnv(t)
+	ada := e.ada()
+	ws, side := e.ids["scout.ws"], e.ids["scout.p2"]
+	code, out, _ := e.req("PUT", fmt.Sprintf("/users/%d/access", e.ids["scout.user"]), fmt.Sprintf(`{"workspace_id":%d,"preset":"member","overrides":{"errands":true}}`, ws), ada)
+	e.ok(code, out, 200)
+	key := func(reach string) cred {
+		t.Helper()
+		code, out, _ := e.req("POST", "/keys", fmt.Sprintf(`{"name":"errands","user_id":%d,"reach":["%s"],"scopes":["errands:read","errands:run"],"allowed_listeners":["internal"]}`,
+			e.ids["scout.user"], reach), ada)
+		e.ok(code, out, 201)
+		var kc KeyCreated
+		_ = json.Unmarshal(out, &kc)
+		return cred{token: kc.Token, listener: "internal"}
+	}
+	worker, limited := key("scout"), key("scout/main")
+
+	// an errand in the side project, run by scout
+	code, out, _ = e.req("POST", fmt.Sprintf("/workspaces/%d/errands", ws), fmt.Sprintf(`{"name":"side job","command":"true","worker":"scout","project":%d,"rule":{"freq":"daily","tz":"UTC"}}`, side), ada)
+	e.ok(code, out, 201)
+	var c store.Errand
+	_ = json.Unmarshal(out, &c)
+	code, out, _ = e.req("POST", fmt.Sprintf("/errands/%d/run-now", c.ID), "{}", ada)
+	e.ok(code, out, 200)
+	code, out, _ = e.req("POST", "/errands/claim", `{}`, worker)
+	e.ok(code, out, 200)
+	var claim struct {
+		Items []store.ClaimedErrand `json:"items"`
+	}
+	_ = json.Unmarshal(out, &claim)
+	var run int64
+	for _, it := range claim.Items {
+		if it.ErrandID == c.ID {
+			run = it.RunID
+		}
+	}
+	if run == 0 {
+		t.Fatalf("no run claimed: %s", out)
+	}
+
+	// the seeded errand (scout's, in main) loses its project: whole-workspace readers only
+	if err := e.st.Tx(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec(`UPDATE errands SET project_id = NULL WHERE id = ?`, e.ids["scout.errand"])
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	finish := `{"status":"ok","exit_code":0,"duration_ms":5}`
+	for _, id := range []int64{run, e.ids["scout.errandrun"]} { // side project; workspace-level errand
+		code, out, _ := e.req("POST", fmt.Sprintf("/errand-runs/%d/finish", id), finish, limited)
+		e.ok(code, out, 404)
+	}
+	code, out, _ = e.req("POST", fmt.Sprintf("/errand-runs/%d/finish", run), finish, worker)
+	e.ok(code, out, 200)
 }
