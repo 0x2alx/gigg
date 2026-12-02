@@ -59,9 +59,9 @@ type MetricPoint struct {
 	RunsTimed       int64 `json:"runs_timed" doc:"Runs that have a duration"`
 
 	CostUSD     float64 `json:"cost_usd"`
-	TokensIn    int64   `json:"tokens_in"`
+	TokensIn    int64   `json:"tokens_in" doc:"Input tokens not read from or written to the cache"`
 	TokensOut   int64   `json:"tokens_out"`
-	TokensCache int64   `json:"tokens_cache" doc:"Cache reads and writes"`
+	TokensCache int64   `json:"tokens_cache" doc:"Cache reads and writes (the rest of the input)"`
 
 	ErrandRuns       int64 `json:"errand_runs" doc:"Errand runs recorded (including missed and skipped ones)"`
 	ErrandOK         int64 `json:"errand_ok"`
@@ -101,14 +101,15 @@ type MetricTotals struct {
 
 // MetricGroup is a row of the cost tables: runs, cost and tokens of one agent, model or project.
 type MetricGroup struct {
-	ID        int64   `json:"id,omitempty"`
-	Name      string  `json:"name" doc:"Agent username, model name (empty: not reported) or project key"`
-	Label     string  `json:"label,omitempty" doc:"Agent display name or project name"`
-	Runs      int64   `json:"runs"`
-	CostUSD   float64 `json:"cost_usd"`
-	TokensIn  int64   `json:"tokens_in"`
-	TokensOut int64   `json:"tokens_out"`
-	RunMS     int64   `json:"run_ms"`
+	ID          int64   `json:"id,omitempty"`
+	Name        string  `json:"name" doc:"Agent username, model name (empty: not reported) or project key"`
+	Label       string  `json:"label,omitempty" doc:"Agent display name or project name"`
+	Runs        int64   `json:"runs"`
+	CostUSD     float64 `json:"cost_usd"`
+	TokensIn    int64   `json:"tokens_in" doc:"Input tokens not read from or written to the cache"`
+	TokensOut   int64   `json:"tokens_out"`
+	TokensCache int64   `json:"tokens_cache" doc:"Cache reads and writes (the rest of the input)"`
+	RunMS       int64   `json:"run_ms"`
 }
 
 // MetricsResult is what GET /metrics returns.
@@ -424,7 +425,8 @@ func Metrics(ctx context.Context, db Q, q MetricsQuery) (*MetricsResult, error) 
 					scanGroup(true), func(g *MetricGroup) { merge(projects, g.ID, g) }},
 			} {
 				rows, err := db.QueryContext(ctx, `SELECT `+g.sel+`, count(*), COALESCE(sum(r.cost_usd), 0), COALESCE(sum(r.tokens_in), 0),
-					COALESCE(sum(r.tokens_out), 0), COALESCE(sum(r.duration_ms), 0)
+					COALESCE(sum(r.tokens_out), 0), COALESCE(sum(COALESCE(r.tokens_cache_read, 0) + COALESCE(r.tokens_cache_write, 0)), 0),
+					COALESCE(sum(r.duration_ms), 0)
 					FROM runs r JOIN gigs g ON g.id = r.gig_id `+g.join+`
 					WHERE r.started_at >= ? AND r.started_at < ?`+where+` GROUP BY `+g.group,
 					append([]any{q.From, q.To}, c.args...)...)
@@ -528,7 +530,7 @@ func closeRows(rows interface {
 func scanGroup(withID bool) func(rows interface{ Scan(...any) error }) (*MetricGroup, error) {
 	return func(rows interface{ Scan(...any) error }) (*MetricGroup, error) {
 		var g MetricGroup
-		err := rows.Scan(&g.ID, &g.Name, &g.Label, &g.Runs, &g.CostUSD, &g.TokensIn, &g.TokensOut, &g.RunMS)
+		err := rows.Scan(&g.ID, &g.Name, &g.Label, &g.Runs, &g.CostUSD, &g.TokensIn, &g.TokensOut, &g.TokensCache, &g.RunMS)
 		if !withID {
 			g.ID = 0
 		}
@@ -557,6 +559,7 @@ func addGroup(to, g *MetricGroup) {
 	to.CostUSD += g.CostUSD
 	to.TokensIn += g.TokensIn
 	to.TokensOut += g.TokensOut
+	to.TokensCache += g.TokensCache
 	to.RunMS += g.RunMS
 }
 

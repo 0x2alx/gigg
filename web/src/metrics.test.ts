@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addDays, bucketFor, bucketLabel, daysInRange, fmtCount, fmtDur, fmtUSD, labelEvery, metricsPath, niceMax, onTime, periodRange, today } from "./metrics";
+import { addDays, bucketFor, bucketLabel, daysInRange, fmtCount, fmtDur, fmtUSD, inputTokens, labelEvery, metricsPath, niceMax, onTime, periodRange, today } from "./metrics";
 
 describe("metrics helpers", () => {
+  it("counts cached input as input", () => {
+    expect(inputTokens({ tokens_in: 1000, tokens_cache: 9000 })).toEqual({ total: 10000, cachedShare: 0.9 });
+    expect(inputTokens({ tokens_in: 0, tokens_cache: 0 })).toEqual({ total: 0, cachedShare: null });
+  });
   it("counts days of a range, both ends included", () => {
     expect(daysInRange("2026-03-01", "2026-03-01")).toBe(1);
     expect(daysInRange("2026-02-28", "2026-03-02")).toBe(3);

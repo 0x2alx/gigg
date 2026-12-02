@@ -58,7 +58,16 @@ export interface MetricGroup {
   cost_usd: number;
   tokens_in: number;
   tokens_out: number;
+  tokens_cache: number;
   run_ms: number;
+}
+
+// inputTokens: all the input a model read: the uncached part (tokens_in, as the runner reports
+// it) plus what came from or went into the prompt cache. With caching on, most input is cached,
+// so tokens_in alone looks far smaller than the output.
+export function inputTokens(t: { tokens_in: number; tokens_cache: number }): { total: number; cachedShare: number | null } {
+  const total = t.tokens_in + t.tokens_cache;
+  return { total, cachedShare: total ? t.tokens_cache / total : null };
 }
 
 export interface MetricsResult {

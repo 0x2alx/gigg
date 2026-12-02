@@ -1685,6 +1685,8 @@ label.vw-toggle { display: inline-flex; flex-direction: row; align-items: center
 .mx-table th, .mx-table td { padding: var(--sp-3) var(--sp-3); border-top: 1px solid var(--line); text-align: left; white-space: nowrap; }
 .mx-table thead th { border-top: 0; color: var(--muted); font-weight: var(--weight-body); }
 .mx-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+/* tokens in: the cached share under the total, small */
+.mx-cached { display: block; color: var(--muted); font-size: var(--fs-xs); }
 .mx-table .mx-name { white-space: normal; overflow-wrap: anywhere; min-width: 5rem; }
 @media (max-width: 720px) {
   .mx-controls { align-items: stretch; }
@@ -1934,7 +1936,7 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .appbar {
   flex: none; position: relative; z-index: 40; /* over the gig panel (30), under popovers (45) */
   display: flex; align-items: center; gap: var(--sp-3); height: var(--topbar-h);
-  padding: 0 var(--page-px); background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 0 var(--page-px); background: transparent; border-bottom: 1px solid var(--line);
 }
 .appbar-brand { padding: 0 var(--sp-3) 0 0; }
 .appbar-nav { display: flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-4); }
@@ -1995,7 +1997,7 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .bell-pop { transform-origin: top right; }
 @media (max-width: 720px) {
   .content { --content-pt: 0.75rem; }
-  .appbar { gap: 0.3rem; padding: 0 0.6rem; background: var(--surface); }
+  .appbar { gap: 0.3rem; padding: 0 0.6rem; }
   .appbar-nav { margin-left: 0.2rem; gap: 0.15rem; }
   .appbar-tab { padding: 0; width: 2.4rem; justify-content: center; }
   .appbar .more-menu .menu { right: 0; left: auto; }

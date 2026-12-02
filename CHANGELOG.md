@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Metrics: tokens in counts the cached input**: with prompt caching, nearly all of a run's input is read from the cache, and **Tokens in** showed only the uncached rest, so it looked far smaller than **Tokens out**. The tables and the Cost tile now show all the input with its cached share (hover for the split); `by_agent`, `by_model` and `by_project` in `GET /metrics` carry `tokens_cache` like the totals.
+- **Top bar**: transparent, on every width; the page shows through it.
 - **Imported errands are shown and start paused**: the Import JSON preview shows the command of each errand and errand template row, and a **no sandbox** pill when it would run outside the sandbox. An imported errand is always created paused, so a person resumes it after reading it on the Errands page; before, a pasted errand could start running on the next tick with only its name on screen.
 - **Unsaved text in the gig panel stays put**: opening another gig (a card, a subgig, a dependency, the command palette, Back) while the panel holds unsaved text (the title or description editor, a comment, a subgig title) keeps the panel on its gig and highlights the field, as closing it already did. Before, the description edit was lost and a half-typed comment or subgig title moved to the other gig, where Ctrl+Enter posted it.
 - **Errand run reports stay within the key's reach**: `POST /errand-runs/{id}/finish` resolves the run through its errand, like `GET /errand-runs/{id}`, so a key limited to some projects gets 404 for a run of an errand in another project, or of a workspace-level errand; before, any key that saw the workspace could finish its worker's runs there.
