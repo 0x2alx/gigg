@@ -35,3 +35,11 @@ export function usePanelOutsideClose(panelRef: RefObject<HTMLElement | null>, cl
     };
   }, [panelRef]);
 }
+
+// holdSwitch: whether the gig panel keeps the gig on screen instead of showing `next` (another gig
+// asked for by a card, a link, the palette or Back) because `keep` says a field holds unsaved text
+// (it flashes that field, like Esc and ✕ do). `moved` is a key the panel itself went to for the gig
+// on screen (moved to another project: same gig, new key), which never counts as a switch.
+export function holdSwitch(shown: string | undefined, next: string, moved: string | null, keep: () => boolean): boolean {
+  return shown !== undefined && next !== shown && next !== moved && keep();
+}

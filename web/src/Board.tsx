@@ -962,6 +962,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
           }}
           onChanged={changed}
           onMoved={(t) => navigate(`/board/p/${t.project_id}/g/${t.key}${qs}`, backTo() ? { state: history.state, replace: true } : undefined)}
+          onStay={(t) => navigate(`/board/p/${t.project_id}/g/${t.key}${qs}`, { state: history.state, replace: true })}
           onOpenSchedule={(id) => setRecurring({ highlight: id })}
         />
       )}

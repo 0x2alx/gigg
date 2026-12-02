@@ -706,6 +706,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
             if (message) showToast(message, undo);
           }}
           onMoved={(t) => setOpenGig({ pid: t.project_id, key: t.key })}
+          onStay={(t) => setOpenGig({ pid: t.project_id, key: t.key })}
           onOpenSchedule={(id) => setRecurring(id)}
         />
       )}

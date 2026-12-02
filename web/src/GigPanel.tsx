@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { usePanelOutsideClose } from "./panelClose";
+import { holdSwitch, usePanelOutsideClose } from "./panelClose";
 import { api, ApiError, fmtTime, hasCap, resumeCommand, type Comment, type CustomField, type Recurrence, type Run, type Status, type Tag, type Gig, type User } from "./api";
 import { useApp, type WorkspaceTree } from "./App";
 import { assignable } from "./fields";
@@ -34,7 +34,7 @@ const runColor: Record<string, string> = {
 
 const FULL_KEY = "gigg.panel.full";
 
-export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onChanged, onMoved, onOpenSchedule }: {
+export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onChanged, onMoved, onStay, onOpenSchedule }: {
   gigKey: string;
   ws: WorkspaceTree;
   statuses: Status[];
@@ -44,6 +44,9 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
   // a change was saved: refresh what lists the gig; a message (and its Undo) goes in the page's toast
   onChanged: (message?: string, undo?: () => void) => void;
   onMoved: (t: Gig) => void;
+  // another gig was asked for while a field held unsaved text: the panel kept this gig (and flashed
+  // the field); put the selection (the URL) back to it
+  onStay: (t: Gig) => void;
   onOpenSchedule?: (id: number) => void;
 }) {
   useEffect(preloadEditor, []); // the comment box and the editors need it soon
@@ -93,7 +96,31 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
       })
       .catch((e: unknown) => setErr(e instanceof ApiError ? e.message : "Couldn't load the gig."));
   }, [gigKey]);
-  useEffect(load, [load]);
+  // Every switch to another gig (a card, a link, the palette, Back) goes through here: with unsaved
+  // text on screen the panel stays on its gig, flashes the field (like Esc and ✕) and puts the
+  // selection back, so the text is neither lost nor carried over to the other gig.
+  const shownGig = useRef<Gig | null>(null);
+  shownGig.current = gig;
+  const movedTo = useRef<string | null>(null); // the new key of the gig on screen, after the panel moved it
+  const stayRef = useRef(onStay);
+  stayRef.current = onStay;
+  useEffect(() => {
+    const shown = shownGig.current;
+    if (shown && holdSwitch(shown.key, gigKey, movedTo.current, () => flashDirtyRef.current())) {
+      keyRef.current = shown.key;
+      stayRef.current(shown);
+      return;
+    }
+    movedTo.current = null;
+    load();
+  }, [load, gigKey]);
+  // opens another gig from inside the panel (a subgig, the parent, a dependency, a clone); a move of
+  // this gig keeps it on screen under its new key
+  const openGig = (t: Gig) => {
+    if (gig && t.id === gig.id) movedTo.current = t.key;
+    else if (flashDirtyRef.current()) return;
+    onMoved(t);
+  };
 
   useEffect(() => {
     let live = true;
@@ -370,7 +397,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
           run: runFrom(gig),
         }}
         set={(c) => {
-          if (c.project !== undefined) act(api.moveGig(gig.id, { project: c.project }), (t) => onMoved(t));
+          if (c.project !== undefined) act(api.moveGig(gig.id, { project: c.project }), openGig);
           else if (c.status !== undefined) act(api.moveGig(gig.id, { status: c.status }));
           else if (c.labels) setLiveLabels(c.labels);
           else if (c.assignees) setLiveAssignees(c.assignees);
@@ -424,7 +451,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
         leftSecs={
           <>
             <ChecklistSection key={gig.id} gig={gig} canEdit={can("edit_gigs")} onGig={onGig} />
-            <SubgigsSection gig={gig} wsId={ws.id} canCreate={can("create_gigs") && !gig.deleted} canEdit={can("edit_gigs") && !gig.deleted} assignable={candidates.map((u) => u.id)} onOpen={onMoved} onGig={onGig} onChanged={onChanged} />
+            <SubgigsSection key={gig.id} gig={gig} wsId={ws.id} canCreate={can("create_gigs") && !gig.deleted} canEdit={can("edit_gigs") && !gig.deleted} assignable={candidates.map((u) => u.id)} onOpen={openGig} onGig={onGig} onChanged={onChanged} />
             <AttachmentsSection key={"att-" + gig.id} gig={gig} canAdd={canAttach} canDeleteAny={can("delete_attachments")} canDownload={can("download_attachments")} dropZone={panelRef} onChanged={onChanged} />
           </>
         }
@@ -456,7 +483,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
                 </article>
               );
             })}
-            {ws.role !== "viewer" && <AddComment gigId={gig.id} users={candidates} onDone={load} attach={canAttach ? attachFile : undefined} />}
+            {ws.role !== "viewer" && <AddComment key={gig.id} gigId={gig.id} users={candidates} onDone={load} attach={canAttach ? attachFile : undefined} />}
           </section>
         }
         whenEnd={
@@ -560,7 +587,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
                     <code className="path">{lastRun.transcript_path}</code>
                   </p>
                 )}
-                {canWrite && gig.session_id && <Resume gig={gig} onDone={(t) => act(Promise.resolve(t))} />}
+                {canWrite && gig.session_id && <Resume key={gig.id} gig={gig} onDone={(t) => act(Promise.resolve(t))} />}
               </Section>
             </div>
           )}
@@ -568,7 +595,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
         }
         rightSecs={
           <>
-            <DependenciesSection gig={gig} wsId={ws.id} canEdit={can("edit_gigs")} onGig={onGig} onOpen={onMoved} />
+            <DependenciesSection gig={gig} wsId={ws.id} canEdit={can("edit_gigs")} onGig={onGig} onOpen={openGig} />
             <CustomFieldsSection gig={gig} fields={fields} canEdit={canWrite} onGig={onGig} />
             <HistorySection gig={gig} />
           </>
@@ -584,7 +611,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
                 onClick={() => {
                   if (cloning) return;
                   setCloning(true); // a double click makes one copy
-                  void act(api.cloneGig(gig.id), (t) => onMoved(t)).finally(() => setCloning(false));
+                  void act(api.cloneGig(gig.id), openGig).finally(() => setCloning(false));
                 }}
               >
                 <Icon name="copy" /> Clone
