@@ -150,7 +150,7 @@ const ACTION_COLOR: Record<string, string> = {
   gig: CATEGORY_COLOR.todo!,
   comment: CATEGORY_COLOR.done!,
   run: CATEGORY_COLOR.doing!,
-  key: CATEGORY_COLOR.waiting!,
+  key: PRIORITY_COLOR[4]!,
   user: PRIORITY_COLOR[2]!,
   auth: CATEGORY_COLOR.backlog!,
 };

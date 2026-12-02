@@ -1856,13 +1856,29 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 }
 [data-shape="pill"] .menu, [data-shape="pill"] .bell-pop { border-radius: var(--radius-xl); }
 
-/* the board's column name: a filled label in the stage colour (--stage, text picked for contrast inline) */
+/* the board's column name: a filled label in the stage colour (--stage; --stage-on, the text colour
+   picked for contrast, comes inline). Calm accents, below: no label, the icon in the stage colour. */
 .stage-label {
+  --stage-icon: currentColor;
   display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; max-width: 100%;
-  padding: 0.12rem 0.55rem; border-radius: var(--radius-s); background: var(--stage);
+  padding: 0.12rem 0.55rem; border-radius: var(--radius-s); background: var(--stage); color: var(--stage-on);
   font-size: var(--fs-sm); font-weight: var(--weight-strong); line-height: 1.45;
 }
 .stage-label .stage-icon { font-size: 0.85rem; --stage-check: var(--stage); }
+
+/* ======================================================================================================
+   Calm accents (a theme setting): the solid accent is left to the main action (New gig); the active tab
+   and view switch take the quiet --selected tint; column names lose their filled label; panel headers
+   and badges are sentence case with muted icons; the Recurring badge doesn't glow.
+   ====================================================================================================== */
+[data-accents="calm"] .appbar-tab.on, [data-accents="calm"] .appbar-tab.on:hover,
+[data-accents="calm"] .vs-item.on { background: var(--selected); color: var(--text); }
+[data-accents="calm"] .stage-label { --stage-icon: var(--stage); gap: 0.45rem; padding: 0; background: none; color: inherit; }
+[data-accents="calm"] .stage-label .stage-icon { font-size: 1em; --stage-check: var(--surface); }
+[data-accents="calm"] :is(.rec-badge, .run-badge, .tsec-title, .tp-gh, .comments > h3) { text-transform: none; letter-spacing: 0; }
+[data-accents="calm"] :is(.tsec-head, .tp-gh, .comments > h3) { font-size: var(--fs-sm); }
+[data-accents="calm"] :is(.tsec-head, .tp-fold-head, .tp-gh, .comments > h3) > .ico { color: inherit; }
+[data-accents="calm"] .rec-badge { box-shadow: none; }
 
 /* the board's top bar: soft controls on the page background (no hard edges), slim (the standard height) */
 .board-page > .page-head .button { min-height: var(--ctl-h); }

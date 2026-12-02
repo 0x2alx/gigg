@@ -3,7 +3,7 @@ import clumsy from "../../testdata/themes/clumsy-clanker.json";
 import daywalker from "../../testdata/themes/daywalker.json";
 import nightwalker from "../../testdata/themes/nightwalker.json";
 import petty from "../../testdata/themes/petty-officer.json";
-import { BUILTINS, SCHEDULE_COLOR, contrastProblems, recurringLook, findTheme, firstJSON, fixFor, fromObject, importText, nearestPassing, parseColour, ratio, sane, themeJSON, type Theme } from "./theme";
+import { BUILTINS, CATEGORY_COLOR, SCHEDULE_COLOR, contrastProblems, recurringLook, findTheme, firstJSON, fixFor, fromObject, importText, nearestPassing, parseColour, ratio, sane, setCalmAccents, themeJSON, type Theme } from "./theme";
 
 const current = BUILTINS[1]!;
 const byName = (n: string) => BUILTINS.find((t) => t.name.toLowerCase() === n.toLowerCase() || t.id === n.toLowerCase()) ?? findTheme(n);
@@ -126,17 +126,27 @@ describe("contrast fixes", () => {
 
 describe("gigg extras (control shape, board columns)", () => {
   it("round-trip through Copy JSON and are left out when unset or invalid", () => {
-    const t = { ...BUILTINS[0]!, controlShape: "pill" as const, laneColor: "#112233", laneBorder: "#445566", logoColor: "#778899" };
+    const t = { ...BUILTINS[0]!, controlShape: "pill" as const, accents: "calm" as const, laneColor: "#112233", laneBorder: "#445566", logoColor: "#778899" };
     const json = themeJSON(t);
     expect(json).toContain('"controlShape": "pill"');
+    expect(json).toContain('"accents": "calm"');
     const back = fromObject(JSON.parse(json), current, []);
-    expect([back.controlShape, back.laneColor, back.laneBorder, back.logoColor]).toEqual(["pill", "#112233", "#445566", "#778899"]);
+    expect([back.controlShape, back.accents, back.laneColor, back.laneBorder, back.logoColor]).toEqual(["pill", "calm", "#112233", "#445566", "#778899"]);
+    expect(sane({ ...t, accents: "loud" as never }).accents).toBeUndefined();
     const notes: string[] = [];
-    const bad = fromObject({ ...JSON.parse(json), controlShape: "blob", laneColor: "nope" }, current, notes);
+    const bad = fromObject({ ...JSON.parse(json), controlShape: "blob", accents: "loud", laneColor: "nope" }, current, notes);
     expect(bad.controlShape).toBeUndefined();
+    expect(bad.accents).toBeUndefined();
     expect(bad.laneColor).toBeUndefined();
     expect(notes.some((n) => n.includes("laneColor"))).toBe(true);
     expect(themeJSON({ ...findTheme("nightwalker")! })).not.toContain("lane");
+    expect(themeJSON({ ...findTheme("nightwalker")! })).not.toContain("accents");
+  });
+  it("calm accents: the waiting stage turns amber, and back to red", () => {
+    setCalmAccents(true);
+    expect(CATEGORY_COLOR.waiting).toBe("#E5A400");
+    setCalmAccents(false);
+    expect(CATEGORY_COLOR.waiting).toBe("#E5484D");
   });
 });
 

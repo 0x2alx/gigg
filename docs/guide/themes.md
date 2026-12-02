@@ -29,9 +29,10 @@ Each contrast warning has a **Fix** that nudges one colour until it passes. It c
 
 ## Theme options beyond colours
 
-Besides the colours, font, text size, corners and border width, the editor has four options that only gigg uses. Other apps that read the same theme JSON ignore them: a theme from such an app imports as before, and a gigg theme copied into one keeps its colours and font but not these four:
+Besides the colours, font, text size, corners and border width, the editor has five options that only gigg uses. Other apps that read the same theme JSON ignore them: a theme from such an app imports as before, and a gigg theme copied into one keeps its colours and font but not these five:
 
 - **Buttons and badges**: *Follow the corners* (the theme's corner size) or *Pill* (fully round buttons, fields, chips and badges).
+- **Accents**: *Full* (the default) or *Calm*. Calm keeps the solid accent for the main action (**New gig**): the active tab in the top bar and the Board/Table switch take a soft tint instead, a board column's name is the stage icon in the stage colour beside the plain name (no filled label), the **Needs review** stage is amber instead of red (so red means a failure or an overdue gig), the gig panel's section headers are in sentence case with grey icons, and the **Recurring** badge doesn't glow. In the JSON it's `"accents": "calm"`; Full leaves the key out.
 - **Board columns**: the colour of the board's columns. *Auto* (**A**) takes a step between the background and the cards.
 - **Column borders**: an outline around each column (at least 1 px, even with a border width of 0), or none (**∅**). When **Board columns** has a colour of its own, the contrast check also covers the secondary text on it and whether each status chip still stands out from it, and its **Fix** adjusts the column colour. The preview shows a column with two status chips and a card.
 - **Logo**: the colour of the gigg ship at the top left. *Auto* (**A**) uses the accent. The preview at the top of the editor shows it.

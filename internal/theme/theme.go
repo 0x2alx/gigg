@@ -139,6 +139,9 @@ func Sane(raw []byte) ([]byte, error) {
 	if v, _ := m["controlShape"].(string); v == "pill" {
 		put("controlShape", "pill")
 	}
+	if v, _ := m["accents"].(string); v == "calm" {
+		put("accents", "calm")
+	}
 	for _, k := range []string{"laneColor", "laneBorder", "logoColor"} {
 		if v, present := m[k]; present && v != nil {
 			if c, ok := ParseColour(v); ok {

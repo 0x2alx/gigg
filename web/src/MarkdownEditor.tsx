@@ -31,7 +31,7 @@ const TOOLS: (Tool | "|")[] = [
   { id: "bold", label: "Bold", icon: "B", key: "b", run: wrap("**", "bold text") },
   { id: "italic", label: "Italic", icon: "I", key: "i", run: wrap("_", "italic text") },
   { id: "code", label: "Code", icon: "</>", run: wrap("`", "code") },
-  { id: "link", label: "Link", icon: "🔗", key: "k", run: insertLink },
+  { id: "link", label: "Link", icon: <Icon name="link" />, key: "k", run: insertLink },
   "|",
   { id: "heading", label: "Heading", icon: "H", run: lines("heading") },
   { id: "quote", label: "Quote", icon: "❝", run: lines("quote") },

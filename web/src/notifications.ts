@@ -29,7 +29,7 @@ const KIND: Record<string, { label: string; verb: string; color: string; icon: s
   assigned: { label: "assigned", verb: "assigned you to", color: CATEGORY_COLOR.done!, icon: "☑" },
   question: { label: "question", verb: "asked a question on", color: PRIORITY_COLOR[2]!, icon: "?" },
   failed: { label: "failed", verb: "", color: PRIORITY_COLOR[3]!, icon: "!" },
-  missed: { label: "missed", verb: "", color: CATEGORY_COLOR.waiting!, icon: "◷" },
+  missed: { label: "missed", verb: "", color: PRIORITY_COLOR[4]!, icon: "◷" },
   comment: { label: "report", verb: "reported on", color: SCHEDULE_COLOR, icon: "✎" },
 };
 

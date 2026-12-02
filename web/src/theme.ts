@@ -25,6 +25,7 @@ export interface Theme {
   widget?: Record<string, unknown>;
   // gigg-only extras (other apps that share the theme format ignore unknown keys; exported only when set):
   controlShape?: "pill" | "rounded"; // buttons, fields, pills and badges fully round, or following the corners
+  accents?: "full" | "calm"; // calm: one solid accent (New gig), plain column heads, quiet panel headers and badges
   laneColor?: string | null; // the board's column background (unset: a step between page and cards)
   laneBorder?: string | null; // the column outline (unset: none)
   logoColor?: string | null; // the gigg ship in the sidebar (unset: the accent)
@@ -197,6 +198,8 @@ export function applyTheme(t: Theme): void {
   set("--ctl-r", t.controlShape === "pill" ? "999px" : "var(--radius-m)");
   set("--ctl-px", t.controlShape === "pill" ? "0.75rem" : "0.6rem");
   document.documentElement.dataset.shape = t.controlShape === "pill" ? "pill" : "rounded";
+  document.documentElement.dataset.accents = t.accents === "calm" ? "calm" : "full";
+  setCalmAccents(t.accents === "calm");
   set("--high", mix(t.surface, t.surfaceVariant, 0.5));
   set("--faint", mix(t.border, t.surface, 0.5));
   set("--error-container", mix(t.danger, t.surface, 0.75));
@@ -257,11 +260,21 @@ export function colorFor(key: string, explicit?: string | null): string {
   return PALETTE[h % PALETTE.length]!;
 }
 
+// The waiting stage ("Needs review") is red, or amber in a theme with calm accents, so red is left
+// for failures and overdue gigs. setCalmAccents follows the active theme (App sets it as it renders).
+let calmAccents = false;
+export function setCalmAccents(on: boolean): void {
+  calmAccents = on;
+}
+export const waitingColor = (calm: boolean): string => (calm ? "#E5A400" : "#E5484D");
+
 export const CATEGORY_COLOR: Record<string, string> = {
   backlog: "#8B8D98",
   todo: "#0090FF",
   doing: "#F76B15",
-  waiting: "#E5484D",
+  get waiting() {
+    return waitingColor(calmAccents);
+  },
   done: "#46A758",
   cancelled: "#6F6E77",
 };
@@ -361,6 +374,7 @@ export function sane(t: Theme): Theme {
   if (!/^[A-Za-z0-9 ]{1,60}$/.test(out.font)) out.font = "Phone default";
   // the extras: kept when valid, otherwise left out (not null), so a theme without them stays as it was
   if (out.controlShape !== "pill") delete out.controlShape;
+  if (out.accents !== "calm") delete out.accents;
   for (const k of EXTRA_COLOURS) {
     const c = out[k] ? parseColour(out[k]) : null;
     if (c) out[k] = c;
@@ -385,6 +399,7 @@ export function themeJSON(t: Theme): string {
   o.cornerDp = t.cornerDp;
   o.borderDp = t.borderDp;
   if (t.controlShape === "pill") o.controlShape = "pill";
+  if (t.accents === "calm") o.accents = "calm";
   if (t.laneColor) o.laneColor = t.laneColor;
   if (t.laneBorder) o.laneBorder = t.laneBorder;
   if (t.logoColor) o.logoColor = t.logoColor;
@@ -565,6 +580,7 @@ export function fromObject(o: Record<string, unknown>, current: Theme, notes: st
   const name = typeof o.name === "string" && o.name.trim() ? o.name.trim().slice(0, 40) : "My theme";
   const t: Theme = { ...current, id: "", name, description: "", widget: undefined };
   delete t.controlShape;
+  delete t.accents;
   delete t.laneColor;
   delete t.laneBorder;
   delete t.logoColor;
@@ -594,6 +610,7 @@ export function fromObject(o: Record<string, unknown>, current: Theme, notes: st
   for (const k of ["textScalePct", "cornerDp", "borderDp"] as const) if (typeof o[k] === "number") t[k] = o[k] as number;
   if (o.widget && typeof o.widget === "object" && !Array.isArray(o.widget)) t.widget = o.widget as Record<string, unknown>;
   if (o.controlShape === "pill") t.controlShape = "pill";
+  if (o.accents === "calm") t.accents = "calm";
   for (const k of EXTRA_COLOURS) {
     if (!(k in o) || o[k] === null) continue;
     const c = parseColour(o[k]);

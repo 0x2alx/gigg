@@ -494,6 +494,25 @@ function Editor({ initial, onCancel, onSave }: { initial: Theme; onCancel: () =>
           </div>
         </div>
         <div className="editor-row">
+          <span id="accents-label">Accents</span>
+          <div className="seg" role="group" aria-labelledby="accents-label">
+            {(
+              [
+                ["full", "Full"],
+                ["calm", "Calm"],
+              ] as const
+            ).map(([v, label]) => {
+              const on = (t.accents ?? "full") === v;
+              return (
+                <button key={v} type="button" aria-pressed={on} className={"seg-btn" + (on ? " on" : "")}
+                  onClick={() => set({ accents: v === "calm" ? "calm" : undefined }, "accent")}>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="editor-row">
           <span>Contrast</span>
           {problems.length === 0 ? (
             <span className="pill" style={{ background: "#46A758", color: readableOn("#46A758") }}>

@@ -587,7 +587,8 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
     if (drop?.col === c.key && !e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
   };
   const colColor = (c: BoardColumn): string => c.color ?? CATEGORY_COLOR[c.category] ?? "var(--muted)";
-  // the column name sits on a filled label of its stage colour (a hex colour, so the text colour can be picked)
+  // the column name sits on a filled label of its stage colour (a hex colour, so the text colour can be
+  // picked), or, with calm accents, the stage icon takes the colour and the name stays plain (theme.css)
   const stageBg = (c: BoardColumn): string => c.color ?? CATEGORY_COLOR[c.category] ?? CATEGORY_COLOR.backlog!;
   // a column's "+": the form starts in that column's status (or its stage, in another project)
   const canAddIn = (c: BoardColumn) => writable.length > 0 && c.category !== "cancelled";
@@ -834,8 +835,8 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
             >
               <div className="column-head">
                 <h2 className="column-title" tabIndex={-1} data-col-focus={c.id}>
-                  <span className="stage-label" style={{ "--stage": stageBg(c), color: readableOn(stageBg(c)) } as CSSProperties}>
-                    <StageIcon category={c.category} color="currentColor" />
+                  <span className="stage-label" style={{ "--stage": stageBg(c), "--stage-on": readableOn(stageBg(c)) } as CSSProperties}>
+                    <StageIcon category={c.category} color="var(--stage-icon)" />
                     <span className="column-name">{c.name}</span>
                   </span>
                   <span className="count-pill" aria-label={`${c.gigs.length} gig${c.gigs.length === 1 ? "" : "s"}`}>

@@ -277,7 +277,7 @@ export function richTools(editor: Editor | null, link: () => void) {
     { id: "bold", label: "Bold", icon: "B", key: "b", active: on("bold"), run: () => c().toggleBold().run() },
     { id: "italic", label: "Italic", icon: "I", key: "i", active: on("italic"), run: () => c().toggleItalic().run() },
     { id: "code", label: "Code", icon: "</>", active: on("code"), run: () => c().toggleCode().run() },
-    { id: "link", label: "Link", icon: "🔗", key: "k", active: on("link"), run: link },
+    { id: "link", label: "Link", icon: <Icon name="link" />, key: "k", active: on("link"), run: link },
     "|" as const,
     { id: "heading", label: "Heading", icon: "H", active: on("heading"), run: () => c().toggleHeading({ level: 2 }).run() },
     { id: "quote", label: "Quote", icon: "❝", active: on("blockquote"), run: () => c().toggleBlockquote().run() },

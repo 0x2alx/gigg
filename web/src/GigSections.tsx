@@ -733,7 +733,8 @@ export function linkedIds(groups: Record<RelationDirection, Dep[]>): Set<number>
   return new Set([...groups.blocked_by, ...groups.blocks, ...groups.relates].map((d) => d.other));
 }
 
-const DIR_LABEL: Record<RelationDirection, string> = { blocked_by: "🔒 Blocked by", blocks: "⛔ Blocks", relates: "↔ Related" };
+const DIR_LABEL: Record<RelationDirection, string> = { blocked_by: "Blocked by", blocks: "Blocks", relates: "Related" };
+const DIR_ICON: Record<RelationDirection, IconName> = { blocked_by: "lock", blocks: "alert", relates: "link" };
 
 // DepList: the dependencies grouped by direction.
 function DepList({ groups, canEdit, onOpen, onRemove }: { groups: Record<RelationDirection, Dep[]>; canEdit: boolean; onOpen?: (d: Dep) => void; onRemove: (d: Dep) => void }) {
@@ -743,7 +744,9 @@ function DepList({ groups, canEdit, onOpen, onRemove }: { groups: Record<Relatio
         (d) =>
           groups[d].length > 0 && (
             <div key={d} className="dep-group">
-              <div className="dep-head small">{DIR_LABEL[d]}</div>
+              <div className="dep-head small">
+                <Icon name={DIR_ICON[d]} /> {DIR_LABEL[d]}
+              </div>
               <ul className="rel-list">
                 {groups[d].map((x) => {
                   const body = (
@@ -770,7 +773,7 @@ function DepList({ groups, canEdit, onOpen, onRemove }: { groups: Record<Relatio
                         <span className="rel-open rel-static">{body}</span>
                       )}
                       {canEdit && !x.subgig && (
-                        <button type="button" className="icon-button" onClick={() => onRemove(x)} aria-label={`Remove ${DIR_LABEL[d].replace(/^\S+\s/, "").toLowerCase()} ${x.key}`}>
+                        <button type="button" className="icon-button" onClick={() => onRemove(x)} aria-label={`Remove ${DIR_LABEL[d].toLowerCase()} ${x.key}`}>
                           <Icon name="x" />
                         </button>
                       )}
@@ -1162,7 +1165,7 @@ function UrlLink({ href, text }: { href: string; text: string }) {
   if (!/^https?:\/\//i.test(href)) return <span>{text}</span>;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="url-link">
-      🔗 {text}
+      <Icon name="link" /> {text}
     </a>
   );
 }
