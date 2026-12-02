@@ -24,7 +24,7 @@ import {
   type BoardFilter,
 } from "./boardModel";
 import { loadCollapsed, saveCollapsed, toggleId } from "./collapse";
-import { loadSorts, saveSorts, sortGigs, sortsFor, SORT_LABEL, type ColumnSort } from "./columnSort";
+import { loadSorts, saveSorts, sortGigs, sortsFor, withArchived, SORT_LABEL, type ColumnSort } from "./columnSort";
 import { applyMove, reorderIndex, type MoveBody } from "./dnd";
 import { useNarrow } from "./narrow";
 import { Toast, unarchiveUndo, useToast } from "./toast";
@@ -35,9 +35,9 @@ import { TemplatesModal } from "./Templates";
 import { copyJson, ImportJsonModal, importKinds } from "./ImportJsonModal";
 import { GigModal, lastProject } from "./GigModal";
 import { GigPanel } from "./GigPanel";
-import { backTo, copyGigLink, relTime, viewsApi } from "./views/viewsApi";
+import { backTo, relTime, viewsApi } from "./views/viewsApi";
 import { ALWAYS_RUN_COLOR, CATEGORY_COLOR, colorFor, readableOn } from "./theme";
-import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, MoreMenu, ParentMark, PriorityIcon, PrioritySelect, GigBadges, ALWAYS_RUN_TIP, Pill, WorkspaceChip, reducedMotion } from "./ui";
+import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, MoreMenu, ParentMark, PriorityIcon, PrioritySelect, GigBadges, ALWAYS_RUN_TIP, Pill, WorkspaceChip, reducedMotion, useCopyLink } from "./ui";
 import { WorkspaceBadge } from "./WorkspaceBadge";
 import { WherePicker } from "./WherePicker";
 import { HelpButton } from "./help";
@@ -564,7 +564,8 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
     e.dataTransfer.dropEffect = "move";
     let index = -1;
     if (manualIn(c) && !atEnd) {
-      const cards = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-gig-id]")].filter((el) => Number(el.dataset.gigId) !== drag);
+      // live cards only: archived ones (Show archived, shown first) aren't in the order a drop index counts
+      const cards = [...e.currentTarget.querySelectorAll<HTMLElement>(".card-slot:not(.archived-slot) [data-gig-id]")].filter((el) => Number(el.dataset.gigId) !== drag);
       index = cards.findIndex((el) => {
         const r = el.getBoundingClientRect();
         return rows ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2; // rows: cards run left to right
@@ -854,13 +855,14 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
                 </span>
               </div>
               <div className="cards">
-                {/* archived gigs (the archived toggle), first: on a long Done column they'd be out of sight below */}
-                {archivedIn(c).map((t) => (
-                  <div key={t.id} className="card-slot archived-slot">
-                    {cardFor(t, c, 0, true)}
-                  </div>
-                ))}
-                {c.gigs.map((t, i) => {
+                {withArchived(c.gigs, archivedIn(c), sortOf(c)).map((t) => {
+                  if (t.archived_at)
+                    return (
+                      <div key={t.id} className="card-slot archived-slot">
+                        {cardFor(t, c, 0, true)}
+                      </div>
+                    );
+                  const i = c.gigs.indexOf(t);
                   if (t.id !== drag) k++;
                   const showLine = manualIn(c) && c.statusId !== undefined && t.id !== drag && k === line;
                   return (
@@ -1412,8 +1414,8 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
   const { users, me } = useApp();
   const [menu, setMenu] = useState(false);
   const [err, setErr] = useState("");
-  // the gig's link to the clipboard (the key and the menu's Copy link), confirmed by the board's toast
-  const copyLink = () => void copyGigLink(gig).then((m) => onChanged(m), (e: unknown) => setErr(e instanceof Error ? e.message : "Couldn't copy."));
+  // the gig's link to the clipboard (the key and the menu's Copy link): the key flashes "Copied", the board's toast confirms it
+  const [keyCopied, copyLink] = useCopyLink(gig, setErr, (m) => onChanged(m));
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1724,7 +1726,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
             </span>
           )}
           </div>
-          <span className="pill pill-key card-key" data-tip="Copy its link">{gig.key}</span>
+          <span className={"pill pill-key card-key" + (keyCopied ? " copied" : "")} data-tip="Copy its link">{gig.key}</span>
         </div>
         <div className="card-title">{gig.title}</div>
         {(gig.labels.length > 0 || showDue) && (

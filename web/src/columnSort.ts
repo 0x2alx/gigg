@@ -67,3 +67,9 @@ export function sortGigs<T extends Sortable>(gigs: T[], sort: ColumnSort): T[] {
   };
   return [...gigs].sort(by[sort]);
 }
+
+// withArchived: a column's cards with the archived gigs the "Show archived" filter adds. In board order
+// they come first (on a long Done column they'd be out of sight below); any other sort mixes them in.
+export function withArchived<T extends Sortable>(gigs: T[], archived: T[], sort: ColumnSort): T[] {
+  return sort === "manual" ? [...archived, ...gigs] : sortGigs([...gigs, ...archived], sort);
+}

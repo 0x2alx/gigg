@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { loadSorts, saveSorts, sortGigs, sortsFor } from "./columnSort";
+import { loadSorts, saveSorts, sortGigs, sortsFor, withArchived } from "./columnSort";
 
 const mem = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
@@ -54,5 +54,15 @@ describe("column sort", () => {
     expect(loadSorts(9)).toEqual({ b: "name-asc" });
     saveSorts(7, {});
     expect(localStorage.getItem("gigg.board.sort.7")).toBeNull();
+  });
+
+  it("puts archived gigs first in board order and mixes them into any other sort", () => {
+    const live = [g("live new", 5, 50), g("live old", 1, 10)];
+    const arch = [g("arch mid", 2, 30), g("arch newest", 3, 60)];
+    expect(titles(withArchived(live, arch, "manual"))).toEqual(["arch mid", "arch newest", "live new", "live old"]);
+    expect(titles(withArchived(live, arch, "done-desc"))).toEqual(["arch newest", "live new", "arch mid", "live old"]);
+    expect(titles(withArchived(live, arch, "name-asc"))).toEqual(["arch mid", "arch newest", "live new", "live old"]);
+    expect(titles(withArchived(live, arch, "created-asc"))).toEqual(["live old", "arch mid", "arch newest", "live new"]);
+    expect(withArchived(live, [], "done-desc")).toHaveLength(2);
   });
 });

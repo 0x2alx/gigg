@@ -8,7 +8,31 @@ import { blockedWords, cardChips, progressWords } from "./items";
 import { windowBadge } from "./recurrence";
 import { CATEGORY_COLOR, PRIORITY_COLOR, ALWAYS_RUN_COLOR, SCHEDULE_COLOR, WINDOW_OPEN_COLOR, colorFor, readableOn } from "./theme";
 import { Icon } from "./icons";
+import { copyGigLink } from "./views/viewsApi";
 import { FLAG_FILTERS, parseFlag, type FlagFilter, type FlagKey } from "./boardModel";
+
+// useCopyLink: the gig's link to the clipboard in one click (its key on a card or the panel, the link
+// button, the card menu). `copied` stays on for a moment, for the key's "Copied" flash and the button's tick.
+export function useCopyLink(gig: Pick<Gig, "project_id" | "key"> | null, onError: (msg: string) => void, onCopied?: (msg: string) => void): [boolean, () => void] {
+  const [copied, setCopied] = useState(0); // when it was last copied: a second copy restarts the moment
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(0), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const copy = () =>
+    void (
+      gig &&
+      copyGigLink(gig).then(
+        (m) => {
+          setCopied(Date.now());
+          onCopied?.(m);
+        },
+        (e: unknown) => onError(e instanceof Error ? e.message : "Couldn't copy."),
+      )
+    );
+  return [copied > 0, copy];
+}
 
 // ClearFilters: the one "Clear filters" button of every filtered list. It shows only while something
 // is filtered; otherwise it keeps its place invisibly (and out of the accessibility tree), so the bar

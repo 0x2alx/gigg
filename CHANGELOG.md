@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Top bar**: no line under it, so the page scrolls behind it without a seam, and the **Gigs** and **Errands** tabs are buttons with a border (filled when active; tinted under calm accents), so they stand out over the see-through bar.
+- **Archived gigs follow the column's sort**: with **Show archived gigs** on, a column sorted by done date, name, creation and so on puts the archived gigs in their place among the others; before, they always came first, in id order. In board order they still come first.
+- **Copying a gig's link shows it**: clicking a gig's key on a card or in the panel makes the key pop and turn green, with a short *Copied* tag beside it (no movement with reduced motion).
 - **Theme setting: calm accents**: a theme's **Accents** can be *Full* (as before, the default) or *Calm*. Calm leaves the solid accent to **New gig**: the active top-bar tab and the Board/Table switch are a soft tint, a column's name is its stage icon in the stage colour beside the plain name, **Needs review** is amber instead of red, the gig panel's section headers are in sentence case with grey icons, and the **Recurring** badge doesn't glow. It is saved with the theme and in its JSON (`"accents": "calm"`; the server keeps only that value). A missed-run notification and the key entries of the audit log stay red in every theme.
 - **Line icons instead of emoji**: the link button of both editors, links in URL fields and the dependency groups (Blocked by, Blocks, Related) use the app's line icons instead of the 🔗 🔒 ⛔ ↔ characters, which some systems draw as coloured pictures.
 - **One time box everywhere**: an errand's run time and window, and the time next to a date (gig dates in the panel and the forms), use the same 24-hour time box as recurring gigs and schedules (it takes `9:30`, `0930`, `21.30`) instead of the browser's own time picker, which showed AM/PM on some systems.

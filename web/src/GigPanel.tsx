@@ -14,11 +14,10 @@ import { AttachmentsSection } from "./GigAttachments";
 import { fileURL } from "./attachments";
 import { describeRule } from "./recurrence";
 import { CATEGORY_COLOR } from "./theme";
-import { Avatar, EXIT_MS, Pill, PriorityBadge, StatusBadge, GigBadges, UserBadge, reducedMotion } from "./ui";
+import { Avatar, EXIT_MS, Pill, PriorityBadge, StatusBadge, GigBadges, UserBadge, reducedMotion, useCopyLink } from "./ui";
 import { WorkspaceBadge } from "./WorkspaceBadge";
 import { Icon } from "./icons";
 import { unarchiveUndo } from "./toast";
-import { copyGigLink } from "./views/viewsApi";
 import { onActivity } from "./live";
 
 const kindBadge: Record<Comment["kind"], [string, string] | null> = {
@@ -321,7 +320,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
     <aside ref={panelRef} tabIndex={-1} className={"panel" + (full ? " panel-full" : "") + (closing ? " closing" : "")} inert={closing || undefined} aria-label={`Gig ${gig.key}`} style={gig.color ? ({ "--panel-c": gig.color } as CSSProperties) : undefined}>
       <div className="tp-top">
         <WorkspaceBadge ws={ws} />
-        <button type="button" className="pill pill-key tp-key" title={linkCopied ? "Link copied" : `${gig.key}: click to copy its link`} aria-label={`Copy the link to ${gig.key}`} onClick={copyLink}>
+        <button type="button" className={"pill pill-key tp-key" + (linkCopied ? " copied" : "")} title={linkCopied ? "Link copied" : `${gig.key}: click to copy its link`} aria-label={`Copy the link to ${gig.key}`} onClick={copyLink}>
           {gig.key}
         </button>
         <div className="tp-badges">
@@ -774,19 +773,6 @@ function useLiveList<T>(key: number, server: T[], save: (v: T[]) => Promise<unkn
 
 // FollowToggle: follow the open gig for yourself (anyone who sees it may): its bells come to you as
 // your bell settings allow. Saved at once.
-// Copy link: the gig's link to the clipboard in one click, from the link button or the key; the
-// button's icon turns into a tick for a moment
-function useCopyLink(gig: Gig | null, onError: (msg: string) => void): [boolean, () => void] {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1500);
-    return () => clearTimeout(t);
-  }, [copied]);
-  const copy = () => void (gig && copyGigLink(gig).then(() => setCopied(true), (e: unknown) => onError(e instanceof Error ? e.message : "Couldn't copy.")));
-  return [copied, copy];
-}
-
 function CopyLinkButton({ gig, copied, copy }: { gig: Gig; copied: boolean; copy: () => void }) {
   return (
     <button

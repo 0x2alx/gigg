@@ -1316,6 +1316,23 @@ label.check input { width: auto; accent-color: var(--accent); }
 /* the key on a card and in the panel copies the gig's link */
 :is(button.tp-key, .card-key) { cursor: copy; }
 :is(button.tp-key, .card-key):hover { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+/* a copied key: it pops and turns green, and a "Copied" tag fades in beside it and drifts away */
+:is(button.tp-key, .card-key) { position: relative; }
+.pill-key.copied { --c: var(--ok); border-color: var(--ok); color: color-mix(in srgb, var(--ok) 55%, var(--text));
+  background: color-mix(in srgb, var(--ok) 16%, transparent); animation: key-copied-pop 0.35s var(--ease, ease-out); }
+.pill-key.copied::after {
+  content: "Copied"; position: absolute; top: 50%; right: calc(100% + 0.4rem); z-index: 2; pointer-events: none;
+  padding: 0.1rem 0.45rem; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--ok) 70%, #000); color: #fff;
+  font-family: var(--font); font-size: var(--fs-xs); font-weight: var(--weight-strong); letter-spacing: 0; white-space: nowrap;
+  transform: translateY(-50%); animation: key-copied-tag 1.5s ease-out forwards;
+}
+@keyframes key-copied-pop { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes key-copied-tag {
+  0% { opacity: 0; transform: translate(0.4rem, -50%); }
+  15%, 70% { opacity: 1; transform: translate(0, -50%); }
+  100% { opacity: 0; transform: translate(-0.3rem, -50%); }
+}
+@media (prefers-reduced-motion: reduce) { .pill-key.copied, .pill-key.copied::after { animation: none; } }
 /* a picture avatar of a user who picked a colour: a thin ring in it */
 .avatar-ring { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 80%, transparent); }
 .ws-chip { gap: 0.3rem; padding-left: 0.2rem; flex: none; }
@@ -1873,6 +1890,7 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
    ====================================================================================================== */
 [data-accents="calm"] .appbar-tab.on, [data-accents="calm"] .appbar-tab.on:hover,
 [data-accents="calm"] .vs-item.on { background: var(--selected); color: var(--text); }
+[data-accents="calm"] :is(.appbar-tab.on, .appbar-tab.on:hover) { border-color: var(--line-strong); }
 [data-accents="calm"] .stage-label { --stage-icon: var(--stage); gap: 0.45rem; padding: 0; background: none; color: inherit; }
 [data-accents="calm"] .stage-label .stage-icon { font-size: 1em; --stage-check: var(--surface); }
 [data-accents="calm"] :is(.rec-badge, .run-badge, .tsec-title, .tp-gh, .comments > h3) { text-transform: none; letter-spacing: 0; }
@@ -1952,19 +1970,22 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .appbar {
   position: absolute; top: 0; left: 0; right: 0; z-index: 40; /* over the gig panel (30), under popovers (45) */
   display: flex; align-items: center; gap: var(--sp-3); height: var(--topbar-h);
-  padding: 0 var(--page-px); background: transparent; border-bottom: 1px solid var(--line);
+  padding: 0 var(--page-px); background: transparent;
 }
 .appbar-brand { padding: 0 var(--sp-3) 0 0; }
 .appbar-nav { display: flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-4); }
 .appbar-tab {
   display: inline-flex; align-items: center; gap: 0.45rem; height: 2.3rem; padding: 0 0.95rem;
-  border-radius: var(--ctl-r, 999px); color: var(--muted); text-decoration: none;
+  border-radius: var(--ctl-r, 999px); color: var(--text); text-decoration: none;
   font-size: var(--fs-md, 1rem); font-weight: var(--weight-strong);
-  transition: background-color var(--dur-1) ease-out, color var(--dur-1) ease-out;
+  /* a real button, like the secondary New errand, so it reads over the see-through bar */
+  background: var(--surface); border: 1px solid var(--line-strong);
+  transition: background-color var(--dur-1) ease-out, color var(--dur-1) ease-out, border-color var(--dur-1) ease-out;
 }
-.appbar-tab .ico { font-size: 1.1rem; }
-.appbar-tab:hover { background: var(--hover); color: var(--text); }
-.appbar-tab.on, .appbar-tab.on:hover { background: var(--accent); color: var(--on-accent); }
+.appbar-tab .ico { font-size: 1.1rem; color: var(--muted); }
+.appbar-tab:hover { background: color-mix(in srgb, var(--text) 6%, var(--surface)); }
+.appbar-tab.on, .appbar-tab.on:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.appbar-tab.on .ico { color: inherit; }
 .appbar-button { text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
 /* the account menu: your picture; the menu hangs under it, right-aligned */
 .account { position: relative; display: inline-flex; margin-left: var(--sp-2); }
