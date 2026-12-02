@@ -21,7 +21,7 @@ The bell in the top-right corner collects what happened to you. Click it to open
 | report | Someone posted a report (a run finished cleanly) on such a gig | Finished (off) |
 | missed | Such a gig wasn't started before its window closed | Missed window (on) |
 
-**Following.** Anyone who can see a gig can follow it with **Follow** at the top of its panel, or be named in its **Followers** (in the gig form, on create or later). Followers hear about a gig as its assignees do. You follow the gigs you create, unless you turn off **Follow the gigs I create** in your profile, for example when you file gigs for others and name who should follow them. A template's followers follow every gig made from it, recurring ones included. Someone who can no longer see a gig hears nothing about it.
+**Following.** Anyone who can see a gig can follow it with **Follow** at the top of its panel, or be named in its **Followers** (in the gig form, on create or later). Followers hear about a gig as its assignees do. You follow the gigs you create, unless you turn off **Follow the gigs I create** in your profile, for example when you file gigs for others and name who should follow them. A template's followers follow every gig made from it, recurring ones included. Someone who can no longer see a gig hears nothing about it: losing access takes them off its assignees and followers, and the gig's **History** says so.
 
 Click one to open the gig. **Mark all read** clears the badge. The command palette (**Ctrl+K**) also has a **Notifications** page with the full list.
 

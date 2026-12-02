@@ -145,7 +145,7 @@ func UpdateGroup(ctx context.Context, q Q, a Actor, g *Group, expect int64, name
 				return nil, err
 			}
 		}
-		if err := dropUnseenAssignees(ctx, q); err != nil {
+		if err := dropUnseenAssignees(ctx, q, a); err != nil {
 			return nil, err
 		}
 	}
@@ -160,7 +160,7 @@ func DeleteGroup(ctx context.Context, q Q, a Actor, g *Group) error {
 	if _, err := q.ExecContext(ctx, `DELETE FROM groups WHERE id = ?`, g.ID); err != nil {
 		return err
 	}
-	if err := dropUnseenAssignees(ctx, q); err != nil {
+	if err := dropUnseenAssignees(ctx, q, a); err != nil {
 		return err
 	}
 	_, err := Activity(ctx, q, a, nil, nil, "group.deleted", "group", g.ID, map[string]any{"name": g.Name})

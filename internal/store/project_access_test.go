@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"slices"
 	"testing"
@@ -205,6 +206,62 @@ func TestProjectAssignees(t *testing.T) {
 	must(t, err)
 	if len(g.Assignees) != 0 {
 		t.Fatalf("guest still assigned after losing tools: %v", g.Assignees)
+	}
+}
+
+// TestDropUnseenRecorded: a rule change that takes a user's reach away writes one gig.updated entry on
+// each gig it unassigns or unfollows them from (with the gig's project), and none on gigs it leaves.
+func TestDropUnseenRecorded(t *testing.T) {
+	f := newProjFix(t)
+	var both, follow, kept *Gig
+	must(t, f.s.Tx(f.ctx, func(tx *sql.Tx) error {
+		var err error
+		if both, err = CreateGig(f.ctx, tx, f.a, NewGig{ProjectID: f.tools, Title: "both", Assignees: []int64{f.guest, f.mem}, Followers: []int64{f.guest}}); err != nil {
+			return err
+		}
+		if follow, err = CreateGig(f.ctx, tx, f.a, NewGig{ProjectID: f.tools, Title: "follow", Followers: []int64{f.guest}}); err != nil {
+			return err
+		}
+		kept, err = CreateGig(f.ctx, tx, f.a, NewGig{ProjectID: f.main, Title: "kept", Assignees: []int64{f.mem}})
+		return err
+	}))
+	var last int64
+	must(t, f.s.R.QueryRowContext(f.ctx, `SELECT max(id) FROM activity`).Scan(&last))
+	must(t, f.s.Tx(f.ctx, func(tx *sql.Tx) error {
+		return SetProjectMembership(f.ctx, tx, f.a, f.ws, f.tools, f.guest, "")
+	}))
+	rows, err := f.s.R.QueryContext(f.ctx, `SELECT entity_id, project_id, data FROM activity WHERE id > ? AND action = 'gig.updated' ORDER BY entity_id`, last)
+	must(t, err)
+	defer rows.Close()
+	got := map[int64]string{}
+	for rows.Next() {
+		var id, project int64
+		var data string
+		must(t, rows.Scan(&id, &project, &data))
+		if project != f.tools {
+			t.Errorf("gig %d: entry in project %d", id, project)
+		}
+		if _, dup := got[id]; dup {
+			t.Errorf("gig %d: more than one entry", id)
+		}
+		got[id] = data
+	}
+	must(t, rows.Err())
+	without := func(ids []int64) []int64 {
+		return slices.DeleteFunc(slices.Clone(ids), func(u int64) bool { return u == f.guest })
+	}
+	diff := func(ids []int64) map[string][]int64 { return map[string][]int64{"old": ids, "new": without(ids)} }
+	want := map[int64]string{
+		both.ID:   mustJSON(map[string]any{"assignees": diff(both.Assignees), "followers": diff(both.Followers)}),
+		follow.ID: mustJSON(map[string]any{"followers": diff(follow.Followers)}),
+	}
+	if len(got) != len(want) {
+		t.Fatalf("entries on gigs %v, want on %d and %d (not %d)", got, both.ID, follow.ID, kept.ID)
+	}
+	for id, w := range want {
+		if !sameJSON(json.RawMessage(got[id]), json.RawMessage(w)) {
+			t.Errorf("gig %d: %s, want %s", id, got[id], w)
+		}
 	}
 }
 

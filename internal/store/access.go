@@ -708,7 +708,7 @@ func SetRule(ctx context.Context, q Q, a Actor, subject string, id int64, ws, pr
 	if removed && before == 0 {
 		return nil
 	}
-	if err := dropUnseenAssignees(ctx, q); err != nil {
+	if err := dropUnseenAssignees(ctx, q, a); err != nil {
 		return err
 	}
 	_, err := Activity(ctx, q, a, ws, project, subject+".access", subject, id, map[string]any{"workspace_id": ws, "project_id": project,
@@ -758,34 +758,78 @@ func SetProjectMembership(ctx context.Context, q Q, a Actor, ws, project, user i
 	return SetRule(ctx, q, a, "user", user, &ws, &project, role, ov)
 }
 
-// dropUnseenAssignees removes assignees and followers who can no longer see their gig's project.
-func dropUnseenAssignees(ctx context.Context, q Q) error {
+// dropUnseenAssignees removes assignees and followers who can no longer see their gig's project,
+// and records it on each gig it touches: one gig.updated entry per gig, as an edit of its assignees
+// or followers would write.
+func dropUnseenAssignees(ctx context.Context, q Q, a Actor) error {
+	type drop struct {
+		table     string
+		user, gig int64
+	}
+	var drops []drop
+	before := map[int64]*Gig{}
+	var touched []int64
 	for _, table := range []string{"gig_assignees", "gig_followers"} {
-		if err := dropUnseen(ctx, q, table); err != nil {
+		pairs, err := unseen(ctx, q, table)
+		if err != nil {
+			return err
+		}
+		for _, p := range pairs {
+			if _, ok := before[p[1]]; !ok {
+				g, err := GetGig(ctx, q, p[1])
+				if err != nil {
+					return err
+				}
+				before[p[1]] = g
+				touched = append(touched, p[1])
+			}
+			drops = append(drops, drop{table, p[0], p[1]})
+		}
+	}
+	for _, d := range drops {
+		if _, err := q.ExecContext(ctx, `DELETE FROM `+d.table+` WHERE user_id = ? AND gig_id = ?`, d.user, d.gig); err != nil {
+			return err
+		}
+	}
+	for _, id := range touched {
+		// updated_at (not the version, as for a follow), so pollers see it
+		if _, err := q.ExecContext(ctx, `UPDATE gigs SET updated_at = ? WHERE id = ?`, Now(), id); err != nil {
+			return err
+		}
+		after, err := GetGig(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		if _, err := Activity(ctx, q, a, &after.WorkspaceID, &after.ProjectID, "gig.updated", "gig", id, AuditDiff("gig", before[id], after)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// dropUnseen: one table of (gig_id, user_id) pairs (gig_assignees or gig_followers).
-func dropUnseen(ctx context.Context, q Q, table string) error {
-	rows, err := q.QueryContext(ctx, `SELECT DISTINCT a.user_id, t.workspace_id, t.project_id FROM `+table+` a JOIN gigs t ON t.id = a.gig_id`)
+// unseen: the (user, gig) pairs of one table (gig_assignees or gig_followers) whose user can no
+// longer see the gig's project.
+func unseen(ctx context.Context, q Q, table string) ([][2]int64, error) {
+	rows, err := q.QueryContext(ctx, `SELECT a.user_id, a.gig_id, t.workspace_id, t.project_id FROM `+table+` a JOIN gigs t ON t.id = a.gig_id ORDER BY a.gig_id, a.user_id`)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	type place struct{ user, ws, project int64 }
+	type place struct{ user, gig, ws, project int64 }
 	var places []place
 	for rows.Next() {
 		var p place
-		if err := rows.Scan(&p.user, &p.ws, &p.project); err != nil {
+		if err := rows.Scan(&p.user, &p.gig, &p.ws, &p.project); err != nil {
 			rows.Close()
-			return err
+			return nil, err
 		}
 		places = append(places, p)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	grants := map[int64]*Grants{}
+	var out [][2]int64
 	for _, p := range places {
 		g, ok := grants[p.user]
 		if !ok {
@@ -794,14 +838,11 @@ func dropUnseen(ctx context.Context, q Q, table string) error {
 			}
 			grants[p.user] = g
 		}
-		if g != nil && g.HasIn(p.ws, p.project, "view") {
-			continue
-		}
-		if _, err := q.ExecContext(ctx, `DELETE FROM `+table+` WHERE user_id = ? AND gig_id IN (SELECT id FROM gigs WHERE project_id = ?)`, p.user, p.project); err != nil {
-			return err
+		if g == nil || !g.HasIn(p.ws, p.project, "view") {
+			out = append(out, [2]int64{p.user, p.gig})
 		}
 	}
-	return nil
+	return out, nil
 }
 
 func isFK(err error) bool {
