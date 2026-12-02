@@ -319,3 +319,31 @@ func TestListGigsAlwaysRunFilter(t *testing.T) {
 		t.Fatalf("only: %v", got)
 	}
 }
+
+// TestRecurrenceWindowAcrossDST: an occurrence window that spans a clock change ends at its local
+// wall-clock time (22:00 for 6 h ends at 04:00), not 6 elapsed hours later, which is an hour off.
+func TestRecurrenceWindowAcrossDST(t *testing.T) {
+	for _, c := range []struct{ name, open, end string }{
+		{"fall back", "2026-10-31 22:00", "2026-11-01 04:00"},
+		{"spring forward", "2027-03-13 22:00", "2027-03-14 04:00"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newFixture(t)
+			must(t, f.s.Tx(f.ctx, func(tx *sql.Tx) error {
+				_, err := CreateRecurrence(f.ctx, tx, f.a, &Recurrence{ProjectID: f.p1.ID, Title: "Night watch", Freq: "daily", TZ: "America/New_York",
+					WindowStart: "22:00", WindowMinutes: 360, StartsOn: ny(t, c.open[:10]+" 00:00")})
+				return err
+			}))
+			res, err := f.s.Housekeeping(f.ctx, ny(t, c.open))
+			must(t, err)
+			if res.Created != 1 {
+				t.Fatalf("created: %+v", res)
+			}
+			gigs, _, err := ListGigs(f.ctx, f.s.R, GigFilter{WorkspaceID: f.ws.ID})
+			must(t, err)
+			if len(gigs) != 1 || *gigs[0].StartAt != ny(t, c.open) || *gigs[0].NotAfter != ny(t, c.end) || *gigs[0].DueAt != ny(t, c.end) {
+				t.Fatalf("occurrence gig: %+v", gigs)
+			}
+		})
+	}
+}

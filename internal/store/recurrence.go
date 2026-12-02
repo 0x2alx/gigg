@@ -249,6 +249,16 @@ func (r *Recurrence) NextOccurrence(after int64) (int64, bool) {
 	return 0, false
 }
 
+// occurrenceEnd is when the occurrence window opening at `at` closes (see windowEnd).
+func (r *Recurrence) occurrenceEnd(at int64) int64 {
+	loc, err := time.LoadLocation(r.TZ)
+	hm, herr := time.Parse("15:04", r.WindowStart)
+	if err != nil || herr != nil { // validated on save, so not expected
+		return at + r.WindowMinutes*60000
+	}
+	return windowEnd(time.UnixMilli(at).In(loc), hm, r.WindowMinutes)
+}
+
 func (r *Recurrence) matches(d, startDay time.Time) bool {
 	switch r.Freq {
 	case "daily":
@@ -845,7 +855,7 @@ func materialize(ctx context.Context, tx *sql.Tx, r *Recurrence, now int64) (cre
 	sys := Actor{UserID: r.CreatedBy, Listener: "scheduler"}
 	for i := 0; i < 31 && r.NextAt != nil && *r.NextAt-r.LeadMinutes*60000 <= now; i++ {
 		at := *r.NextAt
-		end := at + r.WindowMinutes*60000
+		end := r.occurrenceEnd(at)
 		if r.MaxCount != nil && r.CreatedCount >= *r.MaxCount {
 			r.NextAt = nil
 			break

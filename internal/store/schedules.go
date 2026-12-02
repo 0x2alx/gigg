@@ -167,10 +167,8 @@ func (r Rule) Next(startsOn, after int64) (int64, bool) {
 			}
 		}
 		open := time.Date(d.Year(), d.Month(), d.Day(), hm.Hour(), hm.Minute(), 0, 0, loc).UnixMilli()
-		// the window ends at its local wall-clock time (00:00 for 1440 min), not after a fixed count of
-		// minutes, so a 23 or 25 hour DST day neither runs into the next day's window nor ends an hour
-		// early; ticks still step in real time from the opening, so a 25 hour day gets 25 hourly ticks
-		end := time.Date(d.Year(), d.Month(), d.Day(), hm.Hour(), hm.Minute()+int(r.WindowMinutes), 0, 0, loc).UnixMilli()
+		// ticks step in real time from the opening, so a 25 hour day gets 25 hourly ticks
+		end := windowEnd(d, hm, r.WindowMinutes)
 		t := open
 		if after > open {
 			t = open + (after-open+step-1)/step*step
@@ -180,6 +178,13 @@ func (r Rule) Next(startsOn, after int64) (int64, bool) {
 		}
 	}
 	return 0, false
+}
+
+// windowEnd is when a window opening at hm on day d (d in the rule's zone) closes: at its local
+// wall-clock time (00:00 for 1440 min), not after a fixed count of minutes, so a window across a DST
+// change (a 23 or 25 hour day) neither runs into the next day's window nor ends an hour off.
+func windowEnd(d, hm time.Time, minutes int64) int64 {
+	return time.Date(d.Year(), d.Month(), d.Day(), hm.Hour(), hm.Minute()+int(minutes), 0, 0, d.Location()).UnixMilli()
 }
 
 // Same reports two rules that create the same occurrences (both validated).
