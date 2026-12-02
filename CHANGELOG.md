@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Long comment threads stay quick**: a description or comment is rendered from Markdown again only when its text or the known users (for @mention pills) change, not on every update of the gig panel, such as an agent's progress note.
 - **Busy boards reload less**: a board in view reloads on a live event only when it may change what it shows (comments, checklist ticks, attachments and run updates of gigs in projects out of view are left out; gig moves, dependencies, statuses, labels and project changes anywhere in the workspace still reload). Reloads run at once for a lone change and at most once every 2 seconds while changes keep coming; before, every event put the reload off again, and a steady stream of agent updates reloaded every project in view every second or so.
 - **Metrics: tokens in counts the cached input**: with prompt caching, nearly all of a run's input is read from the cache, and **Tokens in** showed only the uncached rest, so it looked far smaller than **Tokens out**. The tables and the Cost tile now show all the input with its cached share (hover for the split); `by_agent`, `by_model` and `by_project` in `GET /metrics` carry `tokens_cache` like the totals.
 - **Top bar**: transparent, on every width; the page shows through it.

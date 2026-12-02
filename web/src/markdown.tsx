@@ -2,7 +2,7 @@
 // small allowlist. Links are http(s)/mailto (and an attachment's file) only and open in a new tab;
 // images only from this server (imgsrc.ts). A click on an image opens it in the Lightbox, which steps
 // through the other images of the same text.
-import { useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import DOMPurify from "dompurify";
 import type { User } from "./api";
 import { splitMentions } from "./items";
@@ -83,6 +83,14 @@ export function renderMarkdown(src: string): string {
   return highlightMentions(DOMPurify.sanitize(md.render(src), allowed) as string);
 }
 
+// useMarkdownHTML: the rendered HTML, made again only when the text or the known users change, so a
+// re-render of a long comment list doesn't parse and sanitise every comment again.
+export function useMarkdownHTML(source: string): string {
+  // setMentionUsers swaps `known` for a new Map, so its identity tells a change of users
+  const users = known;
+  return useMemo(() => renderMarkdown(source), [source, users]);
+}
+
 // imageItem: an image of a Markdown text as the Lightbox shows it; an attachment's preview opens its
 // file, with a Download.
 function imageItem(img: HTMLImageElement, n: number): ViewItem {
@@ -105,6 +113,7 @@ function imageItem(img: HTMLImageElement, n: number): ViewItem {
 }
 
 export function Markdown({ source, className }: { source: string; className?: string }) {
+  const html = useMarkdownHTML(source);
   const [big, setBig] = useState<{ items: ViewItem[]; start: number } | null>(null);
   // a click on an image (not one inside a link) opens it full size, with the text's other images a
   // step away
@@ -117,7 +126,7 @@ export function Markdown({ source, className }: { source: string; className?: st
   };
   return (
     <>
-      <div className={"md " + (className ?? "")} onClick={click} dangerouslySetInnerHTML={{ __html: renderMarkdown(source) }} />
+      <div className={"md " + (className ?? "")} onClick={click} dangerouslySetInnerHTML={{ __html: html }} />
       {big && <Lightbox items={big.items} start={big.start} onClose={() => setBig(null)} />}
     </>
   );
