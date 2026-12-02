@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/0x2alx/gigg/internal/store"
 )
@@ -16,8 +17,12 @@ import (
 // output; output needs errands:output; PAUSE has two boxes; a schedule used by errands needs Errands to
 // retime; recurring gigs refuse minute schedules.
 func TestErrandsAPI(t *testing.T) {
-	e := newEnv(t)
+	// the clock starts at a fixed day and hour, so which slots fall due together (the minute errand's
+	// first slot and the daily ones') doesn't depend on when the test runs
 	defer func(n func() int64) { store.Now = n }(store.Now)
+	base, start := time.Date(2026, 11, 12, 12, 0, 0, 0, time.UTC).UnixMilli(), time.Now()
+	store.Now = func() int64 { return base + time.Since(start).Milliseconds() }
+	e := newEnv(t)
 	ada := e.ada()
 	ws := e.ids["scout.ws"]
 	key := func(user string, scopes string) cred {
