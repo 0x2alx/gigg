@@ -280,6 +280,17 @@ func (a *API) clientIP(r *http.Request) string {
 	return peer.Unmap().String()
 }
 
+// limitAddr: the client address as the rate limiters count it. An IPv6 client usually holds a
+// whole /64, so its addresses share one bucket; an IPv4 address counts alone.
+func limitAddr(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil || !addr.Unmap().Is6() {
+		return ip
+	}
+	p, _ := addr.Prefix(64)
+	return p.String()
+}
+
 // RequestInfo is set by the server before the API runs.
 type RequestInfo struct {
 	Listener  string
@@ -321,6 +332,7 @@ func (a *API) authenticate(next http.Handler) http.Handler {
 		info, _ := r.Context().Value(infoKey{}).(RequestInfo)
 		req := access.Request{Listener: info.Listener, IP: a.clientIP(r), RequestID: info.RequestID}
 		ctx := access.WithRequest(r.Context(), req)
+		lim := limitAddr(req.IP)
 		w.Header().Set("Cache-Control", "no-store")
 		unauth := func(msg string) {
 			p := fail(401, "unauthorized", msg)
@@ -335,7 +347,7 @@ func (a *API) authenticate(next http.Handler) http.Handler {
 				return
 			}
 			// an address that keeps sending bad keys gets 429 before any lookup (and stops filling the log)
-			if a.limiter.full("badkey:"+req.IP, badKeyMax) {
+			if a.limiter.full("badkey:"+lim, badKeyMax) {
 				writeProblem(w, fail(429, "rate_limited", "Too many requests with invalid keys; slow down."))
 				return
 			}
@@ -350,7 +362,7 @@ func (a *API) authenticate(next http.Handler) http.Handler {
 				return
 			}
 			if p == nil {
-				a.limiter.allow("badkey:"+req.IP, badKeyMax) // count the failure
+				a.limiter.allow("badkey:"+lim, badKeyMax) // count the failure
 				a.log.Info("key refused", "reason", why, "listener", req.Listener, "ip", req.IP, "request_id", req.RequestID)
 				unauth("Invalid, expired or revoked key, or not usable here.")
 				return
@@ -391,7 +403,7 @@ func (a *API) authenticate(next http.Handler) http.Handler {
 			}
 		}
 		if access.From(ctx) == nil {
-			if !a.limiter.allow("ip"+req.IP, 120) {
+			if !a.limiter.allow("ip"+lim, 120) {
 				writeProblem(w, fail(429, "rate_limited", "Too many requests; slow down."))
 				return
 			}

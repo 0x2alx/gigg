@@ -249,7 +249,8 @@ between requests.
 
 ### Rate limits
 
-Fixed one-minute windows, counted in memory per process:
+Fixed one-minute windows, counted in memory per process. A client address is one IPv4 address or one
+IPv6 /64 network:
 
 | Who | Limit |
 |---|---|
@@ -258,7 +259,7 @@ Fixed one-minute windows, counted in memory per process:
 | Anonymous requests, per client address | 120 per minute |
 | Requests with an invalid key, per client address | 30 per minute (then 429 before any lookup) |
 | Login, per address and username | 5 per minute |
-| Login, per username | 20 per minute |
+| Login, per username | 20 failures per minute; then only addresses with no failure for that username this minute may try |
 | Login, per address | 30 per minute |
 | Password changes, per user | 5 per minute |
 | Open event streams, per user | 24 at a time |

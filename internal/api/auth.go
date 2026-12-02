@@ -308,8 +308,19 @@ func (a *API) login(ctx context.Context, in *loginIn) (*loginOut, error) {
 		return nil, errForbidden("Browser login is not available on this listener; use an API key.")
 	}
 	name := strings.ToLower(strings.TrimSpace(in.Body.Username))
-	if !a.limiter.allow("login:"+req.IP+":"+name, 5) || !a.limiter.allow("login-user:"+name, 20) || !a.limiter.allow("login:"+req.IP, 30) {
+	addr := limitAddr(req.IP)
+	// Per address (and /64): 5 tries per name, 30 in all. Per name, across addresses: 20 failures;
+	// once those are used up, only an address with no failure for that name this minute may try,
+	// so failures sent from elsewhere can't lock the real user out.
+	userKey, failKey := "login-user:"+name, "login-fail:"+addr+":"+name
+	if !a.limiter.allow("login:"+addr+":"+name, 5) || !a.limiter.allow("login:"+addr, 30) ||
+		(a.limiter.full(userKey, 20) && a.limiter.full(failKey, 1)) {
 		return nil, fail(429, "rate_limited", "Too many login attempts; wait a minute.")
+	}
+	failed := func() {
+		a.limiter.allow(userKey, 20)
+		a.limiter.allow(failKey, 1)
+		a.audit(ctx, "auth.login_failed", map[string]any{"username": name})
 	}
 	release, err := a.hashSlot()
 	if err != nil {
@@ -319,11 +330,11 @@ func (a *API) login(ctx context.Context, in *loginIn) (*loginOut, error) {
 	u, err := store.GetUserByName(ctx, a.st.R, name)
 	if err != nil || u.PasswordHash == "" || u.Disabled || u.Kind != "human" {
 		auth.DummyVerify(in.Body.Password)
-		a.audit(ctx, "auth.login_failed", map[string]any{"username": name})
+		failed()
 		return nil, fail(401, "bad_credentials", "Wrong username or password.")
 	}
 	if !auth.VerifyPassword(u.PasswordHash, in.Body.Password) {
-		a.audit(ctx, "auth.login_failed", map[string]any{"username": name})
+		failed()
 		return nil, fail(401, "bad_credentials", "Wrong username or password.")
 	}
 	tok, err := auth.NewSessionToken()

@@ -99,11 +99,13 @@ one address's rate limits.
 
 ### Rate limits
 
-Counted per minute, in memory (a restart resets them):
+Counted per minute, in memory (a restart resets them). An "address" here is one IPv4 address or
+one IPv6 /64 network (all addresses in a /64 share one count):
 
-- **Sign-in:** 5 attempts per address and user name, 30 per address, and 20 per user name from any
-  address. The last one means someone who knows a user name can keep that user from signing in for
-  as long as they keep trying; that user's existing sessions and API keys keep working.
+- **Sign-in:** 5 attempts per address and user name, 30 per address, and 20 failed attempts per
+  user name from any address. Once a name has 20 failures in the minute, only addresses with no
+  failure for that name in the minute may still try, so failures sent from elsewhere don't keep the
+  real user from signing in.
 - **Change password:** 5 per user.
 - **API keys:** 300 requests per key. An address that sends 30 invalid keys gets 429 for every key
   request for the rest of that minute, before any lookup.

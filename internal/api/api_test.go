@@ -181,6 +181,7 @@ type cred struct {
 	listener string
 	origin   string
 	ct       string
+	addr     string // client address (RemoteAddr); empty: httptest's default
 }
 
 func (e *env) ada() cred {
@@ -212,6 +213,9 @@ func (e *env) req(method, path, body string, c cred) (int, []byte, http.Header) 
 	}
 	if c.origin != "" {
 		r.Header.Set("Origin", c.origin)
+	}
+	if c.addr != "" {
+		r.RemoteAddr = c.addr
 	}
 	r = r.WithContext(WithInfo(r.Context(), RequestInfo{Listener: c.listener, RequestID: "test"}))
 	w := httptest.NewRecorder()
@@ -985,6 +989,66 @@ func TestAuthLookupFailureIs503(t *testing.T) {
 			t.Fatalf("%s: no Retry-After", name)
 		}
 	}
+}
+
+// TestLoginNoLockout: failed logins for a name from many addresses don't lock the real user out
+// of a clean address, while the addresses that failed stay limited.
+func TestLoginNoLockout(t *testing.T) {
+	e := newEnv(t)
+	login := func(pw, addr string) int {
+		code, _, _ := e.req("POST", "/auth/login", `{"username":"ada","password":"`+pw+`"}`, cred{listener: "main", addr: addr})
+		return code
+	}
+	for i := 1; i <= 4; i++ { // 4 addresses x 5 failures fill the name's 20 failures
+		for j := 0; j < 5; j++ {
+			if code := login("wrong wrong wrong", fmt.Sprintf("198.51.100.%d:1", i)); code != 401 {
+				t.Fatalf("failure %d from address %d: %d, want 401", j, i, code)
+			}
+		}
+	}
+	if code := login("wrong wrong wrong", "198.51.100.9:1"); code != 401 {
+		t.Fatalf("first try from a fifth address: %d, want 401", code)
+	}
+	if code := login(adminPW, "198.51.100.9:1"); code != 429 {
+		t.Fatalf("address with a failure, name's failures used up: %d, want 429", code)
+	}
+	if code := login(adminPW, "203.0.113.7:1"); code != 200 {
+		t.Fatalf("right password from a clean address: %d, want 200", code)
+	}
+}
+
+// TestLimitAddr: IPv6 clients share one limiter bucket per /64; brute force from one /64 is limited.
+func TestLimitAddr(t *testing.T) {
+	for in, want := range map[string]string{
+		"203.0.113.5":          "203.0.113.5",
+		"2001:db8:1:2:aaaa::1": "2001:db8:1:2::/64",
+		"2001:db8:1:2:ffff::9": "2001:db8:1:2::/64",
+		"::ffff:203.0.113.5":   "::ffff:203.0.113.5",
+		"not-an-address":       "not-an-address",
+	} {
+		if got := limitAddr(in); got != want {
+			t.Errorf("limitAddr(%s) = %s, want %s", in, got, want)
+		}
+	}
+	e := newEnv(t)
+	for i := 1; i <= 5; i++ {
+		code, out, _ := e.req("POST", "/auth/login", `{"username":"bob","password":"wrong wrong wrong"}`,
+			cred{listener: "main", addr: fmt.Sprintf("[2001:db8:1:2::%x]:1", i)})
+		e.ok(code, out, 401)
+	}
+	code, out, _ := e.req("POST", "/auth/login", `{"username":"bob","password":"wrong wrong wrong"}`,
+		cred{listener: "main", addr: "[2001:db8:1:2:beef::1]:1"})
+	e.ok(code, out, 429)
+	// bad keys: one /64 shares the bad-key budget
+	for i := 0; i < badKeyMax; i++ {
+		code, out, _ := e.req("GET", "/auth/me", "", cred{token: "not-a-key", listener: "internal", addr: fmt.Sprintf("[2001:db8:9:9::%x]:1", i+1)})
+		e.ok(code, out, 401)
+	}
+	code, out, _ = e.req("GET", "/auth/me", "", cred{token: "not-a-key", listener: "internal", addr: "[2001:db8:9:9:1::1]:1"})
+	e.ok(code, out, 429)
+	// another /64 is a separate bucket
+	code, out, _ = e.req("GET", "/auth/me", "", cred{token: "not-a-key", listener: "internal", addr: "[2001:db8:9:a::1]:1"})
+	e.ok(code, out, 401)
 }
 
 // TestBadKeysLimited: an address that keeps sending invalid keys gets 429 before any lookup.
