@@ -1,5 +1,6 @@
 # The same checks as a local run: the web build and tests, then dev/check.sh (gofmt, vet, the
-# no-outbound-calls rule, Go tests), each in the pinned build image the Containerfile uses.
+# no-outbound-calls rule, Go tests), each in the pinned build image the Containerfile uses; and
+# dev/check-pg.sh (the store and api tests on PostgreSQL) next to a throwaway PostgreSQL container.
 # No third-party actions: the checkout is plain git, so nothing outside this repository runs.
 name: check
 
@@ -14,13 +15,16 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NODE_IMAGE: docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+  GO_IMAGE: docker.io/library/golang:1.27-alpine@sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586
+  # shortcut: pinned by tag only, add its @sha256 digest like the images above before this runs on main
+  PG_IMAGE: docker.io/library/postgres:18-alpine
+
 jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      NODE_IMAGE: docker.io/library/node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
-      GO_IMAGE: docker.io/library/golang:1.27-alpine@sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586
     steps:
       - name: Check out
         run: |
@@ -32,3 +36,22 @@ jobs:
         run: docker run --rm -v "$PWD:/w" -w /w/web "$NODE_IMAGE" sh -c 'npm ci --no-fund --no-audit && npm run build && npm test'
       - name: Go checks
         run: docker run --rm -v "$PWD:/src" -w /src "$GO_IMAGE" sh dev/check.sh
+
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        run: |
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Go tests on PostgreSQL
+        # the database and password are a throwaway server's, as in dev/README.md
+        run: |
+          docker network create gigg-pg
+          docker run -d --rm --name gigg-pg --network gigg-pg --network-alias pg --tmpfs /var/lib/postgresql \
+            -e POSTGRES_USER=gigg -e POSTGRES_PASSWORD=gigg-test -e POSTGRES_DB=gigg "$PG_IMAGE"
+          docker run --rm --network gigg-pg -v "$PWD:/src" -w /src \
+            -e GIGG_TEST_DATABASE_URL='postgres://gigg:gigg-test@pg:5432/gigg?sslmode=disable' "$GO_IMAGE" sh dev/check-pg.sh
