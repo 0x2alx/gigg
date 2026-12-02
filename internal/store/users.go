@@ -279,9 +279,17 @@ func PatchUser(ctx context.Context, q Q, a Actor, id, expect int64, p UserPatch)
 	return GetUser(ctx, q, id)
 }
 
-// AdminCount returns the number of enabled admins (the last one can't be demoted).
+// AdminCount returns the number of admins who can administer from a browser session: enabled
+// humans with a password (the last one can't be demoted or disabled). Agent admins don't count:
+// they can't log in, and admin rights and passwords are only changed from a session.
 func AdminCount(ctx context.Context, q Q) (int, error) {
 	var n int
-	err := q.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE is_admin = 1 AND disabled_at IS NULL`).Scan(&n)
+	err := q.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE is_admin = 1 AND disabled_at IS NULL
+		AND kind = 'human' AND COALESCE(password_hash, '') <> ''`).Scan(&n)
 	return n, err
+}
+
+// SessionAdmin reports whether u is one of the admins AdminCount counts.
+func SessionAdmin(u *User) bool {
+	return u.IsAdmin && !u.Disabled && u.Kind == "human" && u.PasswordHash != ""
 }

@@ -103,8 +103,12 @@ permission in the workspace (see [access.md](access.md#api-keys-scopes-and-permi
 Operations that work only from an admin's browser session, never with a key: setting access rules
 (`PUT /users/{id}/access`, `PUT /groups/{id}/access`), creating, changing and deleting groups, adding and
 removing workspace members, creating admins or setting passwords (`POST /users` with `is_admin` or
-`password`, `PATCH /users/{id}` with `is_admin`, `POST /users/{id}/password`). Listing or ending your
-own sessions and changing your own password also need a session.
+`password`, `PATCH /users/{id}` with `is_admin`, `POST /users/{id}/password`), and disabling an admin
+(`PATCH /users/{id}` with `"disabled": true` on an admin). Listing or ending your own sessions and
+changing your own password also need a session.
+
+The last admin who can log in (an enabled person with a password) can't be demoted or disabled (409);
+agent admins and admins without a password don't count toward that.
 
 ### Browser sessions
 

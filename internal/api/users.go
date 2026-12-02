@@ -166,8 +166,12 @@ func (a *API) registerUsers() {
 			if err != nil {
 				return err
 			}
-			losing := (patch.IsAdmin != nil && !*patch.IsAdmin) || (patch.Disabled != nil && *patch.Disabled)
-			if cur.IsAdmin && !cur.Disabled && losing {
+			disabling := patch.Disabled != nil && *patch.Disabled
+			if disabling && cur.IsAdmin && p.Key != nil { // disabling an admin takes their admin rights
+				return errForbidden("Admins are disabled from an admin's browser session, not with a key.")
+			}
+			losing := (patch.IsAdmin != nil && !*patch.IsAdmin) || disabling
+			if store.SessionAdmin(cur) && losing {
 				if n, err := store.AdminCount(ctx, tx); err != nil || n <= 1 {
 					return store.Conflict("this is the last admin")
 				}

@@ -4,7 +4,9 @@
 
 - **Users** are people (`human`) or agents (`agent`). People log in with a password; agents only use
   API keys. Any user can be disabled; a disabled user's sessions and keys stop working.
-- **Instance admins** are users with the admin flag.
+- **Instance admins** are users with the admin flag. Admin rights are granted and taken (including by
+  disabling an admin) only from an admin's browser session, and the last enabled person with a
+  password and the flag keeps it: agent admins can't log in, so they don't count.
 - **Workspaces** hold projects (boards), and projects hold gigs. Permissions are granted per
   workspace, and the gig permissions also per project. A workspace may name an **owner**, shown next to it on the board's workspace chips; ownership grants
   nothing.
