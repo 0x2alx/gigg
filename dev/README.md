@@ -15,7 +15,9 @@ podman run --rm -v "$PWD":/w -w /w/web docker.io/library/node:24-alpine sh -c "n
 CI (`.github/workflows/check.yml`) runs these two, in the same pinned images.
 
 The Go tests above run on SQLite. `dev/check-pg.sh` runs the store and api tests against PostgreSQL,
-which catches dialect bugs SQLite lets through (an empty `IN ()`, a text compared with a number).
+which catches dialect bugs SQLite lets through (an empty `IN ()`, a text compared with a number), and
+compares the migrated PostgreSQL schema with SQLite's (`TestPGSchemaParity`: a column, default or index
+missing from one migration tree).
 Give it a throwaway server on its own network:
 
 ```sh
