@@ -395,10 +395,14 @@ func CreateRecurrence(ctx context.Context, q Q, a Actor, r *Recurrence) (*Recurr
 	if at, ok := r.NextOccurrence(r.StartsOn); ok {
 		next = at
 	}
+	var paused any
+	if r.Paused {
+		paused = Now()
+	}
 	res, err := q.ExecContext(ctx, `INSERT INTO recurrences (workspace_id, project_id, created_by, template_id, schedule_id, starts_on, ends_on,
-		max_count, overlap, next_at, created_at, assignees) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+		max_count, overlap, next_at, created_at, assignees, paused_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 		r.WorkspaceID, r.ProjectID, a.UserID, r.TemplateID, r.ScheduleID, r.StartsOn, nullInt(r.EndsOn), nullInt(r.MaxCount), r.Overlap, next, Now(),
-		ownAssignees(ctx, q, r))
+		ownAssignees(ctx, q, r), paused)
 	if err != nil {
 		return nil, err
 	}

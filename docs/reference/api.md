@@ -532,7 +532,7 @@ or commit id), `filename`, `mime` (the sniffed type), `size`, `width` and `heigh
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/workspaces/{ws}/recurrences` | Recurring gigs (each pairs a template with a schedule). |
-| POST | `/projects/{p}/recurrences` | Create a recurring gig. |
+| POST | `/projects/{p}/recurrences` | Create a recurring gig; `"paused": true` creates it paused. |
 | GET | `/recurrences/{id}` | A recurring gig with its next five occurrences. |
 | POST | `/recurrences/{id}/make-now` | Make the next occurrence's gig now (201, the gig): its window starts now and is as long as a scheduled one; the schedule carries on after it. Same permissions as `PUT`; 422 when it has ended, 409 when that occurrence already has its gig. |
 | PUT | `/recurrences/{id}` | Replace a recurring gig; the next occurrence is recomputed from now (an occurrence already made is never made again). The editor becomes its owner, so this needs `create_gigs` too; new timing changes the shared schedule and needs what `PUT /schedules/{id}` needs. |

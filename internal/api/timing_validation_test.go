@@ -1,9 +1,12 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // TestTimingRefusesZeros: an explicit interval 0, window_minutes 0 (or under 5) or a negative
@@ -36,5 +39,43 @@ func TestTimingRefusesZeros(t *testing.T) {
 	e.ok(code, out, 201)
 	if !strings.Contains(string(out), `"interval":1`) || !strings.Contains(string(out), `"window_minutes":1440`) {
 		t.Fatalf("defaults: %s", out)
+	}
+}
+
+// scoutMCP allows scout recurring gigs and returns a tool caller on scout's key.
+func scoutMCP(t *testing.T, e *env) func(string, map[string]any) *mcp.CallToolResult {
+	t.Helper()
+	if code, out, _ := e.req("PUT", fmt.Sprintf("/users/%d/access", e.ids["scout.user"]), `{"workspace_id":null,"overrides":{"recurring_gigs":true}}`, e.ada()); code != 200 {
+		t.Fatalf("grant: %d %s", code, out)
+	}
+	srv := e.mcpServer("internal")
+	t.Cleanup(srv.Close)
+	s, err := e.mcpSession(t, srv, authTransport{token: e.keys["scout"]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	return func(name string, args map[string]any) *mcp.CallToolResult {
+		t.Helper()
+		r, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		return r
+	}
+}
+
+// TestRecurringCreatePaused: "paused": true on create makes the recurring gig paused, over REST and MCP.
+func TestRecurringCreatePaused(t *testing.T) {
+	e := newEnv(t)
+	code, out, _ := e.req("POST", fmt.Sprintf("/projects/%d/recurrences", e.ids["scout.p"]), `{"title":"x","freq":"daily","tz":"UTC","paused":true}`, e.ada())
+	e.ok(code, out, 201)
+	if !strings.Contains(string(out), `"paused":true`) {
+		t.Fatalf("REST create ignored paused: %s", out)
+	}
+	call := scoutMCP(t, e)
+	r := call("create_recurring", map[string]any{"project": e.ids["scout.p"], "title": "y", "freq": "daily", "paused": true})
+	if r.IsError || !strings.Contains(text(r), `"paused":true`) {
+		t.Fatalf("MCP create ignored paused: %s", text(r))
 	}
 }
