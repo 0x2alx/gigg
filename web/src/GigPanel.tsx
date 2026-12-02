@@ -259,6 +259,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
   const [liveLabels, setLiveLabels] = useLiveList(gig?.id ?? 0, gig ? gig.labels.map((l) => l.name) : [], (v) => act(api.patchGig(gig!.id, { labels: v })));
   const [liveAssignees, setLiveAssignees] = useLiveList(gig?.id ?? 0, gig?.assignees ?? [], (v) => act(api.patchGig(gig!.id, { assignees: v })));
   const [liveFollowers, setLiveFollowers] = useLiveList(gig?.id ?? 0, gig?.followers ?? [], (v) => act(api.patchGig(gig!.id, { followers: v })));
+  const [linkCopied, copyLink] = useCopyLink(gig, setErr);
 
   if (!gig) {
     return (
@@ -296,9 +297,9 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
     <aside ref={panelRef} tabIndex={-1} className={"panel" + (full ? " panel-full" : "") + (closing ? " closing" : "")} inert={closing || undefined} aria-label={`Gig ${gig.key}`} style={gig.color ? ({ "--panel-c": gig.color } as CSSProperties) : undefined}>
       <div className="tp-top">
         <WorkspaceBadge ws={ws} />
-        <span className="pill pill-key tp-key" title={`Gig key ${gig.key}`}>
+        <button type="button" className="pill pill-key tp-key" title={linkCopied ? "Link copied" : `${gig.key}: click to copy its link`} aria-label={`Copy the link to ${gig.key}`} onClick={copyLink}>
           {gig.key}
-        </span>
+        </button>
         <div className="tp-badges">
           <StatusBadge name={gig.status_name} category={gig.status_category} color={status?.color} />
           <PriorityBadge priority={gig.priority} />
@@ -312,7 +313,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
           {gig.deleted && <span className="pill pill-danger">in trash</span>}
         </div>
         <FollowToggle following={liveFollowers.includes(me.user.id)} onToggle={(on) => act(api.followGig(gig.id, on))} />
-        <CopyLinkButton gig={gig} onError={setErr} />
+        <CopyLinkButton gig={gig} copied={linkCopied} copy={copyLink} />
         <button
           type="button"
           className="icon-button tp-expand"
@@ -749,21 +750,27 @@ function useLiveList<T>(key: number, server: T[], save: (v: T[]) => Promise<unkn
 
 // FollowToggle: follow the open gig for yourself (anyone who sees it may): its bells come to you as
 // your bell settings allow. Saved at once.
-// Copy link: the gig's link to the clipboard in one click; the icon turns into a tick for a moment
-function CopyLinkButton({ gig, onError }: { gig: Gig; onError: (msg: string) => void }) {
+// Copy link: the gig's link to the clipboard in one click, from the link button or the key; the
+// button's icon turns into a tick for a moment
+function useCopyLink(gig: Gig | null, onError: (msg: string) => void): [boolean, () => void] {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
     const t = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(t);
   }, [copied]);
+  const copy = () => void (gig && copyGigLink(gig).then(() => setCopied(true), (e: unknown) => onError(e instanceof Error ? e.message : "Couldn't copy.")));
+  return [copied, copy];
+}
+
+function CopyLinkButton({ gig, copied, copy }: { gig: Gig; copied: boolean; copy: () => void }) {
   return (
     <button
       type="button"
       className="icon-button tp-copy-link"
       aria-label={`Copy the link to ${gig.key}`}
       title={copied ? "Link copied" : "Copy link"}
-      onClick={() => copyGigLink(gig).then(() => setCopied(true), (e: unknown) => onError(e instanceof Error ? e.message : "Couldn't copy."))}
+      onClick={copy}
     >
       <Icon name={copied ? "check" : "link"} />
       <span className="sr-only" role="status">

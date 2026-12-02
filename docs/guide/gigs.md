@@ -28,7 +28,7 @@ Everything you add is saved when you click **Create gig** (or **Save**): the sub
 
 ## The gig panel
 
-Click a card to open its panel. Its top line shows the workspace (its owner's picture and name, in its colour), the gig's key, its status and its badges, then **Follow** and **Copy link** (the link icon puts the gig's address on the clipboard, for a chat or a note). It opens beside the board; the expand button (two diagonal arrows, top right) widens it to the full view for that gig only. The close button (×), Esc or a click on the board beside it closes it. Every field saves when you change it.
+Click a card to open its panel. Its top line shows the workspace (its owner's picture and name, in its colour), the gig's key, its status and its badges, then **Follow** and **Copy link** (the link icon puts the gig's address on the clipboard, for a chat or a note; a click on the key does the same). It opens beside the board; the expand button (two diagonal arrows, top right) widens it to the full view for that gig only. The close button (×), Esc or a click on the board beside it closes it. Every field saves when you change it.
 
 ![A gig's panel (Daywalker theme)](../images/gig-panel-day.png)
 

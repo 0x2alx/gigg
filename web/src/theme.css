@@ -1312,6 +1312,9 @@ label.check input { width: auto; accent-color: var(--accent); }
   background: var(--surface); padding: var(--sp-5) 0 var(--sp-4); border-bottom: 1px solid var(--line);
 }
 .tp-key { flex: none; font-family: var(--mono); }
+/* the key on a card and in the panel copies the gig's link */
+:is(button.tp-key, .card-key) { cursor: copy; }
+:is(button.tp-key, .card-key):hover { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
 /* a picture avatar of a user who picked a colour: a thin ring in it */
 .avatar-ring { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 80%, transparent); }
 .ws-chip { gap: 0.3rem; padding-left: 0.2rem; flex: none; }

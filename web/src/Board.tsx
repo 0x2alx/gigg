@@ -1406,6 +1406,8 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
   const { users, me } = useApp();
   const [menu, setMenu] = useState(false);
   const [err, setErr] = useState("");
+  // the gig's link to the clipboard (the key and the menu's Copy link), confirmed by the board's toast
+  const copyLink = () => void copyGigLink(gig).then((m) => onChanged(m), (e: unknown) => setErr(e instanceof Error ? e.message : "Couldn't copy."));
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1600,7 +1602,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
                 role="menuitem"
                 onClick={() => {
                   setMenu(false);
-                  copyGigLink(gig).then((m) => onChanged(m), (e: unknown) => setErr(e instanceof Error ? e.message : "Couldn't copy."));
+                  copyLink();
                 }}
               >
                 <span className="menu-ico">
@@ -1676,7 +1678,8 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
       }}
       onDragEnd={onDragEnd}
     >
-      <button type="button" className="card-open" onClick={onOpen} aria-label={cardLabel}>
+      {/* a click on the key copies the gig's link instead of opening it (keyboard: the gear's Copy link) */}
+      <button type="button" className="card-open" onClick={(e) => ((e.target as HTMLElement).closest(".card-key") ? copyLink() : onOpen())} aria-label={cardLabel}>
         {/* the top line: a grid with the key in its own cell at the top right of the first line, so it never
             hides or wraps away; everything else wraps in the main cell */}
         <div className="card-top">
@@ -1715,7 +1718,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
             </span>
           )}
           </div>
-          <span className="pill pill-key card-key">{gig.key}</span>
+          <span className="pill pill-key card-key" data-tip="Copy its link">{gig.key}</span>
         </div>
         <div className="card-title">{gig.title}</div>
         {(gig.labels.length > 0 || showDue) && (
