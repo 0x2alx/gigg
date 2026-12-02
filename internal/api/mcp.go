@@ -94,16 +94,22 @@ func toolResult(code int, body []byte) (*mcp.CallToolResult, any, error) {
 		text = "Nothing (204)."
 	}
 	if code >= 400 {
-		var p Problem
-		if json.Unmarshal(body, &p) == nil && p.Code != "" {
-			text = fmt.Sprintf("Error %d %s: %s", p.Status, p.Code, p.Detail)
-			for _, e := range p.Errors {
-				text += "\n- " + e.Location + " " + e.Message
-			}
-		}
-		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
+		return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: problemText(body)}}}, nil, nil
 	}
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
+}
+
+// problemText is an error response as one readable text ("Error 422 invalid: ...").
+func problemText(body []byte) string {
+	var p Problem
+	if json.Unmarshal(body, &p) != nil || p.Code == "" {
+		return strings.TrimSpace(string(body))
+	}
+	text := fmt.Sprintf("Error %d %s: %s", p.Status, p.Code, p.Detail)
+	for _, e := range p.Errors {
+		text += "\n- " + e.Location + " " + e.Message
+	}
+	return text
 }
 
 func ro(title string) *mcp.ToolAnnotations {
@@ -335,7 +341,9 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 		return "current"
 	}
 	// span: a read of /workspaces/{ws}<path>; with no workspace named and several in reach (a key that
-	// follows its user), one per workspace, as {"workspaces": [{"workspace", "slug", "result"}]}
+	// follows its user), one per workspace, as {"workspaces": [{"workspace", "slug", "result"}]}. A
+	// workspace whose read fails carries "error" instead of "result"; only 403 and 404 (out of this
+	// tool's reach there) leave it out.
 	span := func(ctx context.Context, ref, path string, q url.Values) (int, []byte) {
 		ids := p.Workspaces()
 		if ref != "" || p.Current() != nil || len(ids) <= 1 {
@@ -344,20 +352,26 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 		type part struct {
 			Workspace int64           `json:"workspace"`
 			Slug      string          `json:"slug"`
-			Result    json.RawMessage `json:"result"`
+			Result    json.RawMessage `json:"result,omitempty"`
+			Error     string          `json:"error,omitempty"`
 		}
 		out := struct {
 			Workspaces []part `json:"workspaces"`
 		}{Workspaces: []part{}}
 		for _, id := range ids {
 			code, body := call("GET", "/workspaces/"+strconv.FormatInt(id, 10)+path, q, nil)
-			if code >= 400 {
+			if code == http.StatusForbidden || code == http.StatusNotFound {
 				continue
 			}
-			if !json.Valid(body) { // the plain-text summary
-				body, _ = json.Marshal(string(body))
+			pt := part{Workspace: id}
+			switch {
+			case code >= 400:
+				pt.Error = problemText(body)
+			case !json.Valid(body): // the plain-text summary
+				pt.Result, _ = json.Marshal(string(body))
+			default:
+				pt.Result = body
 			}
-			pt := part{Workspace: id, Result: body}
 			if w, err := store.GetWorkspace(ctx, a.st.R, id); err == nil {
 				pt.Slug = w.Slug
 			}

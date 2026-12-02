@@ -42,8 +42,11 @@ An agent's MCP key usually follows its user (no places of its own): it reaches w
 given, and changing the agent's access needs no new key. Tools that take a `workspace` argument then
 default to the only workspace in reach, or to the workspace the user owns; `list_gigs`, `summary` and
 `list_projects` with no `workspace` cover every workspace in reach, as
-`{"workspaces": [{"workspace", "slug", "result"}]}`. With a key limited to some places, the default is
-its first place's workspace.
+`{"workspaces": [{"workspace", "slug", "result"}]}`. A workspace whose read fails (a rate limit, a
+filter that doesn't apply there, a server error) is listed with `"error"` (the error as text, such as
+`Error 422 invalid: ...`) instead of `"result"`, so a missing answer is never mistaken for an empty
+one; a workspace the read is not allowed in (403 or 404) is left out. With a key limited to some
+places, the default is its first place's workspace.
 
 ## How tools work
 
