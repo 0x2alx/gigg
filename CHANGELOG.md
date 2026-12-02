@@ -22,6 +22,7 @@
 - **Audit log fixes**:
   - When a changed access rule or group takes someone's view of a project away, the assignees and followers it removes are recorded on each gig it touches (one entry per gig, by whoever changed the rule), so the gig's History reads "unassigned Bob, removed Bob from the followers". Before, they vanished without a trace. History lines for assignee changes name who was assigned and who was unassigned.
   - The old text of an edited or deleted comment is masked like errand commands before it goes into the log, and those entries carry the gig's project, so live views limited to a project see the edit or delete.
+  - Secret masking also covers a mysql or mariadb `-p<password>`, `sshpass -p <password>` and the password of a curl `-u`/`--user user:password`.
 - Board and UI polish:
   - On a phone, a board search that leaves the selected column tab empty moves to the first tab with matches. Under a filter, tabs with matches get an accent count, and an empty tab says where the matches are ("No matches in To-Do: 1 in Needs review").
   - Archiving from the gig panel and a bulk move in the table get the same Undo toast as a card's Archive. The table's Undo puts each gig back in the status it had.

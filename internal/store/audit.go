@@ -120,8 +120,19 @@ const masked = "[masked]"
 var (
 	// NAME=value, NAME: value where the name says it holds a secret (FOO_TOKEN=…, "api_key": "…")
 	secretAssign = regexp.MustCompile(`(?i)\b([a-z0-9_.-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credentials?)["']?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s"';&|]+)`)
-	// --password value, --token=value, -p'…' style flags
+	// flags named like a secret, with "=" or a space before the value: --password value, --token=value,
+	// -pass value
 	secretFlag = regexp.MustCompile(`(?i)(--?(?:password|passwd|pass|secret|token|api-?key|access-?key)(?:=|\s+))("[^"]*"|'[^']*'|[^\s"';&|]+)`)
+	// mysql/mariadb clients (mysql, mysqldump, mariadb-dump, …): -p glued to its value (-phunter2); a
+	// bare -p (asks for the password) and -P (the port) are left alone
+	secretMySQL = regexp.MustCompile(`(\b(?i:mysql|mariadb)[\w-]*\s(?:[^;&|\n]*?\s)??-p)("[^"]*"|'[^']*'|[^\s"';&|]+)`)
+	// sshpass -p value, -pvalue, among sshpass's own options (a -p of the command it runs, such as
+	// ssh's port, is left alone)
+	secretSSHPass = regexp.MustCompile(`(\bsshpass\s+(?:-[fdP]\s*\S+\s+|-[evhV]\s+)*-p\s*)("[^"]*"|'[^']*'|[^\s"';&|]+)`)
+	// curl -u user:password, --user user:password, --user=user:password: the part after the first
+	// colon (curl only: -u/--user elsewhere is often uid:gid). shortcut: a quoted password is masked up
+	// to its first space or quote, match the quote pair if such passwords show up in commands
+	secretCurlUser = regexp.MustCompile(`(\bcurl\s(?:[^;&|\n]*?\s)??(?:-u\s*|--user[=\s]\s*)["']?[^\s:"']+:)([^\s"';&|]+)`)
 	// Authorization: Bearer …, Basic …, token …
 	secretAuth = regexp.MustCompile(`(?i)(\b(?:bearer|basic)\s+|authorization:\s*(?:token\s+)?)([a-z0-9._~+/=-]{8,})`)
 	// scheme://user:password@host
@@ -130,9 +141,10 @@ var (
 	secretKnown = regexp.MustCompile(`\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|glpat-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35})`)
 )
 
-// MaskSecrets replaces what looks like a secret in a command line (assignments and flags named like
-// one, auth headers, passwords in URLs, well-known token formats) with [masked]. Variable references
-// ($TOKEN, "${TOKEN}") are kept: they name a secret, they don't hold it.
+// MaskSecrets replaces what looks like a secret in a command line with [masked]: assignments and
+// flags named like one, a mysql/mariadb -p<password>, sshpass -p, curl -u/--user user:password,
+// auth headers, passwords in URLs and well-known token formats. Variable references ($TOKEN,
+// "${TOKEN}") are kept: they name a secret, they don't hold it.
 func MaskSecrets(s string) string {
 	keepRefs := func(re *regexp.Regexp, valueGroup int) {
 		s = re.ReplaceAllStringFunc(s, func(m string) string {
@@ -162,6 +174,9 @@ func MaskSecrets(s string) string {
 	keepRefs(secretURL, 2)
 	keepRefs(secretAssign, 2)
 	keepRefs(secretFlag, 2)
+	keepRefs(secretMySQL, 2)
+	keepRefs(secretSSHPass, 2)
+	keepRefs(secretCurlUser, 2)
 	keepRefs(secretAuth, 2)
 	return secretKnown.ReplaceAllString(s, masked)
 }

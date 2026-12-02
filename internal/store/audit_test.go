@@ -272,6 +272,26 @@ func TestMaskSecrets(t *testing.T) {
 		"backup --to /srv/x && echo 'author: someone'":       "backup --to /srv/x && echo 'author: someone'",
 		"PASSWORD='multi word pass' cmd":                     "PASSWORD='[masked]' cmd",
 		"curl -u user https://example.org/token/refresh?x=1": "curl -u user https://example.org/token/refresh?x=1",
+		// mysql/mariadb -p glued to its value
+		"mysql -uroot -phunter2 app":                      "mysql -uroot -p[masked] app",
+		"mysqldump -h db -P 3306 -u root -p's3cr et' app": "mysqldump -h db -P 3306 -u root -p'[masked]' app",
+		"mariadb -u root -p\"$DB_PW\" app":                "mariadb -u root -p\"$DB_PW\" app",
+		"mysql -u root -p app":                            "mysql -u root -p app",
+		"mysql -h db -P3306 -u root app":                  "mysql -h db -P3306 -u root app",
+		// sshpass -p
+		"sshpass -p s3cret ssh host":        "sshpass -p [masked] ssh host",
+		"sshpass -e ssh -p 2222 host":       "sshpass -e ssh -p 2222 host",
+		"sshpass -f ~/.pw ssh -p 2222 host": "sshpass -f ~/.pw ssh -p 2222 host",
+		// curl -u / --user user:password: only the password
+		"curl -u alice:s3cret https://example.org":        "curl -u alice:[masked] https://example.org",
+		"curl -s --user=alice:s3cret https://example.org": "curl -s --user=alice:[masked] https://example.org",
+		"curl --user 'alice:s3cret' x":                    "curl --user 'alice:[masked]' x",
+		"curl -u alice:$PW https://example.org":           "curl -u alice:$PW https://example.org",
+		// look-alikes that hold no secret
+		"ls -p /srv":                     "ls -p /srv",
+		"mkdir -p dir && cp -p a dir/":   "mkdir -p dir && cp -p a dir/",
+		"docker run -u 1000:1000 img":    "docker run -u 1000:1000 img",
+		"mkdir -p /x; mysql -u root app": "mkdir -p /x; mysql -u root app",
 	} {
 		if got := MaskSecrets(in); got != want {
 			t.Errorf("MaskSecrets(%q) = %q, want %q", in, got, want)
