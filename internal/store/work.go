@@ -150,7 +150,11 @@ func EditComment(ctx context.Context, q Q, a Actor, c *Comment, expect int64, bo
 	if _, err := q.ExecContext(ctx, `UPDATE comments SET body_md = ?, edited_at = ?, version = version + 1 WHERE id = ?`, body, Now(), c.ID); err != nil {
 		return nil, err
 	}
-	if _, err := Activity(ctx, q, a, &c.WorkspaceID, nil, "comment.edited", "comment", c.ID, map[string]any{"gig_id": c.GigID, "old": c.BodyMD}); err != nil {
+	project, err := gigProject(ctx, q, c.GigID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := Activity(ctx, q, a, &c.WorkspaceID, &project, "comment.edited", "comment", c.ID, map[string]any{"gig_id": c.GigID, "old": MaskSecrets(c.BodyMD)}); err != nil {
 		return nil, err
 	}
 	return GetComment(ctx, q, c.ID)
@@ -167,8 +171,19 @@ func DeleteComment(ctx context.Context, q Q, a Actor, c *Comment) error {
 	if _, err := q.ExecContext(ctx, `UPDATE gigs SET comment_count = comment_count - 1 WHERE id = ?`, c.GigID); err != nil {
 		return err
 	}
-	_, err := Activity(ctx, q, a, &c.WorkspaceID, nil, "comment.deleted", "comment", c.ID, map[string]any{"gig_id": c.GigID, "old": c.BodyMD})
+	project, err := gigProject(ctx, q, c.GigID)
+	if err != nil {
+		return err
+	}
+	_, err = Activity(ctx, q, a, &c.WorkspaceID, &project, "comment.deleted", "comment", c.ID, map[string]any{"gig_id": c.GigID, "old": MaskSecrets(c.BodyMD)})
 	return err
+}
+
+// gigProject: the project a gig is in (comment entries carry it, so project-scoped feeds see them).
+func gigProject(ctx context.Context, q Q, gig int64) (int64, error) {
+	var p int64
+	err := q.QueryRowContext(ctx, `SELECT project_id FROM gigs WHERE id = ?`, gig).Scan(&p)
+	return p, err
 }
 
 // Run is one worker invocation on a gig: a record, nothing more.

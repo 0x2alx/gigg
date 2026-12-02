@@ -300,3 +300,39 @@ func fakeToken(prefix string, n int) string {
 	}
 	return b.String()
 }
+
+// TestCommentEditDeleteAudit: an edited or deleted comment's old text is kept masked, and the entry
+// carries the gig's project (so feeds scoped to that project see it).
+func TestCommentEditDeleteAudit(t *testing.T) {
+	f := newFixture(t)
+	g := f.gig(t, NewGig{ProjectID: f.p2.ID, Title: "leaky"})
+	var c *Comment
+	f.tx(t, func(tx *sql.Tx) error {
+		var err error
+		c, err = AddComment(f.ctx, tx, f.a, g, "comment", "env: API_TOKEN=abc123secret", nil)
+		return err
+	})
+	for _, step := range []string{"comment.edited", "comment.deleted"} {
+		f.tx(t, func(tx *sql.Tx) error {
+			cur, err := GetComment(f.ctx, tx, c.ID)
+			if err != nil {
+				return err
+			}
+			if step == "comment.edited" {
+				_, err = EditComment(f.ctx, tx, f.a, cur, 0, "env: API_TOKEN=abc123secret, now with more")
+				return err
+			}
+			return DeleteComment(f.ctx, tx, f.a, cur)
+		})
+		var action, data string
+		var project sql.NullInt64
+		must(t, f.s.R.QueryRowContext(f.ctx, `SELECT action, project_id, data FROM activity WHERE entity_type = 'comment' AND entity_id = ? ORDER BY id DESC LIMIT 1`,
+			c.ID).Scan(&action, &project, &data))
+		if action != step || !project.Valid || project.Int64 != f.p2.ID {
+			t.Fatalf("%s: got %s with project %v, want project %d", step, action, project, f.p2.ID)
+		}
+		if strings.Contains(data, "abc123secret") || !strings.Contains(data, "API_TOKEN=[masked]") {
+			t.Fatalf("%s: old text not masked: %s", step, data)
+		}
+	}
+}

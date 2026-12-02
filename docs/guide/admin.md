@@ -52,5 +52,6 @@ templates, recurring gigs, errands and errand templates):
 
 Errand commands are recorded too, with anything that looks like a secret (a `TOKEN=…` or `--password …`, an
 `Authorization` header, a password in a URL, a well-known token format) replaced by `[masked]`: the log can't be edited,
-so a secret pasted into a command would otherwise stay in it for good. A `$VARIABLE` that names a secret is kept. In a
-workspace's activity, errand entries show their content only to readers with `errands:read`.
+so a secret pasted into a command would otherwise stay in it for good. The old text of an edited or deleted comment is
+masked the same way. A `$VARIABLE` that names a secret is kept. In a workspace's activity, errand entries show their
+content only to readers with `errands:read`.
