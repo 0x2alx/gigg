@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, canShare, canWriteIn, errandMakers, gigChoices, hasCap, type GigCreateBody, type RecurrenceBody, type Schedule, type ScheduleBody, type Template, type TemplateBody, type User } from "./api";
 import { useApp, type WorkspaceTree } from "./App";
 import { errandApi, type ErrandBody, type ErrandTemplateBody } from "./errands";
-import { CREATION_ORDER_NOTE, creationOrder, describeRow, exportObject, finishBody, findInBatch, KIND_LABEL, MAX_BYTES, needsOrder, parseImport, toBody, type After, type ImportCtx, type Kind, type Obj, type Parsed } from "./importJson";
+import { commandPreview, CREATION_ORDER_NOTE, creationOrder, describeRow, exportObject, finishBody, findInBatch, KIND_LABEL, MAX_BYTES, needsOrder, parseImport, toBody, type After, type ImportCtx, type Kind, type Obj, type Parsed } from "./importJson";
 import { Modal } from "./ui";
 
 // ---- Copy as JSON
@@ -251,11 +251,17 @@ export function ImportJsonModal({ kinds, initialPlace = "", onClose, onDone }: {
               {plan.map(({ r, t, problems, after }) => {
                 const res = results?.[r.index];
                 const targets = r.kind ? (targetsOf.get(r.kind) ?? []) : [];
+                const cmd = commandPreview(r);
                 return (
                   <li key={r.index} className={"import-row" + (problems.length || (res && !res.ok) ? " bad" : "")} data-state={res ? (res.ok ? "created" : "failed") : problems.length ? "skipped" : "ready"}>
                     <div className="import-line">
                       {r.kind ? <span className="pill pill-key">{KIND_LABEL[r.kind]}</span> : <span className="pill pill-danger">?</span>}
                       <strong className="import-name">{describeRow(r)}</strong>
+                      {cmd?.unsandboxed && (
+                        <span className="pill pill-danger small" data-tip="Runs outside the agent's sandbox">
+                          no sandbox
+                        </span>
+                      )}
                       {r.kind && targets.length > 0 && problems.length === 0 && !res && (
                         <select value={t?.value ?? ""} onChange={(e) => setPicked((p) => ({ ...p, [r.index]: e.target.value }))} aria-label={`Where to make ${describeRow(r)}`} disabled={busy || targets.length < 2}>
                           {targets.map((x) => (
@@ -269,6 +275,13 @@ export function ImportJsonModal({ kinds, initialPlace = "", onClose, onDone }: {
                       {res && !res.ok && <span className="pill pill-danger">Failed</span>}
                       {!res && problems.length > 0 && <span className="pill pill-muted">Skipped</span>}
                     </div>
+                    {cmd && (
+                      <div className="import-cmd small">
+                        <code>{cmd.command || "(no command)"}</code>
+                        {cmd.more > 0 && <span className="muted"> … and {cmd.more} more characters</span>}
+                      </div>
+                    )}
+                    {cmd?.paused && <div className="import-note muted small">Created paused: read it in its panel on the Errands page, then Resume it.</div>}
                     {problems.map((p) => (
                       <div key={p} className="import-note danger small">
                         {p}

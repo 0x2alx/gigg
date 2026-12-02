@@ -20,7 +20,9 @@ Each page that lists these things has an **Import JSON** button next to its **Ne
 2. The preview lists one row per object: its kind, its name, and a place to pick where it goes (the
    workspace or project you were looking at to start with; **Shared** for schedules, gig templates and
    errand templates if you hold the Shared library permission). A row with a problem says so and is
-   skipped. Fields gigg doesn't use are listed as ignored.
+   skipped. Fields gigg doesn't use are listed as ignored. An errand or errand template row also shows
+   its command (the first 400 characters, with a count of the rest), and a **no sandbox** pill when it
+   would run outside the agent's sandbox: read it before you create it.
 3. **Create** makes the good rows one by one (in dependency order) and shows each result: created, or the message the form
    would have given. The list behind the dialog refreshes.
 
@@ -56,6 +58,8 @@ preview.
 - Gigs take what the new-gig form takes (title, description, priority, labels by name, dates, checklist
   items, subgigs, run settings). Comments, relations and the gig's parent are not carried.
 - Custom field values are keyed by field id and only fit a workspace that has those fields.
+- An imported errand is always created **paused**, whatever its `paused` says: it runs a command, so
+  open it on the Errands page, read it, then **Resume** it.
 
 ## Copy as JSON
 

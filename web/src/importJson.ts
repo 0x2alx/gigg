@@ -174,6 +174,9 @@ function parseOne(v: unknown, index: number, allowed: Kind[], fallback?: Kind): 
     else row.dropped.push(key);
   }
   if (row.kind === "recurring_gig" && !row.label) row.label = String(row.body.template ?? row.body.title ?? "");
+  // an errand runs a command on the runner host: an imported one is always created paused, so a person
+  // starts it after reading it in the errand's own panel (pasted JSON is untrusted text)
+  if (row.kind === "errand") row.body.paused = true;
   row.problems.push(...missing(row.kind, row.body));
   return row;
 }
@@ -286,4 +289,15 @@ export function finishBody(body: Obj, after: After[], created: Map<number, numbe
 // describe: one line for the preview: what the row is.
 export function describeRow(r: Parsed): string {
   return r.label || "(no name)";
+}
+
+export const COMMAND_PREVIEW = 400; // characters of an errand's command shown in the preview
+
+// commandPreview: for an errand or errand template row, what the preview shows besides the name: the
+// command (its first COMMAND_PREVIEW characters; `more` counts the rest), whether it runs outside the
+// sandbox, and whether it is created paused (errands always are).
+export function commandPreview(r: Parsed): { command: string; more: number; unsandboxed: boolean; paused: boolean } | null {
+  if (r.kind !== "errand" && r.kind !== "errand_template") return null;
+  const c = typeof r.body.command === "string" ? r.body.command : "";
+  return { command: c.slice(0, COMMAND_PREVIEW), more: Math.max(0, c.length - COMMAND_PREVIEW), unsandboxed: r.body.unsandboxed === true, paused: r.body.paused === true };
 }

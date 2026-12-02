@@ -2332,6 +2332,7 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .import-name { flex: 1; min-width: 8rem; overflow-wrap: anywhere; }
 .import-line select { max-width: 100%; }
 .import-note { overflow-wrap: anywhere; }
+.import-cmd code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 8rem; overflow-y: auto; padding: var(--sp-1) var(--sp-2); border-radius: var(--radius-xs); background: var(--surface-variant); font-family: var(--mono, ui-monospace, monospace); }
 @media (max-width: 720px) {
   .import-text, .import-line select { font-size: max(16px, 1em); }
 }
