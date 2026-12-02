@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Busy boards reload less**: a board in view reloads on a live event only when it may change what it shows (comments, checklist ticks, attachments and run updates of gigs in projects out of view are left out; gig moves, dependencies, statuses, labels and project changes anywhere in the workspace still reload). Reloads run at once for a lone change and at most once every 2 seconds while changes keep coming; before, every event put the reload off again, and a steady stream of agent updates reloaded every project in view every second or so.
 - **Metrics: tokens in counts the cached input**: with prompt caching, nearly all of a run's input is read from the cache, and **Tokens in** showed only the uncached rest, so it looked far smaller than **Tokens out**. The tables and the Cost tile now show all the input with its cached share (hover for the split); `by_agent`, `by_model` and `by_project` in `GET /metrics` carry `tokens_cache` like the totals.
 - **Top bar**: transparent, on every width; the page shows through it.
 - **Slow request bodies are cut off**: a request with a body has 30 seconds to send it (a JSON route then gives it 5 seconds once it reads it, an upload 10 minutes); before, a client could keep a connection open indefinitely by trickling a body. Requests without a body, such as the event stream, have no such limit.

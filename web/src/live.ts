@@ -54,6 +54,46 @@ export function treeChange(action: string): boolean {
   return /^(project|workspace|member)\./.test(action);
 }
 
+// boardReload: whether an event may change the boards of the projects in view (a Set of project ids).
+// Only a gig's own comments, checklist, attachments and runs in a project out of view are left out:
+// they change that gig's card alone. Anything else reloads, also from another project: a gig there
+// can block, parent or be a subgig of a card in view, and project, status, label and workspace
+// changes reach every board. A missed reload costs more than an extra one, so new kinds reload too.
+export function boardReload(item: Pick<ActivityItem, "action" | "project_id">, inView: ReadonlySet<number>): boolean {
+  if (item.project_id === null || inView.has(item.project_id)) return true;
+  return !/^(comment|checklist|attachment|run)\./.test(item.action);
+}
+
+// throttle: fn runs at once on the first call, then at most once per `ms`: the calls made meanwhile
+// fold into one trailing run at the end of the window, which opens the next window. Unlike a
+// debounce, a steady stream of calls can't keep putting it off.
+export function throttle(fn: () => void, ms: number): { call: () => void; cancel: () => void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending = false;
+  const tick = () => {
+    timer = undefined;
+    if (!pending) return;
+    pending = false;
+    fn();
+    timer = setTimeout(tick, ms);
+  };
+  return {
+    call: () => {
+      if (timer !== undefined) {
+        pending = true;
+        return;
+      }
+      fn();
+      timer = setTimeout(tick, ms);
+    },
+    cancel: () => {
+      clearTimeout(timer);
+      timer = undefined;
+      pending = false;
+    },
+  };
+}
+
 export function onActivity(fn: (d: ActivityDetail) => void): () => void {
   const h = (e: Event) => fn((e as CustomEvent<ActivityDetail>).detail);
   window.addEventListener(ACTIVITY_EVENT, h);

@@ -44,6 +44,7 @@ import { HelpButton } from "./help";
 import { Icon } from "./icons";
 import { cardState, elapsed, runWorkedTip, plainText } from "./cardState";
 import { blockedWords } from "./items";
+import { boardReload, onActivity, throttle } from "./live";
 
 
 
@@ -182,7 +183,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
     };
   }, [wsKey]);
 
-  // live refresh: reload (debounced) on activity in a workspace in view, never mid-drag
+  // live refresh: reload (throttled) on activity that may change the boards in view, never mid-drag
   const dragRef = useRef<number | null>(null);
   const dragTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   dragRef.current = drag;
@@ -206,23 +207,27 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
       const w = projOf(gigPid)?.ws.id;
       if (w) ids.add(w);
     }
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    const inView = new Set(wantKey ? wantKey.split(",").map(Number) : []);
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const fire = () => {
       // never mid-drag, nor while a move is on its way (a reload answered first would undo it on screen)
       if (dragRef.current !== null || movesInFlight.current > 0) {
-        timer = setTimeout(fire, 400);
+        retry ??= setTimeout(() => {
+          retry = undefined;
+          fire();
+        }, 400);
         return;
       }
-      timer = null;
       loadRef.current();
     };
+    // at once for a lone event, then at most one reload per 2 s while events keep coming
+    const reload = throttle(fire, 2000);
     // progress of a running agent changes one card: fetch that gig alone (debounced per gig)
     const progress = new Map<number, ReturnType<typeof setTimeout>>();
-    const on = (e: Event) => {
-      const d = (e as CustomEvent<{ workspaceId?: number; item?: { action?: string; data?: unknown } }>).detail;
-      if (d?.workspaceId === undefined || !ids.has(d.workspaceId)) return;
-      const tid = (d.item?.data as { gig_id?: unknown } | undefined)?.gig_id;
-      if (d.item?.action === "run.progress" && typeof tid === "number") {
+    const off = onActivity(({ workspaceId, item }) => {
+      if (!ids.has(workspaceId) || !boardReload(item, inView)) return;
+      const tid = (item.data as { gig_id?: unknown } | null)?.gig_id;
+      if (item.action === "run.progress" && typeof tid === "number") {
         clearTimeout(progress.get(tid));
         progress.set(
           tid,
@@ -233,16 +238,15 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
         );
         return;
       }
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(fire, 400);
-    };
-    window.addEventListener("gigg:activity", on);
+      reload.call();
+    });
     return () => {
-      window.removeEventListener("gigg:activity", on);
-      if (timer) clearTimeout(timer);
+      off();
+      reload.cancel();
+      clearTimeout(retry);
       progress.forEach((t) => clearTimeout(t));
     };
-  }, [wsKey, gigPid, projOf]);
+  }, [wsKey, wantKey, gigPid, projOf]);
 
   const changed = useCallback(
     (message?: string, undo?: () => void) => {
