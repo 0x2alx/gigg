@@ -79,3 +79,29 @@ func TestRecurringCreatePaused(t *testing.T) {
 		t.Fatalf("MCP create ignored paused: %s", text(r))
 	}
 }
+
+// TestMCPTimingRefusesZeros: MCP create_recurring and save_schedule pass an explicit 0 (or a value
+// under the minimum) on to the API, which refuses it naming the field, as REST does; before, MCP took
+// 0 for "use the default".
+func TestMCPTimingRefusesZeros(t *testing.T) {
+	e := newEnv(t)
+	call := scoutMCP(t, e)
+	for _, c := range []struct {
+		field string
+		value int
+	}{
+		{"interval", 0},
+		{"window_minutes", 0},
+		{"window_minutes", 4},
+		{"lead_minutes", -5},
+	} {
+		r := call("create_recurring", map[string]any{"project": e.ids["scout.p"], "title": "x", "freq": "daily", "tz": "UTC", c.field: c.value})
+		if !r.IsError || !strings.Contains(text(r), c.field) {
+			t.Fatalf("create_recurring with %s %d: %s", c.field, c.value, text(r))
+		}
+		r = call("save_schedule", map[string]any{"name": "s", "freq": "daily", "tz": "UTC", c.field: c.value})
+		if !r.IsError || !strings.Contains(text(r), c.field) {
+			t.Fatalf("save_schedule with %s %d: %s", c.field, c.value, text(r))
+		}
+	}
+}

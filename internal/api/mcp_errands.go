@@ -26,12 +26,12 @@ type (
 		Unsandboxed   *bool  `json:"unsandboxed,omitempty" jsonschema:"Run outside the sandbox: needs the No-sandbox errands permission; any change by someone without it turns it off"`
 		ScheduleID    *int64 `json:"schedule_id,omitempty" jsonschema:"Use this schedule (see list_schedules) instead of freq/interval/..."`
 		Freq          string `json:"freq,omitempty" jsonschema:"minutes, hours, daily, weekly or monthly (new errand: required unless schedule_id)"`
-		Interval      int64  `json:"interval,omitempty" jsonschema:"Every N minutes (1-360), hours (1-24), days, weeks or months (default 1)"`
+		Interval      *int64 `json:"interval,omitempty" jsonschema:"Every N minutes (1-360), hours (1-24), days, weeks or months (default 1)"`
 		Weekdays      []int  `json:"weekdays,omitempty" jsonschema:"weekly: the days; minutes/hours: only on these days. 1=Mon .. 7=Sun"`
 		MonthDay      *int64 `json:"month_day,omitempty" jsonschema:"monthly: 1-31, -1 = last day"`
 		TZ            string `json:"tz,omitempty" jsonschema:"IANA zone; default: your time zone preference"`
 		At            string `json:"at,omitempty" jsonschema:"Local HH:MM: daily/weekly/monthly run time; minutes/hours: when ticking starts each day (default 00:00)"`
-		ForMinutes    int64  `json:"for_minutes,omitempty" jsonschema:"minutes/hours: how long ticking lasts each day (default 1440 = all day)"`
+		ForMinutes    *int64 `json:"for_minutes,omitempty" jsonschema:"minutes/hours: how long ticking lasts each day (default 1440 = all day)"`
 		Worker        string `json:"worker,omitempty" jsonschema:"Username of the agent whose executor runs it (default: you)"`
 		OnFailureGig  *bool  `json:"on_failure_gig,omitempty" jsonschema:"The first failure opens a gig for the worker"`
 		Paused        bool   `json:"paused,omitempty" jsonschema:"New errand: create it paused"`
@@ -128,8 +128,8 @@ func addErrandTools(s *mcp.Server, p *access.Principal, call apiCall, ws func(st
 				r := map[string]any{"freq": in.Freq}
 				setIf(r, "tz", in.TZ)
 				setIf(r, "window_start", in.At)
-				if in.Interval != 0 {
-					r["interval"] = in.Interval
+				if in.Interval != nil {
+					r["interval"] = *in.Interval
 				}
 				if in.Weekdays != nil {
 					r["weekdays"] = in.Weekdays
@@ -137,8 +137,8 @@ func addErrandTools(s *mcp.Server, p *access.Principal, call apiCall, ws func(st
 				if in.MonthDay != nil {
 					r["month_day"] = *in.MonthDay
 				}
-				if in.ForMinutes != 0 {
-					r["window_minutes"] = in.ForMinutes
+				if in.ForMinutes != nil {
+					r["window_minutes"] = *in.ForMinutes
 				} else if in.Freq != "minutes" && in.Freq != "hours" {
 					r["window_minutes"] = 60
 				}

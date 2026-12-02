@@ -19,12 +19,12 @@ type (
 		Shared        bool   `json:"shared,omitempty" jsonschema:"New schedule: make a shared one, usable in every workspace (needs the Shared library permission on the all-workspaces level and a key with the library:write scope that isn't limited to some places); ignored with id"`
 		Name          string `json:"name,omitempty" jsonschema:"Default: described from the rule"`
 		Freq          string `json:"freq,omitempty" jsonschema:"minutes or hours (errands only), daily, weekly or monthly (required for a new schedule)"`
-		Interval      int64  `json:"interval,omitempty" jsonschema:"Every N days/weeks/months (default 1)"`
+		Interval      *int64 `json:"interval,omitempty" jsonschema:"Every N days/weeks/months (default 1)"`
 		Weekdays      []int  `json:"weekdays,omitempty" jsonschema:"Weekly: 1=Mon .. 7=Sun"`
 		MonthDay      *int64 `json:"month_day,omitempty" jsonschema:"Monthly: 1-31, -1 = last day"`
 		TZ            string `json:"tz,omitempty" jsonschema:"IANA zone; default: your time zone preference, else the instance default"`
 		WindowStart   string `json:"window_start,omitempty" jsonschema:"Local HH:MM when the window opens (default 00:00)"`
-		WindowMinutes int64  `json:"window_minutes,omitempty" jsonschema:"How long the window stays open, minutes (default 1440)"`
+		WindowMinutes *int64 `json:"window_minutes,omitempty" jsonschema:"How long the window stays open, minutes (default 1440)"`
 		LeadMinutes   *int64 `json:"lead_minutes,omitempty" jsonschema:"Create the gig this many minutes before the window opens"`
 	}
 	scheduleIDArg struct {
@@ -62,8 +62,8 @@ func addScheduleTools(s *mcp.Server, p *access.Principal, call apiCall, ws func(
 			setIf(b, "freq", in.Freq)
 			setIf(b, "tz", in.TZ)
 			setIf(b, "window_start", in.WindowStart)
-			if in.Interval != 0 {
-				b["interval"] = in.Interval
+			if in.Interval != nil {
+				b["interval"] = *in.Interval
 			}
 			if in.Weekdays != nil {
 				b["weekdays"] = in.Weekdays
@@ -71,8 +71,8 @@ func addScheduleTools(s *mcp.Server, p *access.Principal, call apiCall, ws func(
 			if in.MonthDay != nil {
 				b["month_day"] = *in.MonthDay
 			}
-			if in.WindowMinutes != 0 {
-				b["window_minutes"] = in.WindowMinutes
+			if in.WindowMinutes != nil {
+				b["window_minutes"] = *in.WindowMinutes
 			}
 			if in.LeadMinutes != nil {
 				b["lead_minutes"] = *in.LeadMinutes

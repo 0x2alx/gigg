@@ -242,12 +242,12 @@ type (
 		Assignees     []int64     `json:"assignees,omitempty" jsonschema:"User ids"`
 		Followers     []int64     `json:"followers,omitempty" jsonschema:"User ids who follow each of its gigs (kept in its template; [] clears)"`
 		Freq          string      `json:"freq,omitempty" jsonschema:"daily, weekly or monthly"`
-		Interval      int64       `json:"interval,omitempty" jsonschema:"Every N days/weeks/months (default 1)"`
+		Interval      *int64      `json:"interval,omitempty" jsonschema:"Every N days/weeks/months (default 1)"`
 		Weekdays      []int       `json:"weekdays,omitempty" jsonschema:"Weekly: 1=Mon .. 7=Sun"`
 		MonthDay      *int64      `json:"month_day,omitempty" jsonschema:"Monthly: 1-31, -1 = last day"`
 		TZ            string      `json:"tz,omitempty" jsonschema:"IANA zone; default: your time zone preference, else the instance default"`
 		WindowStart   string      `json:"window_start,omitempty" jsonschema:"Local HH:MM when the window opens (default 00:00)"`
-		WindowMinutes int64       `json:"window_minutes,omitempty" jsonschema:"How long the window stays open, minutes (default 1440)"`
+		WindowMinutes *int64      `json:"window_minutes,omitempty" jsonschema:"How long the window stays open, minutes (default 1440)"`
 		LeadMinutes   *int64      `json:"lead_minutes,omitempty" jsonschema:"Create the gig this many minutes before the window opens"`
 		EndsOn        *int64      `json:"ends_on,omitempty" jsonschema:"Unix ms; 0 clears"`
 		MaxCount      *int64      `json:"max_count,omitempty" jsonschema:"Stop after this many gigs; 0 clears"`
@@ -771,8 +771,8 @@ func (in recArgs) merge(b map[string]any) map[string]any {
 	if in.Followers != nil {
 		b["followers"] = in.Followers
 	}
-	if in.Interval != 0 {
-		b["interval"] = in.Interval
+	if in.Interval != nil {
+		b["interval"] = *in.Interval
 	}
 	if in.Weekdays != nil {
 		b["weekdays"] = in.Weekdays
@@ -780,8 +780,8 @@ func (in recArgs) merge(b map[string]any) map[string]any {
 	if in.MonthDay != nil {
 		b["month_day"] = *in.MonthDay
 	}
-	if in.WindowMinutes != 0 {
-		b["window_minutes"] = in.WindowMinutes
+	if in.WindowMinutes != nil {
+		b["window_minutes"] = *in.WindowMinutes
 	}
 	if in.LeadMinutes != nil {
 		b["lead_minutes"] = *in.LeadMinutes
@@ -835,8 +835,8 @@ func (in recArgs) content() bool {
 
 // timing: the call changes the timing.
 func (in recArgs) timing() bool {
-	return in.Freq != "" || in.Interval != 0 || in.Weekdays != nil || in.MonthDay != nil || in.TZ != "" || in.WindowStart != "" ||
-		in.WindowMinutes != 0 || in.LeadMinutes != nil
+	return in.Freq != "" || in.Interval != nil || in.Weekdays != nil || in.MonthDay != nil || in.TZ != "" || in.WindowStart != "" ||
+		in.WindowMinutes != nil || in.LeadMinutes != nil
 }
 
 func setIf(m map[string]any, k, v string) {

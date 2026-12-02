@@ -124,7 +124,7 @@ There are no MCP tools for claiming gigs or recording runs; runners use the REST
 | `save_schedule` | `gigs:write`, `recurring_gigs` anywhere (`shared: true`: Shared library and `library:write`) | `id?`, `workspace?`, `shared?`, `name?`, `freq` (`daily`/`weekly`/`monthly`; `minutes`/`hours` for errands only), `interval?`, `weekdays?`, `month_day?`, `tz?`, `window_start?`, `window_minutes?`, `lead_minutes?` | Makes a schedule, or changes schedule `id` (omitted fields stay; a shared one too, under the shared-library checks); every recurring gig on it follows. `shared: true` makes a shared schedule. |
 | `delete_schedule` | same | `id` | Deletes a schedule no recurring gig uses. |
 
-Defaults for timing: every 1 period, window from 00:00 for 1440 minutes, and the zone of your time zone preference (else the instance default, `GIGG_DEFAULT_TZ`).
+Defaults for timing: every 1 period, window from 00:00 for 1440 minutes, and the zone of your time zone preference (else the instance default, `GIGG_DEFAULT_TZ`). Leave a timing field out for its default: an explicit `interval: 0`, a `window_minutes` under 5 (`for_minutes` on `save_errand`) or a negative `lead_minutes` is refused with the API's 422 naming the field.
 
 ### Runs and the runner
 
