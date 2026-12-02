@@ -99,8 +99,18 @@ The rules below apply to new and changed UI. Places where today's code still dif
   - Every icon button has a label.
   - Focus is always visible.
   - Every mouse path has a keyboard path. Drag-and-drop has menu equivalents.
-  - Tap targets are at least the control height (`--ctl-h`).
+  - Tap targets are at least 44 × 44 px at phone width (the clickable box, padding included).
   - Motion stops under `prefers-reduced-motion`.
+
+## Chosen on purpose (keep)
+
+Generic polish advice flags these, but they are the product's own choices. A review leaves them as they are and lists any doubt for the owner.
+- **Full accents is the default.** The active top-bar tab, the Board/Table switch and the column names are solid fills in the stage or accent colour. Calm accents is the quieter option a theme can choose.
+- **Needs review is red under full accents** (amber under calm).
+- **The Recurring badge glows,** and a recurring card is tinted, in every theme (none under calm accents).
+- **The key, counts and status are pills.**
+- **The High contrast theme** uses a pure black page, for contrast.
+- **Fonts:** the bundled fonts are served by gigg itself. A theme's Google font loads only after the user allows Google Fonts in the app (`fonts.ts`).
 
 ## Known drift (today's code, to fix when touched)
 
@@ -111,9 +121,10 @@ The rules below apply to new and changed UI. Places where today's code still dif
 - **Data states:** the table words its empty and loading states differently from the board ("No gigs match these filters.", the count line).
 - **Literals:** `--shadow-pop` and the logo flame colour are literal colours. Some components carry a literal fallback colour.
 - **Controls:** text inputs are full width, and selects and toggles stretch with their row in some forms (the theme editor, the gig panel's run settings). This is decided and queued.
+- **Tap targets:** controls keep the desktop control height (`--ctl-h`, under 44 px) at phone width.
 
 ## Checking a change
 
 1. Set up the dev loop as `dev/README.md` describes ("One-command test loop").
 2. Run `smoke` plus the scenario nearest your screen, for example `cards`, `topbar`, `accents` or `panel` (all of them are in `dev/shot/scenarios/`). Scenarios that add gigs need a fresh instance and go last in the list (see `dev/README.md`).
-3. Look at the screenshots (in `GIGG_SHOT_OUT`, see `dev/README.md`) at 1440 and 390 px, in Daywalker and one dark theme. Judge the visible result, not the CSS property: for an overlay or a sticky element, scroll with real content.
+3. Look at the screenshots (in `GIGG_SHOT_OUT`, see `dev/README.md`) at 1440 and 390 px (the scenarios' phone width), in Daywalker and one dark theme. Judge the visible result, not the CSS property: for an overlay or a sticky element, scroll with real content.
