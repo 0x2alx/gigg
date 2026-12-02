@@ -48,7 +48,10 @@ export function WherePicker({ tree, filter, users, onWs, onProject, onAll }: {
         <Icon name={open ? "chevron-up" : "chevron-down"} />
       </button>
       {open && (
-        <div className="wp-panel" role="dialog" aria-label="Where" ref={panelRef}>
+        // tabIndex -1: a press on a row's name or empty space would move the focus to the nearest focusable
+        // ancestor (the page's <main>), and the blur above would close the panel before the click ticks the
+        // box; the panel itself takes the focus instead
+        <div className="wp-panel" role="dialog" aria-label="Where" ref={panelRef} tabIndex={-1}>
           <div className="wp-head">
             <input type="search" aria-label="Search workspaces and projects" placeholder="Search places" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
             <button type="button" className={"wp-all" + (none ? " on" : "")} aria-pressed={none} data-tip="Show everything (clears the workspace and project choices)" onClick={onAll}>

@@ -199,7 +199,6 @@ export function applyTheme(t: Theme): void {
   set("--ctl-px", t.controlShape === "pill" ? "0.75rem" : "0.6rem");
   document.documentElement.dataset.shape = t.controlShape === "pill" ? "pill" : "rounded";
   document.documentElement.dataset.accents = t.accents === "calm" ? "calm" : "full";
-  setCalmAccents(t.accents === "calm");
   set("--high", mix(t.surface, t.surfaceVariant, 0.5));
   set("--faint", mix(t.border, t.surface, 0.5));
   set("--error-container", mix(t.danger, t.surface, 0.75));
@@ -260,21 +259,15 @@ export function colorFor(key: string, explicit?: string | null): string {
   return PALETTE[h % PALETTE.length]!;
 }
 
-// The waiting stage ("Needs review") is red, or amber in a theme with calm accents, so red is left
-// for failures and overdue gigs. setCalmAccents follows the active theme (App sets it as it renders).
-let calmAccents = false;
-export function setCalmAccents(on: boolean): void {
-  calmAccents = on;
-}
-export const waitingColor = (calm: boolean): string => (calm ? "#E5A400" : "#E5484D");
+// The waiting stage (a gig that needs a person) is amber, so red is left for failures and overdue
+// gigs. theme.css has the same amber as --waiting.
+export const WAITING_COLOR = "#E5A400";
 
 export const CATEGORY_COLOR: Record<string, string> = {
   backlog: "#8B8D98",
   todo: "#0090FF",
   doing: "#F76B15",
-  get waiting() {
-    return waitingColor(calmAccents);
-  },
+  waiting: WAITING_COLOR,
   done: "#46A758",
   cancelled: "#6F6E77",
 };
@@ -284,7 +277,7 @@ export const PRIORITY_COLOR = ["", "#0090FF", "#FFC53D", "#F76B15", "#E5484D"];
 // Recurring gigs: the schedule badge, and a gig's time window while it is open.
 export const SCHEDULE_COLOR = "#8E4EC6";
 // Always-run badge (a gig the runner takes at any time): amber, readable on the light and the dark built-in themes
-export const ALWAYS_RUN_COLOR = "#E5A400";
+export const ALWAYS_RUN_COLOR = WAITING_COLOR;
 export const WINDOW_OPEN_COLOR = "#F76B15";
 
 // Recurring cards (a gig a recurring gig made): the card takes a tint of SCHEDULE_COLOR and its top

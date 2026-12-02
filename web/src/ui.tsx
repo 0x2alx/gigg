@@ -674,7 +674,9 @@ export function MoreFilters({ count, children }: { count: number; children: Reac
         <Icon name={open ? "chevron-up" : "chevron-down"} />
       </button>
       {open && (
-        <div className="mf-panel" role="dialog" aria-label="More filters" ref={panelRef}>
+        // tabIndex -1: a press on a row's text takes the focus to the panel, not the page's <main>, so the
+        // blur above doesn't close it first
+        <div className="mf-panel" role="dialog" aria-label="More filters" ref={panelRef} tabIndex={-1}>
           {children}
         </div>
       )}
@@ -706,5 +708,40 @@ export function ConfirmModal({ title, children, confirmLabel, onConfirm, onCance
         </button>
       </div>
     </Modal>
+  );
+}
+
+// StageIcon: a column's stage as a small ring in its colour: dashed (backlog), empty (to do),
+// half full (doing), with a pause bar (waiting), filled with a check (done), crossed (cancelled).
+export function StageIcon({ category, color }: { category: Category; color: string }) {
+  return (
+    <svg className="stage-icon" viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true" style={{ color }}>
+      {category === "backlog" && <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2.4 2" />}
+      {category === "todo" && <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />}
+      {category === "doing" && (
+        <>
+          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M8 4a4 4 0 0 1 0 8z" fill="currentColor" />
+        </>
+      )}
+      {category === "waiting" && (
+        <>
+          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M6.6 5.6v4.8M9.4 5.6v4.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
+      {category === "done" && (
+        <>
+          <circle cx="8" cy="8" r="7" fill="currentColor" />
+          <path d="m5 8.2 2 2 4-4.2" fill="none" stroke="var(--stage-check, var(--surface))" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {category === "cancelled" && (
+        <>
+          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="m5.8 5.8 4.4 4.4M10.2 5.8l-4.4 4.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
   );
 }

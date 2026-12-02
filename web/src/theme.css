@@ -26,6 +26,7 @@
   --font: system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --ok: #30a46c; /* a running agent (the same green in every theme; text uses it mixed toward --text) */
+  --waiting: #e5a400; /* a gig that needs a person: WAITING_COLOR in theme.ts, the same in every theme */
   --weight-body: 500;
   --weight-heading: 700;
   --weight-strong: 600; /* pills, buttons, column names, headings: set per theme by applyTheme */
@@ -44,6 +45,7 @@
   /* type scale: 11 / 12 / 13 / 14 / 16 / 20 px at the 90% root (14.4px) */
   --fs-xs: 0.76rem; --fs-sm: 0.83rem; --fs-base: 0.9rem; --fs-md: 0.97rem; --fs-lg: 1.11rem; --fs-xl: 1.39rem;
   --ctl-h: 2.08rem; /* control height: buttons, selects, search (30px) */
+  --field-w: 20rem; /* the one width of a select or a text input in a form (full width on a phone, below) */
   /* the theme's "Buttons and badges" shape: the corners (default) or fully round (pill); applyTheme sets it */
   --ctl-r: var(--radius-m);
   /* board columns: the theme's own lane colour and outline, else a step between page and cards, no outline */
@@ -93,6 +95,7 @@ input, textarea, select {
   width: 100%;
   transition: border-color 0.12s ease-out;
 }
+select { width: auto; max-width: 100%; }
 textarea { border-radius: var(--radius-m); padding-inline: 0.6rem; }
 /* :where keeps these at element weight, so any component rule overrides them */
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select) { min-height: var(--ctl-h); }
@@ -105,7 +108,6 @@ input:disabled:not([type="checkbox"], [type="radio"], [type="range"]), textarea:
   background: transparent;
 }
 input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: 0.5; cursor: not-allowed; }
-select { width: auto; max-width: 100%; }
 /* our own chevron with room on its right: the native arrow sits on the border in some browsers */
 /* element weight, after the shared field rule: component rules still override it (they keep room on the right) */
 select {
@@ -579,7 +581,7 @@ a.pulse-item:hover { color: var(--text); }
 .comments > h3 .count { margin-left: 0; padding: 0; letter-spacing: 0; }
 .comments > .muted { font-size: var(--fs-base); margin: 0 0 var(--sp-5); }
 .comment { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--sp-4) var(--sp-5) var(--sp-5); margin-bottom: var(--sp-4); }
-.comment.kind-question { box-shadow: inset 3px 0 0 var(--danger); }
+.comment.kind-question { box-shadow: inset 3px 0 0 var(--waiting); }
 .comment.kind-report { box-shadow: inset 3px 0 0 var(--accent); }
 .comment-head { display: flex; gap: var(--sp-4); align-items: center; flex-wrap: wrap; margin-bottom: var(--sp-3); font-size: var(--fs-base); }
 .comment-head strong { font-weight: var(--weight-strong); }
@@ -622,6 +624,7 @@ a.pulse-item:hover { color: var(--text); }
 .question { margin-top: var(--sp-4); background: var(--low); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--sp-4) var(--sp-5); font-size: var(--fs-base); }
 
 @media (max-width: 720px) {
+  :root { --field-w: 100%; }
   .board { grid-template-columns: 1fr !important; }
   .row { flex-wrap: wrap; }
 }
@@ -705,6 +708,12 @@ a.pulse-item:hover { color: var(--text); }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-5) var(--sp-6); margin-bottom: var(--sp-6); }
 .form-grid .span2 { grid-column: 1 / -1; }
 .field { display: flex; flex-direction: column; gap: var(--sp-2); }
+/* forms: a select or a one-line input (text, number, date…) has one width, left-aligned (full width on a
+   phone, see --field-w); an input across both columns (span2) keeps the row for long values; the gig
+   panel's settings and custom fields have their own rules below */
+.form-grid > label > select, .form-grid > label:not(.span2) > input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+.admin-field > select, .admin-field:not(.span2) > input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+.editor-row > select, .editor-row > input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]) { width: min(100%, var(--field-w)); }
 .field-label { font-size: var(--fs-sm); color: var(--muted); }
 .label-input { position: relative; }
 .label-input .chips { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-m); padding: 0.2rem 0.3rem; min-height: var(--ctl-h); align-items: center; margin: 0; }
@@ -796,6 +805,8 @@ a.pulse-item:hover { color: var(--text); }
 .preview-minicard { padding: 0.45rem 0.6rem; }
 .preview-input, .preview-chip { padding: 0.25rem 0.7rem; }
 .preview-button { padding: 0.35rem 0.9rem; font-weight: 700; }
+.preview-tab { padding: 0.25rem 0.8rem; }
+.preview-stage { display: inline-flex; align-items: center; gap: 0.35rem; }
 .flash { animation: flash 0.6s ease-out; }
 @keyframes flash { 0% { box-shadow: 0 0 0 4px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 3px solid var(--accent); } }
@@ -863,7 +874,7 @@ a.pulse-item:hover { color: var(--text); }
 }
 /* segmented controls: one outlined group, the chosen part a tint (like the Board | Table switch) */
 /* one row that scrolls sideways when narrow, rather than wrapping into a two-row blob */
-.seg { display: inline-flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 2px; padding: 2px; border: 1px solid var(--line-strong); border-radius: var(--radius-m); background: var(--surface); max-width: 100%; }
+.seg { width: fit-content; display: inline-flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 2px; padding: 2px; border: 1px solid var(--line-strong); border-radius: var(--radius-m); background: var(--surface); max-width: 100%; }
 .seg button {
   background: none; color: var(--muted); border: 0; border-radius: calc(var(--radius-m) - 2px); font: inherit; font-size: var(--fs-sm); cursor: pointer;
   padding: 0.2rem 0.7rem; min-height: 1.6rem; flex: 0 0 auto; white-space: nowrap;
@@ -1042,8 +1053,7 @@ label.check input { width: auto; accent-color: var(--accent); }
 .sub-parent { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 .sub-parent .link { text-align: left; overflow-wrap: anywhere; }
 .custom-props { margin: 0; align-items: center; }
-.custom-props dd input:not([type="checkbox"]), .custom-props dd select { width: 100%; max-width: 18rem; }
-/* left-aligned like the other fields (the global input width: 100% centred it in a full-width box) */
+.custom-props dd input:not([type="checkbox"]), .custom-props dd select { width: min(100%, var(--field-w)); }
 .custom-props dd input[type="checkbox"] { display: block; width: auto; margin: 0; accent-color: var(--accent); }
 .url-row { display: inline-flex; align-items: center; gap: 0.2rem; min-width: 0; max-width: 100%; }
 .url-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--accent); }
@@ -1407,7 +1417,7 @@ p.tp-desc-empty { cursor: default; border: 0; padding: 0; }
 .tp-row.wide > .tp-label { grid-column: 1; }
 .tp-row.wide > .tp-value { grid-column: 2 / -1; }
 .tp-value { min-width: 0; min-height: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; overflow-wrap: anywhere; }
-.tp-value > select, .tp-value > input { width: 100%; }
+.tp-value > select, .tp-value > input { width: min(100%, var(--field-w)); }
 .tp-value > .inline-edit, .tp-value > .chips, .tp-value > .label-input { flex: 1 1 100%; min-width: 0; }
 /* two pairs a row only when each value still has room for a project name or "agent default"; the
    second label column fits its labels (Project, Effort) */
@@ -1717,7 +1727,7 @@ label.vw-toggle { display: inline-flex; flex-direction: row; align-items: center
 }
 
 /* ---- agent run settings ---- */
-.model-input { display: inline-flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.model-input { display: inline-flex; flex-direction: column; gap: 0.15rem; min-width: 0; width: min(100%, var(--field-w)); }
 .model-input input { width: 100%; }
 .run-always { display: inline-flex; align-items: center; gap: 0.4rem; }
 .tools-input { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; width: 100%; }
@@ -2297,6 +2307,8 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .mf-button .ico:last-child { font-size: 0.85em; color: var(--muted); }
 .mf-button.on, .board-filters .mf-button.on { background: var(--selected); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .mf-button .count { font-size: var(--fs-xs); min-width: 1.1rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: var(--on-accent); text-align: center; }
+/* the filter panels take the focus when a press lands on a row's text (so they stay open); no ring for that */
+.mf-panel:focus, .wp-panel:focus { outline: none; }
 .mf-panel {
   position: absolute; left: 0; top: calc(100% + 0.35rem); z-index: 30; width: max-content; min-width: 19rem; max-width: calc(100vw - 1rem);
   display: grid; grid-template-columns: auto minmax(11rem, 1fr); gap: var(--sp-3) var(--sp-5); align-items: center;

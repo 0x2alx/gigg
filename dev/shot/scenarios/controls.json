@@ -1,0 +1,313 @@
+{
+ "base": "https://gigg-dev:8443",
+ "viewport": [
+  1440,
+  900
+ ],
+ "waitUntil": "domcontentloaded",
+ "steps": [
+  {
+   "wait": 3000
+  },
+  {
+   "goto": "/"
+  },
+  {
+   "wait": "input[autocomplete=username]"
+  },
+  {
+   "type": [
+    "input[autocomplete=username]",
+    "ada"
+   ]
+  },
+  {
+   "type": [
+    "input[autocomplete=current-password]",
+    "gigg-dev-password"
+   ]
+  },
+  {
+   "press": "Enter"
+  },
+  {
+   "wait": ".board"
+  },
+  {
+   "comment": "the waiting stage is amber in the default (full accents) theme"
+  },
+  {
+   "eval": "getComputedStyle(document.documentElement).getPropertyValue('--waiting').trim()",
+   "expect": "#e5a400"
+  },
+  {
+   "comment": "Where: a click on a row's empty right side, then on its name, toggles its box; a click on the box itself toggles once"
+  },
+  {
+   "eval": "(b => { if (b && b.getAttribute('aria-expanded') === 'false') b.click(); return true; })(document.querySelector('.bf-fold'))",
+   "expect": true
+  },
+  {
+   "wait": ".wp-button"
+  },
+  {
+   "click": ".wp-button"
+  },
+  {
+   "wait": ".wp-panel .wp-p-row"
+  },
+  {
+   "click": ".wp-all"
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "(() => { if (!document.querySelector('.wp-panel')) document.querySelector('.wp-button').click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": ".wp-panel .wp-p-row"
+  },
+  {
+   "eval": "document.querySelector('.wp-p-row input').checked",
+   "expect": false
+  },
+  {
+   "mouse": [
+    [
+     "click",
+     ".wp-p-row",
+     0.92,
+     0.5
+    ]
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "[document.querySelector('.wp-p-row input').checked, !!document.querySelector('.wp-panel'), document.querySelector('.wp-button').classList.contains('on')]",
+   "expect": [
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "shot": "where-row-ticked",
+   "full": false
+  },
+  {
+   "mouse": [
+    [
+     "click",
+     ".wp-p-row .wp-name",
+     0.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "document.querySelector('.wp-p-row input').checked",
+   "expect": false
+  },
+  {
+   "mouse": [
+    [
+     "click",
+     ".wp-p-row input",
+     0.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "document.querySelector('.wp-p-row input').checked",
+   "expect": true
+  },
+  {
+   "mouse": [
+    [
+     "click",
+     ".wp-p-row input",
+     0.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "document.querySelector('.wp-p-row input').checked",
+   "expect": false
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "comment": "More filters: a click on the Show archived row's text toggles it"
+  },
+  {
+   "click": "button.mf-button:not(.wp-button)"
+  },
+  {
+   "wait": ".mf-check"
+  },
+  {
+   "eval": "[...document.querySelectorAll('.mf-check')].find((e) => e.textContent.includes('archived')).querySelector('input').checked",
+   "expect": false
+  },
+  {
+   "eval": "(() => { const r = [...document.querySelectorAll('.mf-check')].find((e) => e.textContent.includes('archived')); r.id = 'zz-arch'; return true; })()",
+   "expect": true
+  },
+  {
+   "mouse": [
+    [
+     "click",
+     "#zz-arch",
+     0.85,
+     0.5
+    ]
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "document.querySelector('#zz-arch input').checked",
+   "expect": true
+  },
+  {
+   "mouse": [
+    [
+     "click",
+     "#zz-arch",
+     0.85,
+     0.5
+    ]
+   ]
+  },
+  {
+   "wait": 300
+  },
+  {
+   "eval": "document.querySelector('#zz-arch input').checked",
+   "expect": false
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "shot": "board",
+   "full": false
+  },
+  {
+   "comment": "theme editor: toggles hug their content, the select is the standard width, the slider takes the row"
+  },
+  {
+   "goto": "/themes"
+  },
+  {
+   "wait": ".tg-create .button"
+  },
+  {
+   "click": ".tg-create .button"
+  },
+  {
+   "wait": ".editor-row .seg"
+  },
+  {
+   "eval": "(() => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); const w = (e) => e.getBoundingClientRect().width; const bad = []; for (const s of document.querySelectorAll('.editor-row .seg')) { const kids = [...s.children].reduce((a, c) => a + w(c), 0); if (w(s) > kids + 24) bad.push('seg ' + Math.round(w(s)) + ' vs ' + Math.round(kids)); } for (const s of document.querySelectorAll('.editor-row select')) if (Math.abs(w(s) - 20 * rem) > 2) bad.push('select ' + Math.round(w(s))); for (const r of document.querySelectorAll('.editor-row input[type=range]')) if (w(r) < w(r.parentElement) / 2) bad.push('range ' + Math.round(w(r))); return bad; })()",
+   "expect": []
+  },
+  {
+   "comment": "Calm accents changes the live preview: column labels lose their fill, the active tab goes soft"
+  },
+  {
+   "eval": "(() => { const st = [...document.querySelectorAll('.preview .preview-stage')].map((e) => getComputedStyle(e).backgroundColor); const tab = getComputedStyle(document.querySelector('.preview .preview-tab')).backgroundColor; localStorage.setItem('zzFull', JSON.stringify([st, tab])); return st.length === 3 && st.every((c) => c !== 'rgba(0, 0, 0, 0)'); })()",
+   "expect": true
+  },
+  {
+   "shot": "editor-full",
+   "el": ".preview",
+   "margin": 8
+  },
+  {
+   "eval": "(() => { const b = [...document.querySelectorAll('.editor-row .seg button')].find((x) => x.textContent.trim() === 'Calm'); b.click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": 400
+  },
+  {
+   "eval": "(() => { const [, tab0] = JSON.parse(localStorage.getItem('zzFull')); const st = [...document.querySelectorAll('.preview .preview-stage')].map((e) => getComputedStyle(e).backgroundColor); const tab = getComputedStyle(document.querySelector('.preview .preview-tab')).backgroundColor; localStorage.removeItem('zzFull'); return [st.every((c) => c === 'rgba(0, 0, 0, 0)'), tab !== tab0]; })()",
+   "expect": [
+    true,
+    true
+   ]
+  },
+  {
+   "shot": "editor-calm",
+   "el": ".preview",
+   "margin": 8
+  },
+  {
+   "shot": "editor",
+   "full": true
+  },
+  {
+   "comment": "profile form: Display name, About and the Time zone select share the standard width"
+  },
+  {
+   "goto": "/profile"
+  },
+  {
+   "wait": ".profile .form-grid input"
+  },
+  {
+   "eval": "(() => { const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); const ins = [...document.querySelectorAll('.profile .form-grid > label:not(.span2) > input:not([type=checkbox]), .profile .form-grid > label > select')]; return ins.length > 0 && ins.every((e) => Math.abs(e.getBoundingClientRect().width - Math.min(20 * rem, e.parentElement.getBoundingClientRect().width)) < 2); })()",
+   "expect": true
+  },
+  {
+   "goto": "/themes"
+  },
+  {
+   "wait": ".tg-create .button"
+  },
+  {
+   "click": ".tg-create .button"
+  },
+  {
+   "wait": ".editor-row select"
+  },
+  {
+   "comment": "phone: the select fills the row"
+  },
+  {
+   "viewport": [
+    390,
+    844
+   ]
+  },
+  {
+   "wait": 500
+  },
+  {
+   "eval": "(() => { const s = document.querySelector('.editor-row select'); return Math.abs(s.getBoundingClientRect().width - s.parentElement.getBoundingClientRect().width) < 2 || s.getBoundingClientRect().width > 300; })()",
+   "expect": true
+  },
+  {
+   "shot": "editor-phone",
+   "full": true
+  }
+ ]
+}

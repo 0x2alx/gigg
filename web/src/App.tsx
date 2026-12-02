@@ -17,7 +17,7 @@ import { CommandPalette } from "./views/CommandPalette";
 import { KeyboardShortcuts, SkipLink } from "./keyboard";
 import { TableView } from "./views/TableView";
 import { savedViewsApi, type SavedFilter } from "./views/savedViews";
-import { BUILTINS, applyTheme, findTheme, initialTheme, rememberTheme, sane, setCalmAccents, type Theme } from "./theme";
+import { BUILTINS, applyTheme, findTheme, initialTheme, rememberTheme, sane, type Theme } from "./theme";
 import { useNarrow } from "./narrow";
 import { setPreferredTZ } from "./recurrence";
 import { FONTS_ALLOWED_EVENT, setRemoteFonts } from "./fonts";
@@ -246,7 +246,6 @@ function Shell({ me: initialMe, onLogout }: { me: Me; onLogout: () => void }) {
   const remoteFonts = me.remote_fonts !== false;
   // set while rendering, not in an effect: the pages below read it as they render, before effects run
   setRemoteFonts(remoteFonts);
-  setCalmAccents(themes.active.accents === "calm");
   useEffect(() => {
     applyTheme(themes.active);
     rememberTheme(themes.active);

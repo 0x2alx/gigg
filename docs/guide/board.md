@@ -4,7 +4,7 @@ The board shows the gigs of every workspace and project you can see, in one plac
 
 The bar runs across the top of every page and stays there while the page scrolls:
 
-- On the left, the gigg logo and the two pages: **Gigs** (this board, and its table) and **Errands**. The page you are on is filled with the theme's accent colour.
+- On the left, the gigg logo and the two pages: **Gigs** (this board, and its table) and **Errands**. The page you are on is filled with the theme's accent colour (a soft tint with calm accents).
 - On the right, **+ New gig** and **+ New errand** (each shown only where you can make one), **Inbox** (an envelope) and **Notifications** (a bell), each with its count (see [Inbox and notifications](inbox.md)), and your picture.
 - Your picture opens the account menu: rest the pointer on it, or click it. It holds **Recurring**, **Schedules**, **Templates**, **Import JSON** (see [Import JSON](import-export.md)), **Archive done** and **Trash** (described below; Templates, Import JSON and Archive done only show where you may use them); your saved views; **Dashboard**, **Metrics** (see [Metrics](metrics.md)) and **Admin** (admins only; click it for its sections); then **Profile**, **Themes** and **Log out**.
 
@@ -19,7 +19,7 @@ On a phone the two pages are icons, and **+** holds New gig and New errand.
 
 Cancelled gigs don't appear on the board. Use the table view to see them.
 
-Each column header shows the column's name on a label filled with its colour, with a small mark for the stage (a dashed ring for Backlog, an empty ring for To-Do, half full for Doing, a pause bar for Waiting, a check for Done), then its number of gigs. Hovering over the header (or tabbing to it) shows three buttons on the right:
+Each column header shows the column's name on a label filled with its colour (with calm accents, a plain name beside the stage mark), with a small mark for the stage (a dashed ring for Backlog, an empty ring for To-Do, half full for Doing, a pause bar for Waiting, a check for Done), then its number of gigs. Each stage has the same colour in every theme unless a project sets its own; Waiting, the stage for gigs that need a person, is amber. Hovering over the header (or tabbing to it) shows three buttons on the right:
 
 - **Sort** (two arrows): the column's order. **Board order** is the usual one (priority then due date, or the manual order in one project). The others: **Name A → Z** / **Z → A**, **Newest first** / **Oldest first**, **Recently updated**, **Due soonest**, **Priority, highest first**, and in a Done column **Done, latest first** / **earliest first**. Gigs without the date go last. A sorted column shows its sort button lit, in its usual place at the right; the board remembers each column's sort per browser. Drag-to-reorder works only in board order.
 

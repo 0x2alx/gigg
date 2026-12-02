@@ -1,6 +1,6 @@
 // Notifications (the bell): API calls and the pure helpers for their text and colour.
 import { call } from "./http";
-import { CATEGORY_COLOR, PRIORITY_COLOR, SCHEDULE_COLOR } from "./theme";
+import { CATEGORY_COLOR, PRIORITY_COLOR, SCHEDULE_COLOR, WAITING_COLOR } from "./theme";
 
 export type NotificationKind = "mention" | "assigned" | "question" | "failed" | "missed" | "comment";
 
@@ -27,7 +27,7 @@ export const notificationsApi = {
 const KIND: Record<string, { label: string; verb: string; color: string; icon: string }> = {
   mention: { label: "mention", verb: "mentioned you on", color: PRIORITY_COLOR[1]!, icon: "@" },
   assigned: { label: "assigned", verb: "assigned you to", color: CATEGORY_COLOR.done!, icon: "☑" },
-  question: { label: "question", verb: "asked a question on", color: PRIORITY_COLOR[2]!, icon: "?" },
+  question: { label: "question", verb: "asked a question on", color: WAITING_COLOR, icon: "?" },
   failed: { label: "failed", verb: "", color: PRIORITY_COLOR[3]!, icon: "!" },
   missed: { label: "missed", verb: "", color: PRIORITY_COLOR[4]!, icon: "◷" },
   comment: { label: "report", verb: "reported on", color: SCHEDULE_COLOR, icon: "✎" },

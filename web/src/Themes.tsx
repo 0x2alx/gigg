@@ -8,7 +8,7 @@ import {
   BUILTINS, BUNDLED_FONTS, CATEGORY_COLOR, COLOUR_KEYS, ROLE_LABEL, SYSTEM_FONTS, aiPrompt, contrastProblems, findTheme, fixFor, importText, missingFontFor, mix,
   colourOf as roleColour, laneBorderOf, laneOf, logoOf, parseColour, ratio, readableOn, sane, secondaryOf, themeJSON, type ColourKey, type Theme,
 } from "./theme";
-import { Modal } from "./ui";
+import { Modal, StageIcon } from "./ui";
 import { Toast, useToast } from "./toast";
 import { SwatchGroup } from "./fields";
 import { swatchList } from "./swatches";
@@ -505,7 +505,7 @@ function Editor({ initial, onCancel, onSave }: { initial: Theme; onCancel: () =>
               const on = (t.accents ?? "full") === v;
               return (
                 <button key={v} type="button" aria-pressed={on} className={"seg-btn" + (on ? " on" : "")}
-                  onClick={() => set({ accents: v === "calm" ? "calm" : undefined }, "accent")}>
+                  onClick={() => set({ accents: v === "calm" ? "calm" : undefined }, "accents")}>
                   {label}
                 </button>
               );
@@ -563,6 +563,12 @@ function Preview({ t, flash }: { t: Theme; flash: string }) {
   const onSec = ratio(t.text, sec) >= 4.5 ? t.text : t.accent;
   const fw = { Light: 300, Regular: 400, Medium: 500, Bold: 700 }[t.fontWeight];
   const hl = (k: string) => (flash === k ? " flash" : "");
+  const calm = t.accents === "calm";
+  // close to the theme's own strong line and selected tint (theme.css mixes them over the surface; the preview over the page)
+  const line = mix(t.background, t.text, 0.22);
+  const activeTab = calm
+    ? { background: mix(t.background, t.accent, 0.14), color: t.text, border: `1px solid ${line}`, borderRadius: ctl }
+    : { background: t.accent, color: t.onAccent, border: `1px solid ${t.accent}`, borderRadius: ctl };
   return (
     <div className={"preview" + hl("background")} style={{ background: t.background, color: t.text, fontFamily: fontStack(t.font), fontWeight: fw, fontSize: `${t.textScalePct}%`, borderRadius: r * 1.5 }}>
       <div className="preview-row">
@@ -574,6 +580,13 @@ function Preview({ t, flash }: { t: Theme; flash: string }) {
         <span className={hl("danger")} style={{ color: t.danger }}>
           Warnings
         </span>
+      </div>
+      <div className={"preview-row" + hl("accents")} style={{ justifyContent: "flex-start" }} title="Tabs: the active one is solid with full accents, a soft tint with calm">
+        {["Gigs", "Errands"].map((tab, i) => (
+          <span key={tab} className="preview-tab" style={i === 0 ? activeTab : { border: `1px solid ${line}`, borderRadius: ctl }}>
+            {tab}
+          </span>
+        ))}
       </div>
       <div className={"preview-card" + hl("surface") + hl("border")} style={{ background: t.surface, border: `${t.borderDp}px solid ${t.border}`, borderRadius: r }}>
         <strong>Cards</strong> <span style={{ color: t.border }}>Borders</span>
@@ -604,11 +617,22 @@ function Preview({ t, flash }: { t: Theme; flash: string }) {
       >
         <div className="preview-row">
           <span className="preview-row" style={{ justifyContent: "flex-start" }}>
-            {(["todo", "doing"] as const).map((c) => (
-              <span key={c} className="preview-chip" style={{ background: CATEGORY_COLOR[c], color: readableOn(CATEGORY_COLOR[c]!), borderRadius: t.controlShape === "pill" ? 999 : r / 2 }}>
-                {c === "todo" ? "To-Do" : "Doing"}
-              </span>
-            ))}
+            {(["todo", "doing", "waiting"] as const).map((c) => {
+              const col = CATEGORY_COLOR[c]!;
+              const name = { todo: "To-Do", doing: "Doing", waiting: "Waiting" }[c];
+              // as on the board: a filled label in the stage colour, or with calm accents the icon in it and a plain name
+              return calm ? (
+                <span key={c} className="preview-stage">
+                  <StageIcon category={c} color={col} />
+                  {name}
+                </span>
+              ) : (
+                <span key={c} className="preview-chip preview-stage" style={{ background: col, color: readableOn(col), borderRadius: t.controlShape === "pill" ? 999 : r / 2 }}>
+                  <StageIcon category={c} color="currentColor" />
+                  {name}
+                </span>
+              );
+            })}
           </span>
           <span className={hl("mutedText")} style={{ color: t.mutedText }}>
             Board columns

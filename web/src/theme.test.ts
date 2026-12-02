@@ -3,7 +3,7 @@ import clumsy from "../../testdata/themes/clumsy-clanker.json";
 import daywalker from "../../testdata/themes/daywalker.json";
 import nightwalker from "../../testdata/themes/nightwalker.json";
 import petty from "../../testdata/themes/petty-officer.json";
-import { BUILTINS, CATEGORY_COLOR, SCHEDULE_COLOR, contrastProblems, recurringLook, findTheme, firstJSON, fixFor, fromObject, importText, nearestPassing, parseColour, ratio, sane, setCalmAccents, themeJSON, type Theme } from "./theme";
+import { BUILTINS, CATEGORY_COLOR, PRIORITY_COLOR, SCHEDULE_COLOR, contrastProblems, recurringLook, findTheme, firstJSON, fixFor, fromObject, importText, nearestPassing, parseColour, ratio, sane, themeJSON, type Theme } from "./theme";
 
 const current = BUILTINS[1]!;
 const byName = (n: string) => BUILTINS.find((t) => t.name.toLowerCase() === n.toLowerCase() || t.id === n.toLowerCase()) ?? findTheme(n);
@@ -142,11 +142,9 @@ describe("gigg extras (control shape, board columns)", () => {
     expect(themeJSON({ ...findTheme("nightwalker")! })).not.toContain("lane");
     expect(themeJSON({ ...findTheme("nightwalker")! })).not.toContain("accents");
   });
-  it("calm accents: the waiting stage turns amber, and back to red", () => {
-    setCalmAccents(true);
+  it("the waiting stage is amber, never the red of failures and urgent gigs", () => {
     expect(CATEGORY_COLOR.waiting).toBe("#E5A400");
-    setCalmAccents(false);
-    expect(CATEGORY_COLOR.waiting).toBe("#E5484D");
+    expect(CATEGORY_COLOR.waiting).not.toBe(PRIORITY_COLOR[4]);
   });
 });
 

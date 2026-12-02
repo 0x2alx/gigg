@@ -38,10 +38,10 @@ The rules below apply to new and changed UI. Places where today's code still dif
   - A new derived colour belongs in `:root`, not in a component rule.
 - **Fixed meanings.** These colours have the same hue in every theme, so a colour means the same thing everywhere:
   - in `theme.ts`: the stage categories (`CATEGORY_COLOR`), the priorities (`PRIORITY_COLOR`), recurring (`SCHEDULE_COLOR`), always-run, and an open time window;
-  - in `theme.css`: the running-agent green, `--ok`.
+  - in `theme.css`: the running-agent green, `--ok`, and the waiting amber, `--waiting` (the same value as `WAITING_COLOR`).
   - Text on these colours comes from `readableOn` or the badge mix (`--badge-mix`), never a guessed colour.
-- **Red** means failed, danger, overdue, Urgent priority and an agent's open question.
-  - Needs review is red under full accents and amber under calm accents.
+- **Red** means a run that errored (the card's Failed block, the panel's error run), danger, blocked, overdue or missed, and Urgent priority.
+  - A gig that needs a person (the Waiting stage, an agent's question comment in the gig panel and in notifications, a run that ended needing a person) is amber (the card's **Needs answer** badge stays in the accent colour) (`WAITING_COLOR`, `--waiting`), in every theme, unless a project gives that status a colour of its own. Always run shares the amber; its badge is a bolt icon whose tooltip names it.
   - Don't add a new meaning to red.
 - **Scale tokens:** spacing (`--sp-*`), type sizes (`--fs-*`), control height (`--ctl-h`), radii (`--radius-*`, from the theme's corners), border width, control shape (`--ctl-r`, either corners or pill), and motion (`--dur-1..3`, `--ease`).
 - **Structural settings.** Two theme settings change structure, not colour:
@@ -74,7 +74,7 @@ The rules below apply to new and changed UI. Places where today's code still dif
   - dialogs: `Modal`, `ConfirmModal`;
   - menus and filters: `MoreMenu`, `MoreFilters` with `FilterField`, `ClearFilters`, `Segmented`;
   - pickers: `AssigneeSelect`, `LabelSelect`, `PrioritySelect`, `FlagSelect`;
-  - badges and chips: `Pill`, `StatusBadge`, `StatusDot`, `PriorityBadge`, `PriorityIcon`, `LabelChip`, `WorkspaceChip`, `GigBadges`;
+  - badges and chips: `Pill`, `StatusBadge`, `StatusDot`, `StageIcon`, `PriorityBadge`, `PriorityIcon`, `LabelChip`, `WorkspaceChip`, `GigBadges`;
   - people: `Avatar`, `UserBadge`;
   - other: `Kbd`, `useCopyLink`.
   - Icons come from `icons.tsx`. Messages go through `toast.tsx`.
@@ -84,7 +84,8 @@ The rules below apply to new and changed UI. Places where today's code still dif
   - Danger actions are outlined in the danger colour.
 - **Controls:**
   - Toggles (`Segmented`) are as wide as their content.
-  - Selects and text inputs share one standard width and go full width on a phone.
+  - In a form (a `.form-grid` label, an admin `Field`, a theme editor row, the gig panel's settings, custom fields), selects and one-line inputs (text, number, date) share one standard width (`--field-w`), left-aligned, and go full width on a phone. An input across both columns (`span2`) keeps the whole row for long values; a control wrapped in its own picker (the theme editor's Google font box) keeps the picker's layout.
+  - Outside forms, a text input fills its row (a title, a checklist item, a link) and a select fits its content (toolbars, bulk bars, list rows). Text areas take the whole row.
   - Sliders take the whole row.
 - **Cards:**
   - Top line: badges and the key. Then the title, then chips (due date, labels). Then the foot: gear, archive, done or schedule line, people.
@@ -106,8 +107,7 @@ The rules below apply to new and changed UI. Places where today's code still dif
 
 Generic polish advice flags these, but they are the product's own choices. A review leaves them as they are and lists any doubt for the owner.
 - **Full accents is the default.** The active top-bar tab, the Board/Table switch and the column names are solid fills in the stage or accent colour. Calm accents is the quieter option a theme can choose.
-- **Needs review is red under full accents** (amber under calm).
-- **The Recurring badge glows,** and a recurring card is tinted, in every theme (none under calm accents).
+- **The Recurring badge glows** (not under calm accents), and a recurring card is tinted, in every theme.
 - **The key, counts and status are pills.**
 - **The High contrast theme** uses a pure black page, for contrast.
 - **Fonts:** the bundled fonts are served by gigg itself. A theme's Google font loads only after the user allows Google Fonts in the app (`fonts.ts`).
@@ -120,7 +120,6 @@ Generic polish advice flags these, but they are the product's own choices. A rev
 - **Buttons:** the table's bulk bar has two solid accent buttons (Add, Assign); the table's bulk delete and the admin pages have solid danger buttons.
 - **Data states:** the table words its empty and loading states differently from the board ("No gigs match these filters.", the count line).
 - **Literals:** `--shadow-pop` and the logo flame colour are literal colours. Some components carry a literal fallback colour.
-- **Controls:** text inputs are full width, and selects and toggles stretch with their row in some forms (the theme editor, the gig panel's run settings). This is decided and queued.
 - **Tap targets:** controls keep the desktop control height (`--ctl-h`, under 44 px) at phone width.
 
 ## Checking a change

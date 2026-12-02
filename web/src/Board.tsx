@@ -37,7 +37,7 @@ import { GigModal, lastProject } from "./GigModal";
 import { GigPanel } from "./GigPanel";
 import { backTo, relTime, viewsApi } from "./views/viewsApi";
 import { ALWAYS_RUN_COLOR, CATEGORY_COLOR, colorFor, readableOn } from "./theme";
-import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, MoreMenu, ParentMark, PriorityIcon, PrioritySelect, GigBadges, ALWAYS_RUN_TIP, Pill, WorkspaceChip, reducedMotion, useCopyLink } from "./ui";
+import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, MoreMenu, ParentMark, PriorityIcon, PrioritySelect, GigBadges, StageIcon, ALWAYS_RUN_TIP, Pill, WorkspaceChip, reducedMotion, useCopyLink } from "./ui";
 import { WorkspaceBadge } from "./WorkspaceBadge";
 import { WherePicker } from "./WherePicker";
 import { HelpButton } from "./help";
@@ -1335,8 +1335,6 @@ function useNow(every: number): number {
   return every ? now : Date.now();
 }
 
-// StageIcon: a column's stage as a small ring in its colour: dashed (backlog), empty (to do),
-// half full (doing), with a pause bar (waiting), filled with a check (done), crossed (cancelled).
 // SortMenu: a column's sort, as an icon button with a drop-down of the orders it offers. It stays in
 // the column's tools at the right; a sorted column shows it lit.
 function SortMenu({ column, sorts, value, onChange }: { column: string; sorts: ColumnSort[]; value: ColumnSort; onChange: (s: ColumnSort) => void }) {
@@ -1355,39 +1353,6 @@ function SortMenu({ column, sorts, value, onChange }: { column: string; sorts: C
         </button>
       ))}
     </MoreMenu>
-  );
-}
-
-function StageIcon({ category, color }: { category: Category; color: string }) {
-  return (
-    <svg className="stage-icon" viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true" style={{ color }}>
-      {category === "backlog" && <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2.4 2" />}
-      {category === "todo" && <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />}
-      {category === "doing" && (
-        <>
-          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M8 4a4 4 0 0 1 0 8z" fill="currentColor" />
-        </>
-      )}
-      {category === "waiting" && (
-        <>
-          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M6.6 5.6v4.8M9.4 5.6v4.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </>
-      )}
-      {category === "done" && (
-        <>
-          <circle cx="8" cy="8" r="7" fill="currentColor" />
-          <path d="m5 8.2 2 2 4-4.2" fill="none" stroke="var(--stage-check, var(--surface))" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-        </>
-      )}
-      {category === "cancelled" && (
-        <>
-          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-          <path d="m5.8 5.8 4.4 4.4M10.2 5.8l-4.4 4.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </>
-      )}
-    </svg>
   );
 }
 

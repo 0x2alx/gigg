@@ -249,7 +249,7 @@
    "wait": ".add-comment .rt-content"
   },
   {
-   "eval": "(() => { const s = [...document.querySelectorAll('.tp-props .swatches > *')].map((e) => Math.round(e.getBoundingClientRect().top)); const rows = {}; s.forEach((t) => (rows[t] = (rows[t] || 0) + 1)); return Object.values(rows).every((n) => n >= 3); })()",
+   "eval": "(() => { const s = [...document.querySelectorAll('.tp-props .swatches .swatch')].map((e) => Math.round(e.getBoundingClientRect().top)); const rows = {}; s.forEach((t) => (rows[t] = (rows[t] || 0) + 1)); return Object.values(rows).every((n) => n >= 3); })()",
    "expect": true
   },
   {

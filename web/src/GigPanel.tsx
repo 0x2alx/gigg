@@ -13,7 +13,7 @@ import { HistorySection } from "./GigHistory";
 import { AttachmentsSection } from "./GigAttachments";
 import { fileURL } from "./attachments";
 import { describeRule } from "./recurrence";
-import { CATEGORY_COLOR } from "./theme";
+import { CATEGORY_COLOR, WAITING_COLOR } from "./theme";
 import { Avatar, EXIT_MS, Pill, PriorityBadge, StatusBadge, GigBadges, UserBadge, reducedMotion, useCopyLink } from "./ui";
 import { WorkspaceBadge } from "./WorkspaceBadge";
 import { Icon } from "./icons";
@@ -23,13 +23,13 @@ import { onActivity } from "./live";
 const kindBadge: Record<Comment["kind"], [string, string] | null> = {
   comment: null,
   report: ["report", "#0090FF"],
-  question: ["question", "#E5484D"],
+  question: ["question", WAITING_COLOR],
   resume_request: ["resume request", "#8E4EC6"],
   system: ["system", "#8B8D98"],
 };
 
 const runColor: Record<string, string> = {
-  running: "#F76B15", done: "#46A758", needs_human: "#E5484D", error: "#E5484D", timeout: "#FFC53D", interrupted: "#8B8D98", parked: "#3E63DD",
+  running: "#F76B15", done: "#46A758", needs_human: WAITING_COLOR, error: "#E5484D", timeout: "#FFC53D", interrupted: "#8B8D98", parked: "#3E63DD",
 };
 
 const FULL_KEY = "gigg.panel.full";
