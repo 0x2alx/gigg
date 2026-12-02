@@ -32,6 +32,10 @@ type (
 		Gig    string         `json:"gig" jsonschema:"Gig id or key"`
 		Values map[string]any `json:"values" jsonschema:"Field id -> value (null clears); see list_fields"`
 	}
+	reorderFieldsArgs struct {
+		Workspace string  `json:"workspace,omitempty" jsonschema:"Workspace id or slug; omit to use your key's workspace"`
+		IDs       []int64 `json:"ids" jsonschema:"Every custom field id of the workspace (see list_fields), in the new order"`
+	}
 	useTemplateArgs struct {
 		Template int64  `json:"template" jsonschema:"Template id (see list_templates)"`
 		Project  int64  `json:"project" jsonschema:"Project id"`
@@ -123,6 +127,12 @@ func addItemTools(s *mcp.Server, p *access.Principal, call apiCall, ws func(stri
 					b = map[string]any{"ids": in.IDs}
 				}
 				return toolResult(call("POST", "/me/notifications/read", nil, b))
+			})
+	}
+	if has("workspace:write") && p.AllowedAnywhere("custom_fields") {
+		mcp.AddTool(s, &mcp.Tool{Name: "reorder_fields", Description: "Set the order of the workspace's custom fields: every field id, in the new order.", Annotations: rw("Reorder custom fields", false)},
+			func(ctx context.Context, _ *mcp.CallToolRequest, in reorderFieldsArgs) (*mcp.CallToolResult, any, error) {
+				return toolResult(call("POST", "/workspaces/"+ws(in.Workspace)+"/fields/reorder", nil, map[string]any{"ids": in.IDs}))
 			})
 	}
 	// ticking needs gigs:work and Work on gigs; adding and removing items gigs:write and Edit gigs

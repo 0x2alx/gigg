@@ -40,6 +40,34 @@ func (e *env) mcpSession(t *testing.T, srv *httptest.Server, tr authTransport) (
 	return c.Connect(context.Background(), &mcp.StreamableClientTransport{Endpoint: srv.URL, HTTPClient: &http.Client{Transport: tr}}, nil)
 }
 
+// mcpTools opens an MCP session with a key: a tool caller and the names of the tools it lists.
+func (e *env) mcpTools(t *testing.T, token string) (func(string, map[string]any) *mcp.CallToolResult, map[string]bool) {
+	t.Helper()
+	srv := e.mcpServer("internal")
+	t.Cleanup(srv.Close)
+	s, err := e.mcpSession(t, srv, authTransport{token: token})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	tools, err := s.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, tl := range tools.Tools {
+		names[tl.Name] = true
+	}
+	return func(name string, args map[string]any) *mcp.CallToolResult {
+		t.Helper()
+		r, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		return r
+	}, names
+}
+
 func text(r *mcp.CallToolResult) string {
 	var b strings.Builder
 	for _, c := range r.Content {

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -48,21 +47,8 @@ func scoutMCP(t *testing.T, e *env) func(string, map[string]any) *mcp.CallToolRe
 	if code, out, _ := e.req("PUT", fmt.Sprintf("/users/%d/access", e.ids["scout.user"]), `{"workspace_id":null,"overrides":{"recurring_gigs":true}}`, e.ada()); code != 200 {
 		t.Fatalf("grant: %d %s", code, out)
 	}
-	srv := e.mcpServer("internal")
-	t.Cleanup(srv.Close)
-	s, err := e.mcpSession(t, srv, authTransport{token: e.keys["scout"]})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = s.Close() })
-	return func(name string, args map[string]any) *mcp.CallToolResult {
-		t.Helper()
-		r, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: name, Arguments: args})
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		return r
-	}
+	call, _ := e.mcpTools(t, e.keys["scout"])
+	return call
 }
 
 // TestRecurringCreatePaused: "paused": true on create makes the recurring gig paused, over REST and MCP.

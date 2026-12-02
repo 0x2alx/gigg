@@ -99,6 +99,7 @@ There are no MCP tools for claiming gigs or recording runs; runners use the REST
 | `clone_gig` | `gigs:write`, `create_gigs` anywhere | `gig`, `project?`, `title?` | Copies a gig: its content, labels, assignees, dates, custom field values and checklist (unticked). |
 | `resume_gig` | `gigs:work` | `gig`, `comment_md?` | Asks for the gig's agent session to be resumed (records the request, moves the gig to todo; runs nothing). |
 | `set_custom_fields` | `gigs:write` | `gig`, `values` (field id -> value, `null` clears) | `PATCH /gigs/{gig}/custom`. |
+| `reorder_fields` | `workspace:write`, `custom_fields` anywhere | `workspace?`, `ids` (every field id of the workspace, in the new order) | `POST /workspaces/{ws}/fields/reorder`: sets the order of the workspace's custom fields (a missing, foreign or repeated id is a 422). |
 | `link_gigs` | `gigs:write`, `edit_gigs` anywhere | `gig`, `other`, `direction` (`blocks`, `blocked_by`, `relates`) | Adds a dependency. A blocked gig isn't claimed until its blockers are done. |
 | `unlink_gigs` | `gigs:write`, `edit_gigs` anywhere | `gig`, `other`, `direction` | Removes a dependency. |
 | `update_checklist` | `gigs:work` and `work_gigs` anywhere (ticking), or `gigs:write` and `edit_gigs` anywhere (adding, removing) | `gig`, `add?`, `check?`, `uncheck?`, `remove?` (item ids) | Applies the changes in that order and returns the checklist. Stops at the first failing step; each step needs its own permission. |
