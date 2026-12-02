@@ -20,7 +20,8 @@ export interface MetricPoint {
   cost_usd: number;
   tokens_in: number;
   tokens_out: number;
-  tokens_cache: number;
+  tokens_cache_read: number;
+  tokens_cache_write: number;
   errand_runs: number;
   errand_ok: number;
   errand_failed: number;
@@ -58,16 +59,25 @@ export interface MetricGroup {
   cost_usd: number;
   tokens_in: number;
   tokens_out: number;
-  tokens_cache: number;
+  tokens_cache_read: number;
+  tokens_cache_write: number;
   run_ms: number;
 }
 
+type TokenSplit = Pick<MetricGroup, "tokens_in" | "tokens_cache_read" | "tokens_cache_write">;
+
 // inputTokens: all the input a model read: the uncached part (tokens_in, as the runner reports
-// it) plus what came from or went into the prompt cache. With caching on, most input is cached,
-// so tokens_in alone looks far smaller than the output.
-export function inputTokens(t: { tokens_in: number; tokens_cache: number }): { total: number; cachedShare: number | null } {
-  const total = t.tokens_in + t.tokens_cache;
-  return { total, cachedShare: total ? t.tokens_cache / total : null };
+// it), what it wrote into the prompt cache and what it read back from it. fromCache is the share
+// read back from the cache (reused, not processed again); writes are new input, so they don't
+// count towards it.
+export function inputTokens(t: TokenSplit): { total: number; fromCache: number | null } {
+  const total = t.tokens_in + t.tokens_cache_read + t.tokens_cache_write;
+  return { total, fromCache: total ? t.tokens_cache_read / total : null };
+}
+
+// inputTitle: the split behind an input total, for its tooltip.
+export function inputTitle(t: TokenSplit): string {
+  return `${fmtCount(t.tokens_in)} uncached, ${fmtCount(t.tokens_cache_write)} written to the cache, ${fmtCount(t.tokens_cache_read)} read from the cache`;
 }
 
 export interface MetricsResult {
@@ -215,9 +225,14 @@ export function fmtDur(ms: number | null | undefined): string {
   return h % 24 ? `${d} d ${h % 24} h` : `${d} d`;
 }
 
-// fmtPct: a 0-1 rate as "83%"; "–" for none.
+// fmtPct: a 0-1 rate as "83%"; "–" for none. Near the ends it keeps one decimal and never rounds
+// onto 0% or 100%: 0.99999 is "99.9%", 0.0001 is "0.1%".
 export function fmtPct(r: number | null | undefined): string {
-  return r == null ? "–" : `${Math.round(r * 100)}%`;
+  if (r == null) return "–";
+  const p = r * 100;
+  if (p > 99.5 && p < 100) return `${(Math.floor(p * 10) / 10).toFixed(1)}%`;
+  if (p > 0 && p < 0.5) return `${(Math.ceil(p * 10) / 10).toFixed(1)}%`;
+  return `${Math.round(p)}%`;
 }
 
 // onTime: the share of recurring gigs done in time among those that finished or were missed.

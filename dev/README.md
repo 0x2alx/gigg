@@ -91,7 +91,7 @@ relative to `dev/`:
 A missing certificate, key or CA directory stops the run: Docker refuses it, Podman creates an empty
 directory in its place and fails to mount it ("not a directory"; remove that directory). The
 scenarios that want a fresh `e2e.sh` instance because they add gigs (`cards`, `batch`, `mobile`,
-`pass-extra`, `pass-metrics`) take at most one per loop, as the last name in `GIGG_SCENARIOS`.
+`pass-extra`, `pass-metrics`, `topbar`) take at most one per loop, as the last name in `GIGG_SCENARIOS`.
 
 ## A dev instance
 
@@ -151,7 +151,7 @@ podman run --rm --network gigg-dev -v "$PWD/dev/shot":/shot:ro -v "$PWD/out":/ou
   node /shot/run.js /shot/scenarios/batch.json /out/shots/batch
 ```
 
-`smoke.json` is the quick check (sign in, the board, a gig's panel, phone width; it needs one gig,
+`topbar.json` checks that the page scrolls up behind the transparent app bar (board at both widths, a sticky bar stopping just under it). `smoke.json` is the quick check (sign in, the board, a gig's panel, phone width; it needs one gig,
 which `dev/e2e.sh` leaves behind). `cards.json` checks the cards (the key in the top right corner, the gear and a done card's
 archive button always shown at the foot's start and level with its row within 1 px, a recurring card's badge and tint) at both widths in both built-in themes, and the **More filters** panel on the board and the table (it fits the window, the always-run filter works and is counted); run it on a fresh `e2e.sh` instance, since it adds gigs. `batch.json` (desktop) and `mobile.json` (phone width) are the
 longer regression scenarios (the gig panel, collapsed columns, live updates, the pages at phone width); they pass against the

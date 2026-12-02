@@ -134,7 +134,7 @@ func TestMetricsCounts(t *testing.T) {
 	}
 	day := func(i int) store.MetricBucket { return m.Buckets[i] } // 0 = 03-01
 	if d := day(1); d.Date != "2026-03-02" || d.GigsCreated != 3 || d.GigsDone != 2 || d.Runs != 2 || d.RunsDone != 1 || d.RunsError != 1 || d.CostUSD != 2 ||
-		d.TokensIn != 2000 || d.TokensOut != 400 || d.TokensCache != 10600 || d.RunMS != 90000 || d.ErrandRuns != 1 || d.ErrandOK != 1 || d.RecurringOnTime != 1 || d.CycleCount != 2 {
+		d.TokensIn != 2000 || d.TokensOut != 400 || d.TokensCacheRead != 10000 || d.TokensCacheWrite != 600 || d.RunMS != 90000 || d.ErrandRuns != 1 || d.ErrandOK != 1 || d.RecurringOnTime != 1 || d.CycleCount != 2 {
 		t.Errorf("03-02: %+v", d)
 	}
 	// the median of 11.5 h and 1 h
@@ -162,7 +162,7 @@ func TestMetricsCounts(t *testing.T) {
 		t.Errorf("rates: %+v", tt)
 	}
 	if len(m.ByAgent) != 1 || m.ByAgent[0].Name != "scout" || m.ByAgent[0].Runs != 3 || m.ByAgent[0].CostUSD != 2.25 ||
-		m.ByAgent[0].TokensIn != 3000 || m.ByAgent[0].TokensCache != 15900 {
+		m.ByAgent[0].TokensIn != 3000 || m.ByAgent[0].TokensCacheRead != 15000 || m.ByAgent[0].TokensCacheWrite != 900 {
 		t.Errorf("by agent: %+v", m.ByAgent)
 	}
 	if len(m.ByModel) != 2 || m.ByModel[0].Name != "sonnet" || m.ByModel[0].CostUSD != 1.75 || m.ByModel[1].Name != "opus" {

@@ -17,6 +17,7 @@ import {
   fmtDur,
   fmtPct,
   fmtUSD,
+  inputTitle,
   inputTokens,
   labelEvery,
   metricsApi,
@@ -188,7 +189,7 @@ export function MetricsPage() {
             <Tile label="Median cycle time" value={fmtDur(t.cycle_median_ms)} sub={t.cycle_count ? `created to done, ${fmtCount(t.cycle_count)} gigs` : "no gig done"} />
             <Tile label="Agent runs" value={fmtCount(t.runs)} sub={t.success_rate == null ? "none ended" : `${fmtPct(t.success_rate)} done, ${fmtPct(t.failure_rate)} failed, ${fmtPct(t.timeout_rate)} timed out`} />
             <Tile label="Run time" value={fmtDur(t.run_ms || null)} sub={t.run_avg_ms == null ? "no timed run" : `${fmtDur(t.run_avg_ms)} per run`} />
-            <Tile label="Cost" value={fmtUSD(t.cost_usd)} sub={`${fmtCount(inputTokens(t).total)} tokens in${inputTokens(t).cachedShare == null ? "" : ` (${fmtPct(inputTokens(t).cachedShare)} cached)`}, ${fmtCount(t.tokens_out)} out`} />
+            <Tile label="Cost" value={fmtUSD(t.cost_usd)} sub={`${fmtCount(inputTokens(t).total)} tokens in${inputTokens(t).fromCache == null ? "" : ` (${fmtPct(inputTokens(t).fromCache)} from cache)`}, ${fmtCount(t.tokens_out)} out`} />
             <Tile label="Errand runs" value={fmtCount(t.errand_runs)} sub={`${fmtCount(t.errand_failed + t.errand_timeout)} failed, ${fmtCount(t.errand_missed)} missed`} />
             <Tile label="Recurring on time" value={fmtPct(onTime(t))} sub={`${fmtCount(t.recurring_on_time)} on time, ${fmtCount(t.recurring_missed)} missed`} />
           </div>
@@ -295,9 +296,9 @@ function GroupTable({ title, first, rows, blank }: { title: string; first: strin
                   </td>
                   <td className="num">{fmtCount(r.runs)}</td>
                   <td className="num">{fmtUSD(r.cost_usd)}</td>
-                  <td className="num" title={`${fmtCount(r.tokens_in)} uncached, ${fmtCount(r.tokens_cache)} from the cache`}>
+                  <td className="num" title={inputTitle(r)}>
                     {fmtCount(inputTokens(r).total)}
-                    {inputTokens(r).cachedShare != null && <span className="mx-cached"> {fmtPct(inputTokens(r).cachedShare)} cached</span>}
+                    {inputTokens(r).fromCache != null && <span className="mx-cached"> {fmtPct(inputTokens(r).fromCache)} from cache</span>}
                   </td>
                   <td className="num">{fmtCount(r.tokens_out)}</td>
                 </tr>

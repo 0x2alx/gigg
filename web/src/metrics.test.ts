@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { addDays, bucketFor, bucketLabel, daysInRange, fmtCount, fmtDur, fmtUSD, inputTokens, labelEvery, metricsPath, niceMax, onTime, periodRange, today } from "./metrics";
+import { addDays, bucketFor, bucketLabel, daysInRange, fmtCount, fmtDur, fmtPct, fmtUSD, inputTokens, labelEvery, metricsPath, niceMax, onTime, periodRange, today } from "./metrics";
 
 describe("metrics helpers", () => {
-  it("counts cached input as input", () => {
-    expect(inputTokens({ tokens_in: 1000, tokens_cache: 9000 })).toEqual({ total: 10000, cachedShare: 0.9 });
-    expect(inputTokens({ tokens_in: 0, tokens_cache: 0 })).toEqual({ total: 0, cachedShare: null });
+  it("counts cached input as input, and only cache reads as from the cache", () => {
+    expect(inputTokens({ tokens_in: 500, tokens_cache_write: 500, tokens_cache_read: 9000 })).toEqual({ total: 10000, fromCache: 0.9 });
+    expect(inputTokens({ tokens_in: 0, tokens_cache_write: 0, tokens_cache_read: 0 })).toEqual({ total: 0, fromCache: null });
+  });
+  it("never rounds a share onto 0% or 100%", () => {
+    expect(fmtPct(0.99999)).toBe("99.9%");
+    expect(fmtPct(0.9962)).toBe("99.6%");
+    expect(fmtPct(0.994)).toBe("99%");
+    expect(fmtPct(1)).toBe("100%");
+    expect(fmtPct(0.00001)).toBe("0.1%");
+    expect(fmtPct(0)).toBe("0%");
+    expect(fmtPct(0.834)).toBe("83%");
+    expect(fmtPct(null)).toBe("–");
   });
   it("counts days of a range, both ends included", () => {
     expect(daysInRange("2026-03-01", "2026-03-01")).toBe(1);

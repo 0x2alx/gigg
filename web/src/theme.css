@@ -173,8 +173,9 @@ label { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(
 .login-brand { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem; }
 .login-mark { width: 6rem; height: 6rem; display: block; }
 
-/* Shell: the app bar on top, the page under it (only the page scrolls, so the bar stays put). */
-.shell { display: flex; flex-direction: column; height: 100%; }
+/* Shell: the page fills the window and scrolls; the app bar lies over its top edge (only the page scrolls,
+   so the bar stays put, and the page shows through it as it scrolls by). */
+.shell { display: flex; flex-direction: column; height: 100%; position: relative; }
 .brand {
   display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0;
   font-size: 1.2rem; font-weight: var(--weight-strong); color: var(--text); text-decoration: none;
@@ -875,7 +876,7 @@ label.inline select { width: auto; }
 .repeat .num { width: 4.2rem; }
 .repeat .time, .repeat .date { width: auto; max-width: 100%; }
 /* the 24-hour time box (TimeInput): room for "23:00" at any font size (16px on a phone): five tabular digits' worth plus the padding */
-.repeat .time[inputmode], .tp-grid .rf-c .time[inputmode] { width: calc(5ch + 2 * var(--ctl-px, 0.6rem) + 2px); font-variant-numeric: tabular-nums; }
+.time[inputmode], .tp-grid .rf-c .time[inputmode] { width: calc(5ch + 2 * var(--ctl-px, 0.6rem) + 2px); font-variant-numeric: tabular-nums; }
 /* a value out of range: the field is marked and says why on its own line under it */
 input[aria-invalid="true"] { border-color: var(--danger); }
 .wd-chips[aria-invalid="true"] .wd-chip:not(.on) { border-color: var(--danger); }
@@ -1233,7 +1234,7 @@ label.check input { width: auto; accent-color: var(--accent); }
 .notif-dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); margin-top: 0.45rem; }
 /* live updates gone for a while: a slim bar under the top bar (it stays until they are back) */
 .live-banner {
-  position: sticky; top: var(--topbar-h); z-index: 35; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  position: absolute; top: var(--topbar-h); left: 0; right: 0; z-index: 35; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
   gap: var(--sp-2) var(--sp-3); padding: 0.35rem var(--page-px); font-size: var(--fs-sm); text-align: center;
   background: color-mix(in srgb, var(--danger) 16%, var(--bg)); color: var(--text); border-bottom: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
 }
@@ -1351,7 +1352,7 @@ p.tp-desc-empty { cursor: default; border: 0; padding: 0; }
 .tp-props .tp-label { white-space: nowrap; } /* one line in every theme's font (Auto-archive) */
 .tp-props .tp-label, .tp-props .tp-value { min-height: 1.85rem; }
 .tp-props .tp-value > select, .tp-props .tp-value > input:not([type=checkbox]), .tp-props .tp-value select, .tp-props .tp-value input[type=date],
-.tp-props .tp-value input[type=time], .tp-props .tp-value input[type=text], .tp-props .tp-value textarea { font-size: var(--fs-sm); padding-block: 0.22rem; min-height: 0; }
+.tp-props .tp-value input[type=text], .tp-props .tp-value textarea { font-size: var(--fs-sm); padding-block: 0.22rem; min-height: 0; }
 .tp-props .tp-where > select { flex: 1 1 10rem; width: auto; }
 .tp-props .assignees { gap: 0.3rem; }
 .tp-props .assignee { font-size: var(--fs-xs); gap: var(--sp-2); padding: 0.08rem 0.5rem 0.08rem 0.12rem; }
@@ -1442,7 +1443,6 @@ p.tp-desc-empty { cursor: default; border: 0; padding: 0; }
 /* date + time pair (start, due, window) */
 .dt-input { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 0; max-width: 100%; }
 .dt-input input[type="date"] { flex: 0 1 10.5rem; width: 10.5rem; min-width: 0; }
-.dt-input input[type="time"] { flex: 0 1 9rem; width: 9rem; min-width: 0; }
 .dt-input input:disabled { opacity: 0.7; }
 .dt-clear { flex: none; }
 
@@ -1931,10 +1931,10 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 
 /* ======================================================================================================
    The app bar: the logo and the two pages on the left; New gig, New errand, the live pip, the inbox,
-   the bell and your picture (the account menu) on the right. Outside the scrolling page, so it stays.
+   the bell and your picture (the account menu) on the right. Laid over the scrolling page, so it stays.
    ====================================================================================================== */
 .appbar {
-  flex: none; position: relative; z-index: 40; /* over the gig panel (30), under popovers (45) */
+  position: absolute; top: 0; left: 0; right: 0; z-index: 40; /* over the gig panel (30), under popovers (45) */
   display: flex; align-items: center; gap: var(--sp-3); height: var(--topbar-h);
   padding: 0 var(--page-px); background: transparent; border-bottom: 1px solid var(--line);
 }
@@ -1973,8 +1973,12 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .account-menu .account-item.danger { color: var(--danger); }
 .account-sub { display: flex; flex-direction: column; gap: 1px; margin-left: 1.1rem; padding-left: 0.4rem; border-left: 1px solid var(--line); }
 .account-sub .account-item { padding-block: 0.32rem; font-size: var(--fs-sm); }
-/* sticky bars inside a page stick to its top edge, right under the app bar */
-.content { --content-pt: var(--sp-5); --below-topbar: calc(-1 * var(--content-pt)); padding-top: var(--content-pt); }
+/* the page starts under the app bar but scrolls up behind it; sticky bars inside a page stick right under
+   the bar (sticky offsets count from the padding edge), and anything scrolled into view lands below it */
+.content {
+  --content-pt: var(--sp-5); --below-topbar: calc(-1 * var(--content-pt));
+  padding-top: calc(var(--topbar-h) + var(--content-pt)); scroll-padding-top: var(--topbar-h);
+}
 .topbar-icon {
   position: relative; width: 2.3rem; height: 2.3rem; display: inline-grid; place-items: center; font-size: 1.15rem;
   border-radius: 999px; color: var(--muted); text-decoration: none;
@@ -2033,13 +2037,15 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .shortcuts-row dt { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.3rem; }
 .shortcuts-chord { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.15rem; }
 .shortcuts-row dd { margin: 0; }
-/* the avatar crop dialog: a fixed square the picture moves under, a circle showing the avatar's shape */
+/* the avatar crop dialog: a fixed square the picture moves under, a ring showing the avatar's shape (a
+   circle, or an agent's rounded square) */
 .crop { display: flex; flex-direction: column; gap: var(--sp-3); align-items: stretch; }
 .crop-box { position: relative; flex: none; align-self: center; overflow: hidden; border-radius: var(--radius-m); background: var(--low); touch-action: none; user-select: none; cursor: grab; }
 .crop-box:active { cursor: grabbing; }
 .crop-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .crop-box img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
 .crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 100vmax rgb(0 0 0 / 0.4); pointer-events: none; }
+.crop-ring.agent { border-radius: 28%; }
 .crop-zoom { display: flex; align-items: center; gap: var(--sp-2); align-self: center; width: min(280px, 100%); }
 .crop-zoom input[type="range"] { flex: 1; min-width: 0; }
 .modal-head > h2 { flex: 1; min-width: 0; }

@@ -24,7 +24,7 @@ The tiles add up the whole period:
 - **Median cycle time**: the middle value of the time from creation to done, for the gigs done in the period.
 - **Agent runs**, with the share that ended done, failed (error) and timed out. Runs still going or parked are left out of the shares.
 - **Run time**: all the runs' time, and the average per run.
-- **Cost** (USD) and **tokens**, as the agents report them. **Tokens in** is all the input a model read, cached or not, with the share that came from the prompt cache under it (hover for the split); with caching on, most input is cached.
+- **Cost** (USD) and **tokens**, as the agents report them. **Tokens in** is all the input a model read, cached or not. Under it, the share **from cache** is the input read back from the prompt cache: text the model had already seen in an earlier turn (the instructions, the conversation so far), reused instead of processed again, and billed at a fraction of the price. In a long agent run nearly every turn re-reads everything before it, so this share is usually above 99%. Input written into the cache for the first time is new input and doesn't count towards it; hover the number for the uncached, written and read split.
 - **Errand runs**, with failures and missed slots.
 - **Recurring on time**: of the recurring gigs whose window opened in the period, the share that were done in time. A gig whose window closed unfinished counts as missed.
 

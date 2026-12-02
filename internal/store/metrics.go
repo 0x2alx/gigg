@@ -58,10 +58,11 @@ type MetricPoint struct {
 	RunMS           int64 `json:"run_ms" doc:"Total time of the runs that have a duration"`
 	RunsTimed       int64 `json:"runs_timed" doc:"Runs that have a duration"`
 
-	CostUSD     float64 `json:"cost_usd"`
-	TokensIn    int64   `json:"tokens_in" doc:"Input tokens not read from or written to the cache"`
-	TokensOut   int64   `json:"tokens_out"`
-	TokensCache int64   `json:"tokens_cache" doc:"Cache reads and writes (the rest of the input)"`
+	CostUSD          float64 `json:"cost_usd"`
+	TokensIn         int64   `json:"tokens_in" doc:"Input tokens not read from or written to the cache"`
+	TokensOut        int64   `json:"tokens_out"`
+	TokensCacheRead  int64   `json:"tokens_cache_read" doc:"Input tokens read from the prompt cache"`
+	TokensCacheWrite int64   `json:"tokens_cache_write" doc:"Input tokens written to the prompt cache"`
 
 	ErrandRuns       int64 `json:"errand_runs" doc:"Errand runs recorded (including missed and skipped ones)"`
 	ErrandOK         int64 `json:"errand_ok"`
@@ -101,15 +102,16 @@ type MetricTotals struct {
 
 // MetricGroup is a row of the cost tables: runs, cost and tokens of one agent, model or project.
 type MetricGroup struct {
-	ID          int64   `json:"id,omitempty"`
-	Name        string  `json:"name" doc:"Agent username, model name (empty: not reported) or project key"`
-	Label       string  `json:"label,omitempty" doc:"Agent display name or project name"`
-	Runs        int64   `json:"runs"`
-	CostUSD     float64 `json:"cost_usd"`
-	TokensIn    int64   `json:"tokens_in" doc:"Input tokens not read from or written to the cache"`
-	TokensOut   int64   `json:"tokens_out"`
-	TokensCache int64   `json:"tokens_cache" doc:"Cache reads and writes (the rest of the input)"`
-	RunMS       int64   `json:"run_ms"`
+	ID               int64   `json:"id,omitempty"`
+	Name             string  `json:"name" doc:"Agent username, model name (empty: not reported) or project key"`
+	Label            string  `json:"label,omitempty" doc:"Agent display name or project name"`
+	Runs             int64   `json:"runs"`
+	CostUSD          float64 `json:"cost_usd"`
+	TokensIn         int64   `json:"tokens_in" doc:"Input tokens not read from or written to the cache"`
+	TokensOut        int64   `json:"tokens_out"`
+	TokensCacheRead  int64   `json:"tokens_cache_read" doc:"Input tokens read from the prompt cache"`
+	TokensCacheWrite int64   `json:"tokens_cache_write" doc:"Input tokens written to the prompt cache"`
+	RunMS            int64   `json:"run_ms"`
 }
 
 // MetricsResult is what GET /metrics returns.
@@ -378,7 +380,7 @@ func Metrics(ctx context.Context, db Q, q MetricsQuery) (*MetricsResult, error) 
 				count(*) FILTER (WHERE r.status = 'running'),
 				COALESCE(sum(r.duration_ms), 0), count(r.duration_ms), COALESCE(sum(r.cost_usd), 0),
 				COALESCE(sum(r.tokens_in), 0), COALESCE(sum(r.tokens_out), 0),
-				COALESCE(sum(COALESCE(r.tokens_cache_read, 0) + COALESCE(r.tokens_cache_write, 0)), 0)
+				COALESCE(sum(r.tokens_cache_read), 0), COALESCE(sum(r.tokens_cache_write), 0)
 				FROM b JOIN runs r ON r.started_at >= b.s AND r.started_at < b.e JOIN gigs g ON g.id = r.gig_id
 				WHERE 1 = 1`+where+` GROUP BY b.i`, c.args...)
 			if err != nil {
@@ -388,7 +390,7 @@ func Metrics(ctx context.Context, db Q, q MetricsQuery) (*MetricsResult, error) 
 				var i int
 				var p MetricPoint
 				if err := rows.Scan(&i, &p.Runs, &p.RunsDone, &p.RunsNeedsHuman, &p.RunsError, &p.RunsTimeout, &p.RunsInterrupted,
-					&p.RunsParked, &p.RunsRunning, &p.RunMS, &p.RunsTimed, &p.CostUSD, &p.TokensIn, &p.TokensOut, &p.TokensCache); err != nil {
+					&p.RunsParked, &p.RunsRunning, &p.RunMS, &p.RunsTimed, &p.CostUSD, &p.TokensIn, &p.TokensOut, &p.TokensCacheRead, &p.TokensCacheWrite); err != nil {
 					rows.Close()
 					return nil, err
 				}
@@ -406,7 +408,8 @@ func Metrics(ctx context.Context, db Q, q MetricsQuery) (*MetricsResult, error) 
 				bp.CostUSD += p.CostUSD
 				bp.TokensIn += p.TokensIn
 				bp.TokensOut += p.TokensOut
-				bp.TokensCache += p.TokensCache
+				bp.TokensCacheRead += p.TokensCacheRead
+				bp.TokensCacheWrite += p.TokensCacheWrite
 			}
 			if err := closeRows(rows); err != nil {
 				return nil, err
@@ -425,7 +428,7 @@ func Metrics(ctx context.Context, db Q, q MetricsQuery) (*MetricsResult, error) 
 					scanGroup(true), func(g *MetricGroup) { merge(projects, g.ID, g) }},
 			} {
 				rows, err := db.QueryContext(ctx, `SELECT `+g.sel+`, count(*), COALESCE(sum(r.cost_usd), 0), COALESCE(sum(r.tokens_in), 0),
-					COALESCE(sum(r.tokens_out), 0), COALESCE(sum(COALESCE(r.tokens_cache_read, 0) + COALESCE(r.tokens_cache_write, 0)), 0),
+					COALESCE(sum(r.tokens_out), 0), COALESCE(sum(r.tokens_cache_read), 0), COALESCE(sum(r.tokens_cache_write), 0),
 					COALESCE(sum(r.duration_ms), 0)
 					FROM runs r JOIN gigs g ON g.id = r.gig_id `+g.join+`
 					WHERE r.started_at >= ? AND r.started_at < ?`+where+` GROUP BY `+g.group,
@@ -530,7 +533,7 @@ func closeRows(rows interface {
 func scanGroup(withID bool) func(rows interface{ Scan(...any) error }) (*MetricGroup, error) {
 	return func(rows interface{ Scan(...any) error }) (*MetricGroup, error) {
 		var g MetricGroup
-		err := rows.Scan(&g.ID, &g.Name, &g.Label, &g.Runs, &g.CostUSD, &g.TokensIn, &g.TokensOut, &g.TokensCache, &g.RunMS)
+		err := rows.Scan(&g.ID, &g.Name, &g.Label, &g.Runs, &g.CostUSD, &g.TokensIn, &g.TokensOut, &g.TokensCacheRead, &g.TokensCacheWrite, &g.RunMS)
 		if !withID {
 			g.ID = 0
 		}
@@ -559,7 +562,8 @@ func addGroup(to, g *MetricGroup) {
 	to.CostUSD += g.CostUSD
 	to.TokensIn += g.TokensIn
 	to.TokensOut += g.TokensOut
-	to.TokensCache += g.TokensCache
+	to.TokensCacheRead += g.TokensCacheRead
+	to.TokensCacheWrite += g.TokensCacheWrite
 	to.RunMS += g.RunMS
 }
 
@@ -609,7 +613,8 @@ func addPoint(a, b *MetricPoint) {
 	a.CostUSD += b.CostUSD
 	a.TokensIn += b.TokensIn
 	a.TokensOut += b.TokensOut
-	a.TokensCache += b.TokensCache
+	a.TokensCacheRead += b.TokensCacheRead
+	a.TokensCacheWrite += b.TokensCacheWrite
 	a.ErrandRuns += b.ErrandRuns
 	a.ErrandOK += b.ErrandOK
 	a.ErrandFailed += b.ErrandFailed
