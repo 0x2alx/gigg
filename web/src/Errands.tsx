@@ -1030,7 +1030,10 @@ function ErrandEditor({ errand, template, choices, initialWs, initialProject = 0
             <input type="radio" name="output" checked={f.output === "gigg"} onChange={() => set({ output: "gigg" })} /> keep the last 64 KiB of each run here
           </label>
           <label className="check">
-            <input type="radio" name="output" checked={f.output === "host"} onChange={() => set({ output: "host" })} /> keep it on the agent's host only <span className="muted small">(for output that shouldn't leave it)</span>
+            <input type="radio" name="output" checked={f.output === "host"} onChange={() => set({ output: "host" })} />
+            <span>
+              keep it on the agent's host only <span className="muted small">(for output that shouldn't leave it)</span>
+            </span>
           </label>
         </fieldset>
         {!tplMode && (

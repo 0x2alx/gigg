@@ -298,7 +298,9 @@ function LaunchField() {
   return (
     <label className="check span2">
       <input type="checkbox" checked={launchOn(prefs)} onChange={(e) => setPref("launch_animation", e.target.checked ? undefined : false)} />
-      Play the launch animation after creating a gig or an errand <span className="muted small">(skipped when your system asks for less motion)</span>
+      <span>
+        Play the launch animation after creating a gig or an errand <span className="muted small">(skipped when your system asks for less motion)</span>
+      </span>
     </label>
   );
 }

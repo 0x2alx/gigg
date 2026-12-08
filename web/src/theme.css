@@ -445,7 +445,7 @@ a.pulse-item:hover { color: var(--text); }
 .run-badge .mono { text-transform: none; letter-spacing: 0; font-weight: var(--weight-body); color: var(--muted); }
 .run-running { --c: var(--ok); }
 .run-queued { --c: var(--accent); }
-.run-answer { --c: var(--accent); }
+.run-answer { --c: var(--waiting); }
 .run-failed { --c: var(--danger); }
 /* facts as small bordered chips with an icon (the due date) */
 .fact-chip {
@@ -886,8 +886,10 @@ label.inline { flex-direction: row; align-items: center; gap: 0.35rem; flex-wrap
 label.inline select { width: auto; }
 .repeat .num { width: 4.2rem; }
 .repeat .time, .repeat .date { width: auto; max-width: 100%; }
-/* the 24-hour time box (TimeInput): room for "23:00" at any font size (16px on a phone): five tabular digits' worth plus the padding */
-.time[inputmode], .tp-grid .rf-c .time[inputmode] { width: calc(5ch + 2 * var(--ctl-px, 0.6rem) + 2px); font-variant-numeric: tabular-nums; }
+/* the 24-hour time box (TimeInput): room for "23:00" (five tabular digits) and for its "HH:MM"
+   placeholder (wider letters, about 3.6em in a proportional font) at any font size (16px on a phone),
+   plus the padding */
+.time[inputmode], .tp-grid .rf-c .time[inputmode] { width: calc(max(5ch, 3.8em) + 2 * var(--ctl-px, 0.6rem) + 2px); font-variant-numeric: tabular-nums; }
 /* a value out of range: the field is marked and says why on its own line under it */
 input[aria-invalid="true"] { border-color: var(--danger); }
 .wd-chips[aria-invalid="true"] .wd-chip:not(.on) { border-color: var(--danger); }
@@ -901,6 +903,10 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .wd-chip.on { background: var(--selected); color: var(--text); border-color: var(--accent); font-weight: var(--weight-strong); }
 label.check { flex-direction: row; align-items: center; gap: 0.4rem; color: var(--muted); }
 label.check input { width: auto; accent-color: var(--accent); }
+/* a label whose words are one span (text and a note in brackets) wraps as one text beside its box,
+   the box level with the first line */
+label.check:has(> span) { align-items: flex-start; }
+label.check:has(> span) > input { margin-top: 0.2rem; }
 .repeat-preview { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
 .repeat-preview .pill { white-space: normal; }
 
@@ -964,7 +970,11 @@ label.check input { width: auto; accent-color: var(--accent); }
 .col-tab.has-match { color: var(--text); }
 .col-tab.has-match .count { background: var(--accent); color: var(--on-accent); font-weight: var(--weight-strong); }
 .col-tab.no-match:not(.on) { opacity: 0.6; }
-.col-tab-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+/* a two-word name ("Needs review") wraps to a second line rather than being cut; past two lines it ends in an ellipsis */
+.col-tab-name {
+  flex: 1; min-width: 0; text-align: left; line-height: 1.2; overflow-wrap: break-word;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
 .board-page .page-head { align-items: center; }
 .head-title { min-width: 0; }
 .head-title h1 { display: flex; align-items: center; }
@@ -1451,8 +1461,7 @@ p.tp-desc-empty { cursor: default; border: 0; padding: 0; }
 .bell-settings { display: flex; flex-direction: column; gap: var(--sp-3); }
 .bell-settings h2, .bell-settings p { margin: 0; }
 .bell-kinds { display: flex; flex-direction: column; gap: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line); }
-.bell-settings label.check { align-items: flex-start; color: var(--text); }
-.bell-settings label.check input { margin-top: 0.2rem; }
+.bell-settings label.check { color: var(--text); }
 .panel-full { left: 0; width: auto; box-shadow: none; }
 @container tpanel (min-width: 58rem) {
   .tp-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr); gap: 1.75rem; align-items: start; }
@@ -1467,9 +1476,11 @@ p.tp-desc-empty { cursor: default; border: 0; padding: 0; }
 @keyframes dirty-flash { 0%, 45% { box-shadow: 0 0 0 3px var(--danger); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .dirty-flash { animation: none; outline: 3px solid var(--danger); } }
 
-/* date + time pair (start, due, window) */
-.dt-input { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; min-width: 0; max-width: 100%; }
-.dt-input input[type="date"] { flex: 0 1 10.5rem; width: 10.5rem; min-width: 0; }
+/* date + time pair (start, due, window): one line while the date keeps room for its text (8.5em, in
+   its own font size); the date gives up its extra width (up to 10.5rem) before the time wraps under it */
+.dt-input { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; width: 100%; min-width: 0; }
+.dt-input input[type="date"] { flex: 1 1 8.5em; width: auto; max-width: 10.5rem; min-width: 0; }
+.dt-input .time { flex: none; }
 .dt-input input:disabled { opacity: 0.7; }
 .dt-clear { flex: none; }
 
@@ -2120,6 +2131,11 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
 .tp-grid .rf-c > select, .tp-grid .rf-pair > select { width: auto; max-width: 100%; }
 .tp-grid .rf-c .num { width: 4.2rem; }
 .tp-grid .rf-c .time, .tp-grid .rf-c .date { width: auto; max-width: 100%; }
+/* on a phone a repeat row's own select fills the row like every other form select (--field-w); a
+   pair ("the first Monday") stays inline */
+@media (max-width: 720px) {
+  .repeat .rf-c > select, .tp-grid .rf-c > select { width: min(100%, var(--field-w)); }
+}
 @container tpsec (max-width: 24rem) {
   .tp-grid .rf-l, .tp-grid .rf-c { grid-column: 1; }
   .tp-grid .rf-l { min-height: 0; margin-top: 0.4rem; }
@@ -2278,7 +2294,7 @@ h1 > .help-button, h1 > .count { margin-left: 0.5rem; vertical-align: middle; } 
   .errand-run-head { position: relative; padding-right: var(--sp-8); }
 }
 .errand-cmd-input { font-family: var(--mono); font-size: var(--fs-sm); }
-.errand-tz { width: 14rem; max-width: 100%; }
+.errand-tz { width: min(100%, var(--field-w)); }
 .errand-preview { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0 0; color: var(--muted); }
 .errand-opts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .errand-unsandbox .banner { margin-bottom: 0; }

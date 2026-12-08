@@ -41,7 +41,7 @@ The rules below apply to new and changed UI. Places where today's code still dif
   - in `theme.css`: the running-agent green, `--ok`, and the waiting amber, `--waiting` (the same value as `WAITING_COLOR`).
   - Text on these colours comes from `readableOn` or the badge mix (`--badge-mix`), never a guessed colour.
 - **Red** means a run that errored (the card's Failed block, the panel's error run), danger, blocked, overdue or missed, and Urgent priority.
-  - A gig that needs a person (the Waiting stage, an agent's question comment in the gig panel and in notifications, a run that ended needing a person) is amber (the card's **Needs answer** badge stays in the accent colour) (`WAITING_COLOR`, `--waiting`), in every theme, unless a project gives that status a colour of its own. Always run shares the amber; its badge is a bolt icon whose tooltip names it.
+  - A gig that needs a person (the Waiting stage, the card's **Needs answer** badge, an agent's question comment in the gig panel and in notifications, a run that ended needing a person) is amber (`WAITING_COLOR`, `--waiting`), in every theme, unless a project gives that status a colour of its own. Always run shares the amber; its badge is a bolt icon whose tooltip names it.
   - Don't add a new meaning to red.
 - **Scale tokens:** spacing (`--sp-*`), type sizes (`--fs-*`), control height (`--ctl-h`), radii (`--radius-*`, from the theme's corners), border width, control shape (`--ctl-r`, either corners or pill), and motion (`--dur-1..3`, `--ease`).
 - **Structural settings.** Two theme settings change structure, not colour:
