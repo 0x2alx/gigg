@@ -379,7 +379,7 @@ label { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(
 .pulse-item { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); text-decoration: none; }
 a.pulse-item:hover { color: var(--text); }
 .pulse-running { color: var(--text); }
-.pulse-answer .ico { color: var(--accent); }
+.pulse-answer .ico { color: var(--waiting); }
 .pulse-failed { color: var(--danger); }
 .pulse-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ok); flex: none; animation: gigg-pulse 1.6s ease-in-out infinite; }
 @keyframes gigg-pulse { 50% { opacity: 0.35; } }
@@ -1819,6 +1819,9 @@ label.vw-toggle { display: inline-flex; flex-direction: row; align-items: center
 .bf-ws { --c: var(--muted); }
 .bf-ws:hover { border-color: var(--c); box-shadow: 0 0 0.6rem color-mix(in srgb, var(--c) 60%, transparent); }
 .bf-ws.on { background: color-mix(in srgb, var(--c) 20%, var(--surface)); border-color: var(--c); box-shadow: 0 0 0.6rem color-mix(in srgb, var(--c) 65%, transparent); }
+/* a workspace's chip (all its projects) leads the row: its stack icon in the workspace colour, the name a step bolder */
+.bf-wsall { font-weight: var(--weight-strong); }
+.bf-chip.bf-wsall .ico { color: var(--c); }
 /* Filters: the fold button leads the row; folded, the filters that are on follow it as removable chips */
 .bf-fold {
   display: inline-flex; align-items: center; gap: 0.35rem; height: var(--ctl-h); padding: 0 0.55rem; font: inherit; font-size: var(--fs-base);

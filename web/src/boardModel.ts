@@ -194,9 +194,17 @@ export function shortcutProjects(tree: WorkspaceTree[]): ScopedProject[] {
   return tree.flatMap((ws) => ws.projects.filter((p) => !isMainProject(p)).map((project) => ({ ws, project })));
 }
 
-// removablePlaces: the picked items that have no shortcut chip (every picked workspace, and the picked
-// projects named "Main"), each as a chip with an x. Removing one is the same toggle as ticking it.
-export const removablePlaces = (tree: WorkspaceTree[], f: BoardFilter): PickedPlace[] => pickedPlaces(tree, f).filter((x) => !x.implied && (x.kind === "ws" || x.main));
+// shortcutWorkspaces: a chip per workspace at the start of the shortcut row, when there is more than one
+// (with just one, picking it shows the same as All).
+export const shortcutWorkspaces = (tree: WorkspaceTree[]): WorkspaceTree[] => (tree.length > 1 ? tree : []);
+
+// removablePlaces: the picked items that have no shortcut chip (the picked projects named "Main", and a
+// picked workspace when there are no workspace chips), each as a chip with an x. Removing one is the
+// same toggle as ticking it.
+export const removablePlaces = (tree: WorkspaceTree[], f: BoardFilter): PickedPlace[] => {
+  const wsChips = shortcutWorkspaces(tree).length > 0;
+  return pickedPlaces(tree, f).filter((x) => !x.implied && (x.kind === "ws" ? !wsChips : x.main));
+};
 
 // whereTree: the rows of the Where panel for a search text. Workspaces in order, each with its projects
 // (all of them: the picks add up across workspaces). A workspace whose name matches keeps all

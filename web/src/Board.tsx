@@ -19,6 +19,7 @@ import {
   removablePlaces,
   scope,
   shortcutProjects,
+  shortcutWorkspaces,
   statusColumns,
   type BoardColumn,
   type BoardFilter,
@@ -980,7 +981,8 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
 
 // BoardFilters: one toolbar row (search, Where: the workspaces and projects; More filters: assignee, label,
 // priority, recurring, always run and archived; Clear filters) and under it a row of shortcuts: a chip per
-// project not named "Main", and a removable chip for each other thing picked.
+// workspace (when there are several), a chip per project not named "Main", and a removable chip for each
+// other thing picked.
 function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end }: {
   filter: BoardFilter;
   setFilter: (f: BoardFilter) => void;
@@ -1008,9 +1010,10 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
   // the Where picker (only with something to choose), and the shortcut chips under the toolbar; the view
   // tools end the shortcut row when there is one (the fields row is full), else the toolbar
   const choose = tree.length > 1 || tree.some((w) => w.projects.length > 1);
+  const wsChips = shortcutWorkspaces(tree);
   const shortcuts = shortcutProjects(tree);
   const removable = removablePlaces(tree, filter);
-  const shortcutRow = shortcuts.length > 0 || removable.length > 0;
+  const shortcutRow = wsChips.length > 0 || shortcuts.length > 0 || removable.length > 0;
   // the picks add up: a workspace is all of it, a project just itself (see scope())
   const toggleWs = (slug: string) => setFilter({ ...filter, ws: filter.ws.includes(slug) ? filter.ws.filter((s) => s !== slug) : [...filter.ws, slug] });
   const toggleP = (id: number) => setFilter({ ...filter, p: filter.p.includes(id) ? filter.p.filter((x) => x !== id) : [...filter.p, id] });
@@ -1109,7 +1112,26 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
         {end && !shortcutRow && <div className="bf-end">{end}</div>}
       </div>
       {shortcutRow && (
-        <div className="bf-row bf-shortcuts" role="group" aria-label="Project shortcuts">
+        <div className="bf-row bf-shortcuts" role="group" aria-label="Workspace and project shortcuts">
+          {wsChips.map((w) => {
+            const on = filter.ws.includes(w.slug);
+            const c = colorFor(w.slug, w.color);
+            return (
+              <button
+                key={"ws:" + w.slug}
+                type="button"
+                className={"bf-chip bf-ws bf-wsall" + (on ? " on" : "")}
+                data-ws={w.slug}
+                aria-pressed={on}
+                style={{ "--c": c } as CSSProperties}
+                data-tip={`${w.name}: every project of the workspace`}
+                onClick={() => toggleWs(w.slug)}
+              >
+                <Icon name="layers" />
+                {w.name}
+              </button>
+            );
+          })}
           {shortcuts.map(({ ws, project: pr }) => {
             const implied = filter.ws.includes(ws.slug);
             const on = implied || filter.p.includes(pr.id);

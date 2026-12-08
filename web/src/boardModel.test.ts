@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Board, Category, Project, Gig } from "./api";
 import type { WorkspaceTree } from "./App";
-import { activeFilters, isFiltered, alwaysRunMatches, categoryColumns, EMPTY_FILTER, filterQuery, isMainProject, matches, moveToCategory, parseFilter, pickColumn, placeName, recurringMatches, removablePlaces, scope, shortcutProjects, statusColumns, whereLabel, whereTree, type BoardColumn } from "./boardModel";
+import { activeFilters, isFiltered, alwaysRunMatches, categoryColumns, EMPTY_FILTER, filterQuery, isMainProject, matches, moveToCategory, parseFilter, pickColumn, placeName, recurringMatches, removablePlaces, scope, shortcutProjects, shortcutWorkspaces, statusColumns, whereLabel, whereTree, type BoardColumn } from "./boardModel";
 
 const gig = (id: number, x: Partial<Gig> = {}): Gig =>
   ({ id, key: `K-${id}`, title: `gig ${id}`, description_md: "", priority: 0, due_at: null, assignees: [], labels: [], status_id: 0, status_name: "", status_category: "todo", ...x }) as Gig;
@@ -212,9 +212,16 @@ describe("the Where picker", () => {
   it("lists the picked items that have no shortcut", () => {
     expect(removablePlaces(places, EMPTY_FILTER)).toEqual([]);
     expect(removablePlaces(places, { ...EMPTY_FILTER, p: [2, 4] })).toEqual([]);
-    const got = removablePlaces(places, { ...EMPTY_FILTER, ws: ["meridian"], p: [3, 4] });
-    expect(got.map((x) => [x.kind, x.id, x.label])).toEqual([["ws", "meridian", "Meridian"]]); // its Main is in the workspace already
-    expect(removablePlaces(places, { ...EMPTY_FILTER, ws: ["gigg"], p: [3, 4] }).map((x) => [x.kind, x.id])).toEqual([["ws", "gigg"], ["p", 3]]);
+    // a picked workspace has its own chip; its Main is in the workspace already
+    expect(removablePlaces(places, { ...EMPTY_FILTER, ws: ["meridian"], p: [3, 4] })).toEqual([]);
+    expect(removablePlaces(places, { ...EMPTY_FILTER, ws: ["gigg"], p: [3, 4] }).map((x) => [x.kind, x.id])).toEqual([["p", 3]]);
+    // with one workspace there are no workspace chips, so a picked one is removable
+    const one = [places[0]!];
+    expect(removablePlaces(one, { ...EMPTY_FILTER, ws: ["gigg"] }).map((x) => [x.kind, x.id, x.label])).toEqual([["ws", "gigg", "gigg"]]);
+  });
+  it("gives a chip to each workspace when there is more than one", () => {
+    expect(shortcutWorkspaces(places).map((w) => w.slug)).toEqual(["gigg", "meridian"]);
+    expect(shortcutWorkspaces([places[0]!])).toEqual([]);
   });
   it("filters the tree by search: a project match keeps its workspace", () => {
     expect(whereTree(places, "").map((r) => [r.ws.slug, r.projects.length])).toEqual([["gigg", 2], ["meridian", 3]]);

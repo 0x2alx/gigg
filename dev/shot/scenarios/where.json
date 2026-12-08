@@ -62,11 +62,19 @@
    "expect": "Where: All"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
    "expect": [
     "Billing",
     "Scripts",
     "gigg"
+   ]
+  },
+  {
+   "eval": "(c => [c.length > 1, c.filter(e => e.getAttribute('aria-pressed') === 'true').length, c[0].compareDocumentPosition(document.querySelector('.bf-shortcuts .bf-chip:not(.bf-wsall)')) === Node.DOCUMENT_POSITION_FOLLOWING])([...document.querySelectorAll('.bf-shortcuts .bf-wsall')])",
+   "expect": [
+    true,
+    0,
+    true
    ]
   },
   {
@@ -117,7 +125,7 @@
    "expect": "Where: Scripts"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
    "expect": [
     "Billing",
     "Scripts*",
@@ -136,11 +144,19 @@
    "expect": "Where: All"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
    "expect": [
     "Billing",
     "Scripts",
     "gigg"
+   ]
+  },
+  {
+   "eval": "(c => [c.length > 1, c.filter(e => e.getAttribute('aria-pressed') === 'true').length, c[0].compareDocumentPosition(document.querySelector('.bf-shortcuts .bf-chip:not(.bf-wsall)')) === Node.DOCUMENT_POSITION_FOLLOWING])([...document.querySelectorAll('.bf-shortcuts .bf-wsall')])",
+   "expect": [
+    true,
+    0,
+    true
    ]
   },
   {
@@ -166,7 +182,7 @@
    "expect": "Where: Meridian / Main"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.getAttribute('aria-label') || e.textContent.trim())",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.getAttribute('aria-label') || e.textContent.trim())",
    "expect": [
     "Billing",
     "Scripts",
@@ -182,12 +198,17 @@
    "expect": "Where: Meridian"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => (e.getAttribute('aria-label') || e.textContent.trim()) + (e.disabled ? '!' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => (e.getAttribute('aria-label') || e.textContent.trim()) + (e.disabled ? '!' : ''))",
    "expect": [
     "Billing",
     "Scripts!",
-    "gigg",
-    "Remove Meridian"
+    "gigg"
+   ]
+  },
+  {
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-wsall')].filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.dataset.ws)",
+   "expect": [
+    "meridian"
    ]
   },
   {
@@ -205,7 +226,7 @@
    "press": "Escape"
   },
   {
-   "click": ".bf-shortcuts .bf-chip[aria-label='Remove Meridian']"
+   "click": ".bf-shortcuts .bf-wsall[data-ws='meridian']"
   },
   {
    "eval": "document.querySelector('.wp-button .wp-face').textContent",
@@ -213,6 +234,28 @@
   },
   {
    "click": ".bf-shortcuts .bf-chip[aria-label='Remove Meridian / Main']"
+  },
+  {
+   "eval": "document.querySelector('.wp-button .wp-face').textContent",
+   "expect": "Where: All"
+  },
+  {
+   "click": ".bf-shortcuts .bf-wsall[data-ws='meridian']"
+  },
+  {
+   "eval": "document.querySelector('.wp-button .wp-face').textContent",
+   "expect": "Where: Meridian"
+  },
+  {
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.disabled ? '!' : ''))",
+   "expect": [
+    "Billing",
+    "Scripts!",
+    "gigg"
+   ]
+  },
+  {
+   "click": ".bf-shortcuts .bf-wsall[data-ws='meridian']"
   },
   {
    "eval": "document.querySelector('.wp-button .wp-face').textContent",
@@ -248,12 +291,17 @@
    ]
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
    "expect": [
     "Billing*",
     "Scripts*",
-    "gigg",
-    "Atlas"
+    "gigg"
+   ]
+  },
+  {
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-wsall')].filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.dataset.ws)",
+   "expect": [
+    "atlas"
    ]
   },
   {
@@ -346,11 +394,19 @@
    "expect": "Where: All"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
    "expect": [
     "Billing",
     "Scripts",
     "gigg"
+   ]
+  },
+  {
+   "eval": "(c => [c.length > 1, c.filter(e => e.getAttribute('aria-pressed') === 'true').length, c[0].compareDocumentPosition(document.querySelector('.bf-shortcuts .bf-chip:not(.bf-wsall)')) === Node.DOCUMENT_POSITION_FOLLOWING])([...document.querySelectorAll('.bf-shortcuts .bf-wsall')])",
+   "expect": [
+    true,
+    0,
+    true
    ]
   },
   {
@@ -401,7 +457,7 @@
    "expect": "Where: Scripts"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
    "expect": [
     "Billing",
     "Scripts*",
@@ -420,11 +476,19 @@
    "expect": "Where: All"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
    "expect": [
     "Billing",
     "Scripts",
     "gigg"
+   ]
+  },
+  {
+   "eval": "(c => [c.length > 1, c.filter(e => e.getAttribute('aria-pressed') === 'true').length, c[0].compareDocumentPosition(document.querySelector('.bf-shortcuts .bf-chip:not(.bf-wsall)')) === Node.DOCUMENT_POSITION_FOLLOWING])([...document.querySelectorAll('.bf-shortcuts .bf-wsall')])",
+   "expect": [
+    true,
+    0,
+    true
    ]
   },
   {
@@ -450,7 +514,7 @@
    "expect": "Where: Meridian / Main"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.getAttribute('aria-label') || e.textContent.trim())",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.getAttribute('aria-label') || e.textContent.trim())",
    "expect": [
     "Billing",
     "Scripts",
@@ -466,12 +530,17 @@
    "expect": "Where: Meridian"
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => (e.getAttribute('aria-label') || e.textContent.trim()) + (e.disabled ? '!' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => (e.getAttribute('aria-label') || e.textContent.trim()) + (e.disabled ? '!' : ''))",
    "expect": [
     "Billing",
     "Scripts!",
-    "gigg",
-    "Remove Meridian"
+    "gigg"
+   ]
+  },
+  {
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-wsall')].filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.dataset.ws)",
+   "expect": [
+    "meridian"
    ]
   },
   {
@@ -489,7 +558,7 @@
    "press": "Escape"
   },
   {
-   "click": ".bf-shortcuts .bf-chip[aria-label='Remove Meridian']"
+   "click": ".bf-shortcuts .bf-wsall[data-ws='meridian']"
   },
   {
    "eval": "document.querySelector('.wp-button .wp-face').textContent",
@@ -497,6 +566,28 @@
   },
   {
    "click": ".bf-shortcuts .bf-chip[aria-label='Remove Meridian / Main']"
+  },
+  {
+   "eval": "document.querySelector('.wp-button .wp-face').textContent",
+   "expect": "Where: All"
+  },
+  {
+   "click": ".bf-shortcuts .bf-wsall[data-ws='meridian']"
+  },
+  {
+   "eval": "document.querySelector('.wp-button .wp-face').textContent",
+   "expect": "Where: Meridian"
+  },
+  {
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.disabled ? '!' : ''))",
+   "expect": [
+    "Billing",
+    "Scripts!",
+    "gigg"
+   ]
+  },
+  {
+   "click": ".bf-shortcuts .bf-wsall[data-ws='meridian']"
   },
   {
    "eval": "document.querySelector('.wp-button .wp-face').textContent",
@@ -532,12 +623,17 @@
    ]
   },
   {
-   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-chip:not(.bf-wsall)')].map(e => e.textContent.trim() + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))",
    "expect": [
     "Billing*",
     "Scripts*",
-    "gigg",
-    "Atlas"
+    "gigg"
+   ]
+  },
+  {
+   "eval": "[...document.querySelectorAll('.bf-shortcuts .bf-wsall')].filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.dataset.ws)",
+   "expect": [
+    "atlas"
    ]
   },
   {
