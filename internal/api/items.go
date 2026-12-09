@@ -193,6 +193,9 @@ func (a *API) registerItems() {
 					from, to = o, t
 				}
 			}
+			if err := canBlock(p, to, t, kind); err != nil {
+				return nil, err
+			}
 			if del {
 				err = store.RemoveRelation(ctx, tx, p.Actor(), from, to, t, kind)
 			} else {
@@ -955,4 +958,14 @@ func archiveOp(arch bool) gigOp {
 		return opEdit
 	}
 	return opGuarded
+}
+
+// canBlock: a "blocks" link whose blocked side is the other gig (not the one being changed) decides
+// whether that gig can be claimed, so adding or removing it is a change to that gig too: it needs Edit
+// gigs there. Links that block only the changed gig, and "relates" links, need just a view of the other.
+func canBlock(p *access.Principal, blocked, changed *store.Gig, kind string) error {
+	if kind != "blocks" || blocked.ID == changed.ID {
+		return nil
+	}
+	return requireIn(p, blocked.WorkspaceID, blocked.ProjectID, access.Editor, "gigs:write")
 }

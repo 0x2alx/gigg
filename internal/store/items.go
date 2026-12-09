@@ -98,7 +98,7 @@ func Blocks(ctx context.Context, q Q, from, to int64) (bool, error) {
 
 // AddRelation links from -> to, in one workspace or across two (the caller checked it may see both
 // and edit `changed`, one of the two). Blocking cycles are refused, across workspaces too. The
-// activity entry goes on `changed`, with the link as seen from it.
+// activity entry goes on `changed` (and, across workspaces, on the other gig too), with the link as seen from each.
 func AddRelation(ctx context.Context, q Q, a Actor, from, to, changed *Gig, kind string) error {
 	if kind != "blocks" && kind != "relates" {
 		return Invalid("kind is blocks or relates")
@@ -136,17 +136,31 @@ func RemoveRelation(ctx context.Context, q Q, a Actor, from, to, changed *Gig, k
 // relationActivity records a link change on the changed gig, in its workspace: "to" names the other
 // gig (to_id lets a reader who can't see it get it redacted), "kind" is seen from the changed gig
 // (blocks, blocked_by or relates).
+// A link across workspaces is also recorded on the other gig, in its workspace, so the people there
+// can see who linked their gig and when.
 func relationActivity(ctx context.Context, q Q, a Actor, action string, from, to, changed *Gig, kind string) error {
-	other, dir := to, kind
-	if changed.ID == to.ID {
-		other = from
-		if kind == "blocks" {
-			dir = "blocked_by"
+	entry := func(g *Gig) error {
+		other, dir := to, kind
+		if g.ID == to.ID {
+			other = from
+			if kind == "blocks" {
+				dir = "blocked_by"
+			}
 		}
+		_, err := Activity(ctx, q, a, &g.WorkspaceID, &g.ProjectID, action, "gig", g.ID,
+			map[string]any{"to": other.Key, "to_id": other.ID, "kind": dir})
+		return err
 	}
-	_, err := Activity(ctx, q, a, &changed.WorkspaceID, &changed.ProjectID, action, "gig", changed.ID,
-		map[string]any{"to": other.Key, "to_id": other.ID, "kind": dir})
-	return err
+	if err := entry(changed); err != nil {
+		return err
+	}
+	if from.WorkspaceID == to.WorkspaceID {
+		return nil
+	}
+	if changed.ID == from.ID {
+		return entry(to)
+	}
+	return entry(from)
 }
 
 // ---------------------------------------------------------------- checklists

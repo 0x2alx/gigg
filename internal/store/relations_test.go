@@ -8,7 +8,7 @@ import (
 )
 
 // TestRelationsAcrossWorkspaces: a link may join gigs of two workspaces; a blocker in the other
-// workspace counts, a cycle through both is refused, the activity entry goes on the changed gig (in
+// workspace counts, a cycle through both is refused, the activity entry goes on both gigs (each in
 // its workspace, with the link seen from it), and Redact leaves nothing of the other side but
 // whether it blocks and is open.
 func TestRelationsAcrossWorkspaces(t *testing.T) {
@@ -33,14 +33,35 @@ func TestRelationsAcrossWorkspaces(t *testing.T) {
 	if got := f.get(t, held.ID); got.BlockedBy != 1 {
 		t.Fatalf("blocked_by = %d, want 1 (blocker in another workspace)", got.BlockedBy)
 	}
-	var ws int64
-	var action, data string
-	must(t, f.s.R.QueryRow(`SELECT workspace_id, action, data FROM activity WHERE action = 'relation.added' ORDER BY id DESC LIMIT 1`).Scan(&ws, &action, &data))
-	var d map[string]any
-	_ = json.Unmarshal([]byte(data), &d)
-	if ws != held.WorkspaceID || d["kind"] != "blocked_by" || d["to"] != blocker.Key || d["to_id"] != float64(blocker.ID) {
-		t.Fatalf("activity on ws %d (want %d): %s", ws, held.WorkspaceID, data)
+	// across workspaces the link is recorded on both gigs, each in its workspace, seen from it
+	both := func(action string) {
+		t.Helper()
+		rows, err := f.s.R.Query(`SELECT workspace_id, entity_id, data FROM activity WHERE action = ? ORDER BY id`, action)
+		must(t, err)
+		defer rows.Close()
+		want := map[int64][3]any{
+			held.ID:    {held.WorkspaceID, "blocked_by", blocker},
+			blocker.ID: {blocker.WorkspaceID, "blocks", held},
+		}
+		seen := 0
+		for rows.Next() {
+			var ws, gig int64
+			var data string
+			must(t, rows.Scan(&ws, &gig, &data))
+			var d map[string]any
+			_ = json.Unmarshal([]byte(data), &d)
+			w, ok := want[gig]
+			other := w[2].(*Gig)
+			if !ok || ws != w[0] || d["kind"] != w[1] || d["to"] != other.Key || d["to_id"] != float64(other.ID) {
+				t.Fatalf("%s on gig %d, ws %d: %s", action, gig, ws, data)
+			}
+			seen++
+		}
+		if seen != 2 {
+			t.Fatalf("%s: %d entries, want one per gig", action, seen)
+		}
 	}
+	both("relation.added")
 
 	// the reverse link would close a cycle across the two workspaces
 	err := f.s.Tx(f.ctx, func(tx *sql.Tx) error { return AddRelation(f.ctx, tx, f.a, held, blocker, blocker, "blocks") })
@@ -66,13 +87,9 @@ func TestRelationsAcrossWorkspaces(t *testing.T) {
 		t.Fatalf("redacted blocked gig: %+v", r)
 	}
 
-	// removing it records on the changed gig too
+	// removing it records on both gigs too
 	f.tx(t, func(tx *sql.Tx) error { return RemoveRelation(f.ctx, tx, f.a, blocker, held, blocker, "blocks") })
-	must(t, f.s.R.QueryRow(`SELECT workspace_id, data FROM activity WHERE action = 'relation.removed' ORDER BY id DESC LIMIT 1`).Scan(&ws, &data))
-	_ = json.Unmarshal([]byte(data), &d)
-	if ws != blocker.WorkspaceID || d["kind"] != "blocks" || d["to"] != held.Key {
-		t.Fatalf("removal activity on ws %d: %s", ws, data)
-	}
+	both("relation.removed")
 	if got := f.get(t, held.ID); got.BlockedBy != 0 {
 		t.Fatalf("blocked_by = %d after unlinking", got.BlockedBy)
 	}

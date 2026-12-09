@@ -99,6 +99,37 @@ func TestCrossWorkspaceLinks(t *testing.T) {
 		t.Fatalf("cycle across workspaces: %d %s", code, out)
 	}
 
+	// deny: making the atlas gig blocked is a change to it, and bob only views atlas; a relates link
+	// and a link that blocks only his own gig need just the view
+	if code, out, _ := e.req("POST", S+"/relations", fmt.Sprintf(`{"gig":"%d","direction":"blocks"}`, ag.ID), bob); code != 403 {
+		t.Fatalf("bob blocks a gig he only views: %d %s", code, out)
+	}
+	if code, out, _ := e.req("POST", fmt.Sprintf("/projects/%d/gigs", e.ids["scout.p2"]), fmt.Sprintf(`{"title":"blocks atlas","relations":[{"gig":"%d","direction":"blocks"}]}`, ag.ID), bob); code != 403 {
+		t.Fatalf("bob creates a gig blocking one he only views: %d %s", code, out)
+	}
+	code, out, _ = e.req("POST", S+"/relations", fmt.Sprintf(`{"gig":"%d","direction":"relates"}`, ag.ID), bob)
+	e.ok(code, out, 200)
+	csrf := map[string]string{"X-Gigg-CSRF": "1"}
+	code, out, _ = e.reqH("DELETE", S+fmt.Sprintf("/relations?gig=%d&direction=relates", ag.ID), "", bob, csrf)
+	e.ok(code, out, 200)
+	// ... and he can't remove a block on the atlas gig either: only who edits it can
+	code, out, _ = e.req("POST", fmt.Sprintf("/projects/%d/gigs", e.ids["scout.p2"]), `{"title":"held atlas"}`, ada)
+	e.ok(code, out, 201)
+	var hold store.Gig
+	_ = json.Unmarshal(out, &hold)
+	code, out, _ = e.req("POST", A+"/relations", fmt.Sprintf(`{"gig":"%d","direction":"blocked_by"}`, hold.ID), ada)
+	e.ok(code, out, 200)
+	if code, out, _ := e.reqH("DELETE", fmt.Sprintf("/gigs/%d/relations?gig=%d&direction=blocks", hold.ID, ag.ID), "", bob, csrf); code != 403 {
+		t.Fatalf("bob unblocks a gig he only views: %d %s", code, out)
+	}
+	code, out, _ = e.reqH("DELETE", fmt.Sprintf("/gigs/%d/relations?gig=%d&direction=blocks", hold.ID, ag.ID), "", ada, csrf)
+	e.ok(code, out, 200)
+	// a link across workspaces is in both gigs' history, so the other workspace sees who linked it
+	_, out, _ = e.req("GET", A+"/activity", "", ada)
+	if !strings.Contains(string(out), `"relation.added"`) || !strings.Contains(string(out), `"kind":"blocks"`) || !strings.Contains(string(out), fmt.Sprintf(`"to_id":%d`, sg)) {
+		t.Fatalf("atlas gig history: %s", out)
+	}
+
 	// scout's key sees the scout gig only: the blocker is hidden but still blocks
 	code, out, _ = e.req("GET", S+"/relations", "", scout)
 	var rel struct {
@@ -185,7 +216,6 @@ func TestCrossWorkspaceLinks(t *testing.T) {
 	}
 	leaks("relations after losing access", string(out))
 	// ... and he can no longer unlink it, with the answer for a gig that isn't there
-	csrf := map[string]string{"X-Gigg-CSRF": "1"}
 	if code, out, _ := e.reqH("DELETE", S+fmt.Sprintf("/relations?gig=%d&direction=blocked_by", ag.ID), "", bob, csrf); code != 422 {
 		t.Fatalf("unlink after losing access: %d %s", code, out)
 	}
@@ -201,5 +231,43 @@ func TestCrossWorkspaceLinks(t *testing.T) {
 	}
 	if _, out, _ := e.req("GET", S, "", ada); !strings.Contains(string(out), `"blocked_by":0`) {
 		t.Fatalf("still blocked after the blocker was deleted: %s", out)
+	}
+}
+
+// TestOldLinkEntryRedacted: link entries written before links could cross workspaces have no to_id;
+// the key they name is resolved in the entry's workspace and hidden from a reader who can't see it.
+func TestOldLinkEntryRedacted(t *testing.T) {
+	e := newEnv(t)
+	ada := e.ada()
+	ctx := context.Background()
+	code, out, _ := e.req("POST", fmt.Sprintf("/projects/%d/gigs", e.ids["scout.p2"]), `{"title":"side gig"}`, ada)
+	e.ok(code, out, 201)
+	var side store.Gig
+	_ = json.Unmarshal(out, &side)
+	main, err := store.GetGig(ctx, e.st.R, e.ids["scout.gig"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.st.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := store.Activity(ctx, tx, store.Actor{UserID: e.ids["ada"]}, &side.WorkspaceID, &side.ProjectID, "relation.added", "gig", side.ID,
+			map[string]any{"to": main.Key, "kind": "blocks"})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	body := fmt.Sprintf(`{"name":"narrow","user_id":%d,"reach":["scout/%d"],"scopes":["workspace:read","gigs:read","comments:read"]}`, e.ids["scout.user"], e.ids["scout.p2"])
+	code, out, _ = e.req("POST", "/keys", body, ada)
+	e.ok(code, out, 201)
+	var kc KeyCreated
+	_ = json.Unmarshal(out, &kc)
+	narrow := cred{token: kc.Token, listener: "main"}
+	path := fmt.Sprintf("/gigs/%d/activity", side.ID)
+	_, out, _ = e.req("GET", path, "", narrow)
+	if strings.Contains(string(out), `"to":"`+main.Key+`"`) || !strings.Contains(string(out), `"hidden":true`) {
+		t.Fatalf("old entry for a narrowed key: %s", out)
+	}
+	_, out, _ = e.req("GET", path, "", ada)
+	if !strings.Contains(string(out), `"to":"`+main.Key+`"`) {
+		t.Fatalf("old entry for the admin: %s", out)
 	}
 }

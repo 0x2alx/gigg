@@ -700,7 +700,9 @@ func (a *API) redactFeed(ctx context.Context, p *access.Principal, items []Activ
 
 // redactLinks: a link entry (relation.added, relation.removed) names the other gig, which may be in a
 // workspace or project the reader can't see; then its key goes and the entry says "hidden". Entries
-// without to_id (written before links could cross workspaces) are left as they are.
+// without to_id (written before links could cross workspaces) name a gig of the entry's own gig's
+// workspace by key: that key is looked up there, and one that doesn't resolve to a single gig the
+// reader sees is redacted too.
 func (a *API) redactLinks(ctx context.Context, p *access.Principal, items []ActivityItem) {
 	sees := map[int64]bool{}
 	for i := range items {
@@ -711,12 +713,16 @@ func (a *API) redactLinks(ctx context.Context, p *access.Principal, items []Acti
 		if !ok {
 			continue
 		}
-		f, ok := m["to_id"].(float64)
-		if !ok {
-			continue
+		var id int64
+		if f, ok := m["to_id"].(float64); ok {
+			id = int64(f)
+		} else {
+			id = a.oldLinkTarget(ctx, items[i].EntityID, m["to"])
 		}
-		id := int64(f)
 		ok, known := sees[id]
+		if id == 0 {
+			ok, known = false, true
+		}
 		if !known {
 			o, err := store.GetGig(ctx, a.st.R, id)
 			ok = err == nil && p.SeesProject(o.WorkspaceID, o.ProjectID)
@@ -727,6 +733,24 @@ func (a *API) redactLinks(ctx context.Context, p *access.Principal, items []Acti
 			m["to"], m["hidden"] = "", true
 		}
 	}
+}
+
+// oldLinkTarget: the gig an old link entry (no to_id) names, resolved by its key within the workspace
+// of the entry's own gig (links were in one workspace then); 0 when that doesn't give exactly one.
+func (a *API) oldLinkTarget(ctx context.Context, entity *int64, to any) int64 {
+	key, _ := to.(string)
+	if entity == nil || key == "" {
+		return 0
+	}
+	g, err := store.GetGig(ctx, a.st.R, *entity)
+	if err != nil {
+		return 0
+	}
+	ids, err := store.GigIDsByKey(ctx, a.st.R, key, []int64{g.WorkspaceID})
+	if err != nil || len(ids) != 1 {
+		return 0
+	}
+	return ids[0]
 }
 
 // redactDeleted removes the old text of deleted and edited comments from activity entries (admins see it).

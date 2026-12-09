@@ -250,10 +250,14 @@ The row with `workspace_id` 0 is the all-workspaces level: what a new workspace 
 
 A dependency (`blocks`, `blocked_by`, `relates`) may link gigs of two workspaces. Adding or removing
 one needs `edit_gigs` on the gig being changed (the one in the request path) and a view of the other
-gig, wherever it is; through a key, the key's reach must include both. When the caller can't see the
-other gig, the answer is the same as for a gig that doesn't exist (422, "no such gig"), so a key can't
-learn anything about a place it can't reach. Blocking cycles are refused across workspaces too. The
-activity entry goes on the changed gig, in its workspace.
+gig, wherever it is; through a key, the key's reach must include both. A link that makes the *other*
+gig blocked ("this gig blocks that one") decides when that gig can be claimed, so it is a change to
+that gig too: adding or removing it also needs `edit_gigs` there. Depending on a gig you only view
+("blocked by", "relates") needs just the view. When the caller can't see the other gig, the answer is
+the same as for a gig that doesn't exist (422, "no such gig"), so a key can't learn anything about a
+place it can't reach. Blocking cycles are refused across workspaces too; a refused cycle can tell you
+that a chain of gigs you can't see joins two of yours. The activity entry goes on the changed gig, and
+for a link across workspaces on the other gig too, each in its own workspace.
 
 Anyone who sees only one of the two gigs gets the other as a hidden entry: no id, key, title, status
 or workspace (`hidden: true` in `GET /gigs/{id}/relations` and the MCP `list_relations`; the key is

@@ -487,6 +487,9 @@ func (a *API) registerGigs() {
 						from, to = o, t
 					}
 				}
+				if err := canBlock(p, to, t, kind); err != nil {
+					return err
+				}
 				if err := store.AddRelation(ctx, tx, p.Actor(), from, to, t, kind); err != nil {
 					return err
 				}
