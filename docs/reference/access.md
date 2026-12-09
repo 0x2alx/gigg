@@ -246,6 +246,23 @@ workspace, and for each project with a rule of its own, with the level each answ
 `default`).
 The row with `workspace_id` 0 is the all-workspaces level: what a new workspace starts with.
 
+### Dependencies across workspaces
+
+A dependency (`blocks`, `blocked_by`, `relates`) may link gigs of two workspaces. Adding or removing
+one needs `edit_gigs` on the gig being changed (the one in the request path) and a view of the other
+gig, wherever it is; through a key, the key's reach must include both. When the caller can't see the
+other gig, the answer is the same as for a gig that doesn't exist (422, "no such gig"), so a key can't
+learn anything about a place it can't reach. Blocking cycles are refused across workspaces too. The
+activity entry goes on the changed gig, in its workspace.
+
+Anyone who sees only one of the two gigs gets the other as a hidden entry: no id, key, title, status
+or workspace (`hidden: true` in `GET /gigs/{id}/relations` and the MCP `list_relations`; the key is
+also removed from that link's activity entries). A hidden gig that blocks the one shown still counts
+in `blocked_by`, the `blocked` filter and claims, and says whether it is open. Losing access to a
+workspace later turns its gigs into hidden entries; a deleted gig's links go away. Without a view of
+the other workspace there is no way to link to it: its owner can share the project instead (a
+project rule).
+
 ### Setting rules
 
 | How | What |

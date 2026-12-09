@@ -235,7 +235,11 @@ export interface Relation {
   title: string; // the other gig's title
   status_name: string; // the other gig's status
   status_category: Category;
+  workspace_id: number; // the other gig's workspace (0 when hidden)
   created_at: number;
+  // the other gig is one you can't see: its id is 0 and its key, title and status are empty; open is
+  // told only when it blocks this gig
+  hidden?: boolean;
 }
 
 export type RelationDirection = "blocks" | "blocked_by" | "relates";

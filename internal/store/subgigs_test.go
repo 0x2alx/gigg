@@ -39,7 +39,7 @@ func TestSubgigBlocksParent(t *testing.T) {
 	}
 	// a blocking subgig can't block its own blocker: no cycle through a dependency
 	f.tx(t, func(tx *sql.Tx) error {
-		if err := AddRelation(f.ctx, tx, f.a, parent, gate, "blocks"); err == nil {
+		if err := AddRelation(f.ctx, tx, f.a, parent, gate, parent, "blocks"); err == nil {
 			t.Fatal("a cycle through blocks_parent was allowed")
 		}
 		return nil
@@ -169,7 +169,7 @@ func TestSubgigGateTrashAndArchive(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := AddRelation(f.ctx, tx, f.a, parent, g, "blocks"); err == nil {
+		if err := AddRelation(f.ctx, tx, f.a, parent, g, parent, "blocks"); err == nil {
 			t.Fatal("a cycle through a trashed blocking subgig was allowed")
 		}
 		_, err = TrashGig(f.ctx, tx, f.a, g, true)

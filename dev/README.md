@@ -163,7 +163,10 @@ on a fresh `e2e.sh` instance (the metrics shots want its run); the pages load wi
 their event streams open. `viewer.json` checks the attachment viewer: stepping by buttons, keys and swipe
 across images and text files, wheel and pinch zoom, drag pan, double-click and double tap, fullscreen and
 the Esc order, and stepping through a description's images, at 1440 and 390 px; it creates its own gig, so
-it runs on any instance. Besides clicks and keys, a scenario can send real mouse input (`"mouse"`: move,
+it runs on any instance. `deps-crossws.json` checks a dependency across workspaces: the admin sees
+both gigs in the panel, then a member of one workspace only sees the blocked card's badge and the
+panel's "a gig you can't see" entry (no key, title or button), at 1440 and 390 px; it adds a
+workspace, gigs and a user, so run it on its own fresh instance (`run ui` without `--no-deps`). Besides clicks and keys, a scenario can send real mouse input (`"mouse"`: move,
 down, up, click, dblclick, wheel) and multi-finger touch (`"touch"`: start, move, end); see the top of
 `run.js`. The
 documentation's screenshots come from a demo instance; see `dev/demo/README.md`.

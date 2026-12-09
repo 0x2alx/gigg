@@ -31,7 +31,7 @@ func items[T any](xs []T) *itemsOut[T] {
 type relationIn struct {
 	ID   string `path:"id" doc:"Gig id or key"`
 	Body struct {
-		Gig       string `json:"gig" doc:"The other gig (id or key, same workspace)"`
+		Gig       string `json:"gig" doc:"The other gig (id or key), in any workspace you can see"`
 		Direction string `json:"direction" enum:"blocks,blocked_by,relates" doc:"blocks: this gig blocks the other; blocked_by: the other blocks this one"`
 	}
 }
@@ -167,21 +167,18 @@ func (a *API) registerItems() {
 		if err != nil {
 			return nil, err
 		}
-		// the other side may be in a project this key can't see: leave it out
-		vis := rs[:0]
-		for _, r := range rs {
-			other := r.To
-			if other == t.ID {
-				other = r.From
-			}
-			if o, err := store.GetGig(ctx, a.st.R, other); err == nil && p.SeesProject(o.WorkspaceID, o.ProjectID) {
-				vis = append(vis, r)
+		// the other side may be in a workspace or project the caller can't see: a redacted entry
+		for i := range rs {
+			if o, err := store.GetGig(ctx, a.st.R, rs[i].OtherID(t.ID)); err != nil || !p.SeesProject(o.WorkspaceID, o.ProjectID) {
+				rs[i].Redact(t.ID)
 			}
 		}
-		return items(vis), nil
+		return items(rs), nil
 	})
 	link := func(ctx context.Context, id, other, dir string, del bool) (*gigOut, error) {
 		return a.withGigOp(ctx, id, "", access.Editor, "gigs:write", opGuarded, func(tx *sql.Tx, p *access.Principal, t *store.Gig, _ int64) (*store.Gig, error) {
+			// the other gig may be in another workspace; one the caller can't see gets the same answer
+			// as one that isn't there, so a key can't probe other workspaces
 			o, err := a.gig(ctx, p, other)
 			if err != nil {
 				return nil, store.Invalid("no such gig %q", other)
@@ -197,9 +194,9 @@ func (a *API) registerItems() {
 				}
 			}
 			if del {
-				err = store.RemoveRelation(ctx, tx, p.Actor(), from, to, kind)
+				err = store.RemoveRelation(ctx, tx, p.Actor(), from, to, t, kind)
 			} else {
-				err = store.AddRelation(ctx, tx, p.Actor(), from, to, kind)
+				err = store.AddRelation(ctx, tx, p.Actor(), from, to, t, kind)
 			}
 			if err != nil {
 				return nil, err

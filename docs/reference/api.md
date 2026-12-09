@@ -437,8 +437,8 @@ in [access.md](access.md).
 | POST | `/projects/{p}/archive-done` | Archive done and cancelled gigs finished more than N days ago (`older_than_days`); `category` (`done` or `cancelled`) limits it to one. |
 | POST | `/gigs/{id}/resume` | Ask for the gig's agent session to be resumed (records the request, moves the gig to todo). |
 | GET | `/gigs/{id}/activity` | A gig's history (old values included). |
-| GET | `/gigs/{id}/relations` | Gigs this one blocks, is blocked by, or relates to, each with its `status_name` and `status_category`. |
-| POST | `/gigs/{id}/relations` | Link two gigs (`blocks`, `blocked_by`, `relates`). |
+| GET | `/gigs/{id}/relations` | Gigs this one blocks, is blocked by, or relates to, each with its `status_name`, `status_category` and `workspace_id`. A gig you can't see comes with `hidden: true`, its id 0 and no key, title, status or workspace (`open` only when it blocks this gig). |
+| POST | `/gigs/{id}/relations` | Link two gigs (`blocks`, `blocked_by`, `relates`), in one workspace or across two: needs `edit_gigs` on this gig and a view of the other (see [access.md](access.md#dependencies-across-workspaces)). |
 | DELETE | `/gigs/{id}/relations` | Unlink two gigs (`?gig=...&direction=...`). |
 | GET | `/gigs/{id}/checklist` | A gig's checklist. |
 | POST | `/gigs/{id}/checklist` | Append checklist items. |

@@ -16,19 +16,42 @@ import (
 
 // ---------------------------------------------------------------- relations
 
-// Relation links two gigs of one workspace: From blocks To, or they relate.
+// Relation links two gigs, of one workspace or of two: From blocks To, or they relate.
 type Relation struct {
-	From    int64  `json:"from_gig_id"`
+	From    int64  `json:"from_gig_id" doc:"0 when that side is hidden"`
 	FromKey string `json:"from_key"`
-	To      int64  `json:"to_gig_id"`
+	To      int64  `json:"to_gig_id" doc:"0 when that side is hidden"`
 	ToKey   string `json:"to_key"`
 	Kind    string `json:"kind"`
-	Open    bool   `json:"open" doc:"The other gig is not done or cancelled"`
+	Open    bool   `json:"open" doc:"The other gig is not done or cancelled (for a hidden gig: only told when it blocks this one)"`
 	Title   string `json:"title" doc:"The other gig's title"`
 	// the other gig's status, as gigs name theirs (status_name, status_category)
 	StatusName     string `json:"status_name" doc:"The other gig's status"`
 	StatusCategory string `json:"status_category" doc:"The other gig's status category"`
+	WorkspaceID    int64  `json:"workspace_id" doc:"The other gig's workspace (0 when hidden)"`
 	CreatedAt      int64  `json:"created_at"`
+	Hidden         bool   `json:"hidden,omitempty" doc:"The other gig is one the caller can't see: its id, key, title and status are left out"`
+}
+
+// OtherID is the id of the gig on the other side from gig.
+func (r *Relation) OtherID(gig int64) int64 {
+	if r.From == gig {
+		return r.To
+	}
+	return r.From
+}
+
+// Redact hides the other side (seen from gig): a gig the caller can't see. It still says whether
+// that gig blocks this one and is open, so a Blocked count is never a mystery.
+func (r *Relation) Redact(gig int64) {
+	blocker := r.To == gig && r.Kind == "blocks"
+	if r.From == gig {
+		r.To, r.ToKey = 0, ""
+	} else {
+		r.From, r.FromKey = 0, ""
+	}
+	r.Title, r.StatusName, r.StatusCategory, r.WorkspaceID, r.Hidden = "", "", "", 0, true
+	r.Open = blocker && r.Open
 }
 
 // GigRelations lists the relations touching a gig (the other side's title and state included).
@@ -36,12 +59,13 @@ func GigRelations(ctx context.Context, q Q, gig int64) ([]Relation, error) {
 	rows, err := q.QueryContext(ctx, `SELECT r.from_gig_id, pf.key || '-' || f.number, r.to_gig_id, pt.key || '-' || t.number, r.kind, r.created_at,
 		CASE WHEN r.from_gig_id = ? THEN t.title ELSE f.title END,
 		CASE WHEN r.from_gig_id = ? THEN st.name ELSE sf.name END,
-		CASE WHEN r.from_gig_id = ? THEN st.category ELSE sf.category END
+		CASE WHEN r.from_gig_id = ? THEN st.category ELSE sf.category END,
+		CASE WHEN r.from_gig_id = ? THEN t.workspace_id ELSE f.workspace_id END
 		FROM gig_relations r
 		JOIN gigs f ON f.id = r.from_gig_id JOIN projects pf ON pf.id = f.project_id JOIN statuses sf ON sf.id = f.status_id
 		JOIN gigs t ON t.id = r.to_gig_id JOIN projects pt ON pt.id = t.project_id JOIN statuses st ON st.id = t.status_id
 		WHERE (r.from_gig_id = ? OR r.to_gig_id = ?) AND f.deleted_at IS NULL AND t.deleted_at IS NULL
-		ORDER BY r.created_at`, gig, gig, gig, gig, gig)
+		ORDER BY r.created_at`, gig, gig, gig, gig, gig, gig)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +73,7 @@ func GigRelations(ctx context.Context, q Q, gig int64) ([]Relation, error) {
 	out := []Relation{}
 	for rows.Next() {
 		var r Relation
-		if err := rows.Scan(&r.From, &r.FromKey, &r.To, &r.ToKey, &r.Kind, &r.CreatedAt, &r.Title, &r.StatusName, &r.StatusCategory); err != nil {
+		if err := rows.Scan(&r.From, &r.FromKey, &r.To, &r.ToKey, &r.Kind, &r.CreatedAt, &r.Title, &r.StatusName, &r.StatusCategory, &r.WorkspaceID); err != nil {
 			return nil, err
 		}
 		cat := r.StatusCategory
@@ -72,16 +96,15 @@ func Blocks(ctx context.Context, q Q, from, to int64) (bool, error) {
 	return n > 0, err
 }
 
-// AddRelation links from -> to. Both gigs must be in one workspace; blocking cycles are refused.
-func AddRelation(ctx context.Context, q Q, a Actor, from, to *Gig, kind string) error {
+// AddRelation links from -> to, in one workspace or across two (the caller checked it may see both
+// and edit `changed`, one of the two). Blocking cycles are refused, across workspaces too. The
+// activity entry goes on `changed`, with the link as seen from it.
+func AddRelation(ctx context.Context, q Q, a Actor, from, to, changed *Gig, kind string) error {
 	if kind != "blocks" && kind != "relates" {
 		return Invalid("kind is blocks or relates")
 	}
 	if from.ID == to.ID {
 		return Invalid("a gig can't be linked to itself")
-	}
-	if from.WorkspaceID != to.WorkspaceID {
-		return Invalid("both gigs must be in the same workspace")
 	}
 	if kind == "blocks" {
 		// would `to` (transitively) block `from`? then this closes a cycle
@@ -95,12 +118,11 @@ func AddRelation(ctx context.Context, q Q, a Actor, from, to *Gig, kind string) 
 		from.WorkspaceID, from.ID, to.ID, kind, a.UserID, Now()); err != nil {
 		return err
 	}
-	_, err := Activity(ctx, q, a, &from.WorkspaceID, &from.ProjectID, "relation.added", "gig", from.ID, map[string]any{"to": to.Key, "kind": kind})
-	return err
+	return relationActivity(ctx, q, a, "relation.added", from, to, changed, kind)
 }
 
-// RemoveRelation unlinks from -> to.
-func RemoveRelation(ctx context.Context, q Q, a Actor, from, to *Gig, kind string) error {
+// RemoveRelation unlinks from -> to (the activity entry goes on `changed`, as for AddRelation).
+func RemoveRelation(ctx context.Context, q Q, a Actor, from, to, changed *Gig, kind string) error {
 	res, err := q.ExecContext(ctx, `DELETE FROM gig_relations WHERE from_gig_id = ? AND to_gig_id = ? AND kind = ?`, from.ID, to.ID, kind)
 	if err != nil {
 		return err
@@ -108,7 +130,22 @@ func RemoveRelation(ctx context.Context, q Q, a Actor, from, to *Gig, kind strin
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	_, err = Activity(ctx, q, a, &from.WorkspaceID, &from.ProjectID, "relation.removed", "gig", from.ID, map[string]any{"to": to.Key, "kind": kind})
+	return relationActivity(ctx, q, a, "relation.removed", from, to, changed, kind)
+}
+
+// relationActivity records a link change on the changed gig, in its workspace: "to" names the other
+// gig (to_id lets a reader who can't see it get it redacted), "kind" is seen from the changed gig
+// (blocks, blocked_by or relates).
+func relationActivity(ctx context.Context, q Q, a Actor, action string, from, to, changed *Gig, kind string) error {
+	other, dir := to, kind
+	if changed.ID == to.ID {
+		other = from
+		if kind == "blocks" {
+			dir = "blocked_by"
+		}
+	}
+	_, err := Activity(ctx, q, a, &changed.WorkspaceID, &changed.ProjectID, action, "gig", changed.ID,
+		map[string]any{"to": other.Key, "to_id": other.ID, "kind": dir})
 	return err
 }
 

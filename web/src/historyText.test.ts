@@ -34,6 +34,10 @@ group("history lines", () => {
     expect(say("gig.moved", { from_status: "Doing", to_status: "Done" })).toBe("moved it from Doing to Done");
     expect(say("gig.moved", { from_status: "To-Do", to_status: "To-Do", new_key: "OPS-4" })).toBe("moved it to another project (now OPS-4)");
     expect(say("relation.added", { to: "GIG-4", kind: "blocks" })).toBe("linked it: blocks GIG-4");
+    expect(say("relation.added", { to: "GIG-5", to_id: 5, kind: "blocked_by" })).toBe("linked it: blocked by GIG-5");
+    // a link to a gig the reader can't see comes redacted: no key, and it says so
+    expect(say("relation.added", { to: "", hidden: true, kind: "blocked_by" })).toBe("linked it: blocked by a gig you can't see");
+    expect(say("relation.removed", { to: "", hidden: true, kind: "relates" })).toBe("removed the link to a gig you can't see");
     expect(say("checklist.added", { items: ["a", "b"] })).toBe("added 2 checklist items");
     expect(say("run.finished", { status: "needs_review" })).toBe("finished an agent run (needs review)");
     expect(say("gig.custom", { Team: "Backend" })).toBe("set Team");

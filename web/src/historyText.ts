@@ -122,10 +122,11 @@ export function describe(it: Pick<ActivityItem, "action" | "data">, users: Map<n
     }
     case "gig.resume_requested":
       return "asked the agent to continue";
+    // kind is seen from this gig (blocks, blocked_by, relates); hidden: the other gig is one you can't see
     case "relation.added":
-      return `linked it: ${RELATION[str(d?.kind)] ?? str(d?.kind).replace(/_/g, " ")} ${str(d?.to)}`;
+      return `linked it: ${RELATION[str(d?.kind)] ?? str(d?.kind).replace(/_/g, " ")} ${d?.hidden ? "a gig you can't see" : str(d?.to)}`;
     case "relation.removed":
-      return `removed the link to ${str(d?.to)}`;
+      return `removed the link to ${d?.hidden ? "a gig you can't see" : str(d?.to)}`;
     case "checklist.added": {
       const n = Array.isArray(d?.items) ? d.items.length : 1;
       return n === 1 ? "added a checklist item" : `added ${n} checklist items`;

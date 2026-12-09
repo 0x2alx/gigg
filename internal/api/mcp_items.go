@@ -18,7 +18,7 @@ import (
 type (
 	linkArgs struct {
 		Gig       string `json:"gig" jsonschema:"Gig id or key"`
-		Other     string `json:"other" jsonschema:"The other gig (id or key, same workspace)"`
+		Other     string `json:"other" jsonschema:"The other gig (id or key), in any workspace you can see"`
 		Direction string `json:"direction" jsonschema:"blocks (gig blocks other), blocked_by (other blocks gig) or relates"`
 	}
 	checklistArgs struct {
@@ -89,7 +89,7 @@ func addItemTools(s *mcp.Server, p *access.Principal, call apiCall, ws func(stri
 	t := url.PathEscape
 	has := p.HasScope
 	if has("gigs:read") {
-		mcp.AddTool(s, &mcp.Tool{Name: "list_relations", Description: "A gig's dependencies: what blocks it, what it blocks, related gigs (with open/done state).", Annotations: ro("List relations")},
+		mcp.AddTool(s, &mcp.Tool{Name: "list_relations", Description: "A gig's dependencies: what blocks it, what it blocks, related gigs (with open/done state). A gig you can't see comes as hidden, without id, key, title or status.", Annotations: ro("List relations")},
 			func(ctx context.Context, _ *mcp.CallToolRequest, in gigArg) (*mcp.CallToolResult, any, error) {
 				return toolResult(call("GET", "/gigs/"+t(in.Gig)+"/relations", nil, nil))
 			})

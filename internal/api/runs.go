@@ -475,7 +475,7 @@ func (a *API) registerRuns() {
 		}
 		out := &activityOut{}
 		out.Body.Items, err = a.activity(ctx, where, args, in.BeforeID, in.Limit)
-		redactFeed(p, out.Body.Items)
+		a.redactFeed(ctx, p, out.Body.Items)
 		return out, storeErr(err)
 	})
 	huma.Register(a.h, huma.Operation{OperationID: "audit", Method: "GET", Path: "/audit", Tags: []string{"admin"},
@@ -681,8 +681,10 @@ func (a *API) activity(ctx context.Context, where string, args []any, beforeID i
 
 // redactFeed narrows workspace activity to what the reader may see elsewhere: the old text of deleted
 // and edited comments only for instance admins; errand entries' content (commands, descriptions, the
-// changes recorded) only with errands:read, which the errands themselves need.
-func redactFeed(p *access.Principal, items []ActivityItem) {
+// changes recorded) only with errands:read, which the errands themselves need; a linked gig only
+// when the reader can see it (redactLinks).
+func (a *API) redactFeed(ctx context.Context, p *access.Principal, items []ActivityItem) {
+	a.redactLinks(ctx, p, items)
 	if !p.IsInstanceAdmin() {
 		redactDeleted(items)
 	}
@@ -692,6 +694,37 @@ func redactFeed(p *access.Principal, items []ActivityItem) {
 	for i := range items {
 		if items[i].EntityType == "errand" || items[i].EntityType == "errand_template" {
 			items[i].Data = map[string]any{}
+		}
+	}
+}
+
+// redactLinks: a link entry (relation.added, relation.removed) names the other gig, which may be in a
+// workspace or project the reader can't see; then its key goes and the entry says "hidden". Entries
+// without to_id (written before links could cross workspaces) are left as they are.
+func (a *API) redactLinks(ctx context.Context, p *access.Principal, items []ActivityItem) {
+	sees := map[int64]bool{}
+	for i := range items {
+		if items[i].Action != "relation.added" && items[i].Action != "relation.removed" {
+			continue
+		}
+		m, ok := items[i].Data.(map[string]any)
+		if !ok {
+			continue
+		}
+		f, ok := m["to_id"].(float64)
+		if !ok {
+			continue
+		}
+		id := int64(f)
+		ok, known := sees[id]
+		if !known {
+			o, err := store.GetGig(ctx, a.st.R, id)
+			ok = err == nil && p.SeesProject(o.WorkspaceID, o.ProjectID)
+			sees[id] = ok
+		}
+		if !ok {
+			delete(m, "to_id")
+			m["to"], m["hidden"] = "", true
 		}
 	}
 }

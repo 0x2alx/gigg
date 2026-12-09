@@ -80,7 +80,7 @@ func (a *API) registerFeed() {
 			if len(items) > limit {
 				items, out.More = items[:limit], true
 			}
-			redactFeed(p, items)
+			a.redactFeed(ctx, p, items)
 			out.Items, out.NextAfterID = items, after
 			if len(items) > 0 {
 				out.NextAfterID = items[len(items)-1].ID
@@ -289,7 +289,7 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 				}
 				return false
 			}
-			redactFeed(p, items)
+			a.redactFeed(ctx, p, items)
 			if len(items) > 0 && !write(func() error {
 				for _, it := range items {
 					b, _ := json.Marshal(it)

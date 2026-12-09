@@ -78,7 +78,7 @@ There are no MCP tools for claiming gigs or recording runs; runners use the REST
 | `get_gig` | `gigs:read` | `gig`, `comments?` | One gig; with `comments: true` (and `comments:read`) returns `{"gig": ..., "comments": ...}`. |
 | `list_runs` | `gigs:read` | `gig` | The gig's runs (sessions, status, cost), newest first. |
 | `list_comments` | `comments:read` | `gig`, `since_id?` | Comments with author facts, oldest first. |
-| `list_relations` | `gigs:read` | `gig` | What blocks the gig, what it blocks, related gigs. |
+| `list_relations` | `gigs:read` | `gig` | What blocks the gig, what it blocks, related gigs. A gig you can't see comes as `hidden`, without id, key, title or status. |
 | `get_checklist` | `gigs:read` | `gig` | Checklist items (ids, text, done). |
 | `list_fields` | `gigs:read` | `workspace?` | Custom fields (ids, kinds, options). |
 | `list_templates` | `gigs:read` | `workspace?`, `project?` | Templates you can create gigs from. |
@@ -100,7 +100,7 @@ There are no MCP tools for claiming gigs or recording runs; runners use the REST
 | `resume_gig` | `gigs:work` | `gig`, `comment_md?` | Asks for the gig's agent session to be resumed (records the request, moves the gig to todo; runs nothing). |
 | `set_custom_fields` | `gigs:write` | `gig`, `values` (field id -> value, `null` clears) | `PATCH /gigs/{gig}/custom`. |
 | `reorder_fields` | `workspace:write`, `custom_fields` anywhere | `workspace?`, `ids` (every field id of the workspace, in the new order) | `POST /workspaces/{ws}/fields/reorder`: sets the order of the workspace's custom fields (a missing, foreign or repeated id is a 422). |
-| `link_gigs` | `gigs:write`, `edit_gigs` anywhere | `gig`, `other`, `direction` (`blocks`, `blocked_by`, `relates`) | Adds a dependency. A blocked gig isn't claimed until its blockers are done. |
+| `link_gigs` | `gigs:write`, `edit_gigs` anywhere | `gig`, `other`, `direction` (`blocks`, `blocked_by`, `relates`) | Adds a dependency, also to a gig of another workspace you can see. A blocked gig isn't claimed until its blockers are done. |
 | `unlink_gigs` | `gigs:write`, `edit_gigs` anywhere | `gig`, `other`, `direction` | Removes a dependency. |
 | `update_checklist` | `gigs:work` and `work_gigs` anywhere (ticking), or `gigs:write` and `edit_gigs` anywhere (adding, removing) | `gig`, `add?`, `check?`, `uncheck?`, `remove?` (item ids) | Applies the changes in that order and returns the checklist. Stops at the first failing step; each step needs its own permission. |
 | `archive_gig` | `gigs:write`, `archive_gigs` anywhere | `gig`, `restore?` | Archives a gig, or unarchives it with `restore: true`. |

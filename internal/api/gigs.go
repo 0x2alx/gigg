@@ -487,7 +487,7 @@ func (a *API) registerGigs() {
 						from, to = o, t
 					}
 				}
-				if err := store.AddRelation(ctx, tx, p.Actor(), from, to, kind); err != nil {
+				if err := store.AddRelation(ctx, tx, p.Actor(), from, to, t, kind); err != nil {
 					return err
 				}
 			}
@@ -752,6 +752,7 @@ func (a *API) registerGigs() {
 			return nil, err
 		}
 		items, err := a.activity(ctx, store.GigHistoryWhere, []any{t.ID, t.ID}, 0, 500)
+		a.redactLinks(ctx, p, items)
 		if !p.IsInstanceAdmin() {
 			redactDeleted(items)
 		}

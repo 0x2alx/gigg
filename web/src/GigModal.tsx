@@ -37,7 +37,7 @@ export function GigModal({ ws: ws0, projectId, statuses, labels, choices, schedu
   onClose: () => void;
   onCreated: (message?: string) => void;
 }) {
-  const { users, members, me } = useApp();
+  const { users, members, me, tree } = useApp();
   const tpl = template && template !== "new" ? template : null;
   const tplMode = !!template;
   const editing = !!schedule;
@@ -180,13 +180,13 @@ export function GigModal({ ws: ws0, projectId, statuses, labels, choices, schedu
     };
   }, [ws.id, ws.slug, ws0.id, labelKey]);
   // moving to another workspace: its fields, templates and schedules differ, and only its members can be
-  // assigned (custom values, the picked template and schedule are cleared; assignees kept where they can)
+  // assigned (custom values, the picked template and schedule are cleared; assignees kept where they can;
+  // dependencies stay, since they may link gigs of any workspace)
   const lastWs = useRef(ws.id);
   useEffect(() => {
     if (lastWs.current === ws.id) return;
     lastWs.current = ws.id;
     setCustom({});
-    setDeps([]);
     setPicked(null);
     setPickedSchedule(null);
     const ok = new Set(assignable(users, members.get(ws.id) ?? []).map((u) => u.id));
@@ -665,7 +665,7 @@ export function GigModal({ ws: ws0, projectId, statuses, labels, choices, schedu
           }
           rightSecs={
             <>
-              {single && canRelations && <DependenciesDraft wsId={ws.id} items={deps} onChange={setDeps} />}
+              {single && canRelations && <DependenciesDraft wsId={ws.id} tree={tree} items={deps} onChange={setDeps} />}
               {!shared && <FieldsDraft fields={fields} values={custom} onChange={setCustom} />}
             </>
           }

@@ -4,6 +4,8 @@
 // the same way: the property groups (PropGroup of Rows) and the folding boxes (Section).
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, type Category, type ChecklistItem, type CustomField, type Relation, type RelationDirection, type Gig, type TemplateSubgig } from "./api";
+import type { WorkspaceTree } from "./App";
+import { gigsAcross } from "./views/viewsApi";
 import { formatCustom, fromInput, moveAfter, progress, reorder, splitLines, toInput } from "./items";
 import { CATEGORY_COLOR } from "./theme";
 import { EffortSelect, MinutesSelect, ModelInput, TIMEOUT_CHOICES, ToolsInput, type RunSettings } from "./runsettings";
@@ -714,6 +716,8 @@ interface Dep {
   status_category?: Category;
   dir: RelationDirection; // seen from this gig
   subgig?: boolean; // an open subgig that blocks its parent (not a link: untick it in Subgigs)
+  ws?: number; // the other gig's workspace
+  hidden?: boolean; // a gig you can't see: no id, key, title or status (open only when it blocks this one)
 }
 
 export function splitRelations(gigId: number, rels: Relation[]): Record<RelationDirection, Dep[]> {
@@ -723,10 +727,13 @@ export function splitRelations(gigId: number, rels: Relation[]): Record<Relation
     const other = fromMe ? r.to_gig_id : r.from_gig_id;
     const key = fromMe ? r.to_key : r.from_key;
     const dir: RelationDirection = r.kind === "relates" ? "relates" : fromMe ? "blocks" : "blocked_by";
-    out[dir].push({ other, key, title: r.title, open: r.open, status_name: r.status_name, status_category: r.status_category, dir });
+    out[dir].push({ other, key, title: r.title, open: r.open, status_name: r.status_name, status_category: r.status_category, dir, ws: r.workspace_id, hidden: r.hidden });
   }
   return out;
 }
+
+// wsLabel: the name of another workspace a dependency is in (null for this gig's own workspace).
+const wsLabel = (tree: WorkspaceTree[], here: number, ws: number | undefined) => (ws && ws !== here ? (tree.find((w) => w.id === ws)?.name ?? null) : null);
 
 // linkedIds: the gigs a dependency list already names (any direction), which the picker leaves out.
 export function linkedIds(groups: Record<RelationDirection, Dep[]>): Set<number> {
@@ -736,8 +743,10 @@ export function linkedIds(groups: Record<RelationDirection, Dep[]>): Set<number>
 const DIR_LABEL: Record<RelationDirection, string> = { blocked_by: "Blocked by", blocks: "Blocks", relates: "Related" };
 const DIR_ICON: Record<RelationDirection, IconName> = { blocked_by: "lock", blocks: "alert", relates: "link" };
 
-// DepList: the dependencies grouped by direction.
-function DepList({ groups, canEdit, onOpen, onRemove }: { groups: Record<RelationDirection, Dep[]>; canEdit: boolean; onOpen?: (d: Dep) => void; onRemove: (d: Dep) => void }) {
+// DepList: the dependencies grouped by direction. A gig you can't see is one plain line, never opened
+// or removed (the server refuses a link to a gig you can't see); an open one that blocks this gig
+// says so, which is why this gig is blocked.
+function DepList({ groups, canEdit, onOpen, onRemove, tree, here }: { groups: Record<RelationDirection, Dep[]>; canEdit: boolean; onOpen?: (d: Dep) => void; onRemove: (d: Dep) => void; tree: WorkspaceTree[]; here: number }) {
   return (
     <>
       {(["blocked_by", "blocks", "relates"] as const).map(
@@ -748,7 +757,18 @@ function DepList({ groups, canEdit, onOpen, onRemove }: { groups: Record<Relatio
                 <Icon name={DIR_ICON[d]} /> {DIR_LABEL[d]}
               </div>
               <ul className="rel-list">
-                {groups[d].map((x) => {
+                {groups[d].map((x, i) => {
+                  if (x.hidden) {
+                    return (
+                      <li key={"h" + i} className="rel-hidden">
+                        <span className="rel-open rel-static">
+                          {d === "blocked_by" && x.open && <Pill color="#E5484D">open</Pill>}
+                          <span className="rel-title muted">a gig you can't see</span>
+                        </span>
+                      </li>
+                    );
+                  }
+                  const where = wsLabel(tree, here, x.ws);
                   const body = (
                     <>
                       <span className="pill pill-key">{x.key}</span>
@@ -760,6 +780,7 @@ function DepList({ groups, canEdit, onOpen, onRemove }: { groups: Record<Relatio
                         <Pill color={CATEGORY_COLOR.done!}>done</Pill>
                       )}
                       <span className="rel-title">{x.title}</span>
+                      {where && <span className="pill pill-muted">{where}</span>}
                       {x.subgig && <span className="pill pill-muted">subgig</span>}
                     </>
                   );
@@ -788,9 +809,11 @@ function DepList({ groups, canEdit, onOpen, onRemove }: { groups: Record<Relatio
   );
 }
 
-// DepPicker: "+ Dependency", then a direction and a gig search. onPick resolves when it was added.
-// The search leaves out this gig (exclude) and the gigs already linked to it (linked).
-function DepPicker({ wsId, exclude, linked, onPick }: { wsId: number; exclude?: number; linked: Set<number>; onPick: (ref: string, dir: RelationDirection, t?: Gig) => Promise<unknown> }) {
+// DepPicker: "+ Dependency", then a direction and a gig search across every workspace you can see
+// (results from another one name it). onPick resolves when it was added; a picked result goes by id,
+// since one key may exist in two workspaces. The search leaves out this gig (exclude) and the gigs
+// already linked to it (linked).
+function DepPicker({ wsId, tree, exclude, linked, onPick }: { wsId: number; tree: WorkspaceTree[]; exclude?: number; linked: Set<number>; onPick: (ref: string, dir: RelationDirection, t?: Gig) => Promise<unknown> }) {
   const [adding, setAdding] = useState(false);
   const [dir, setDir] = useState<RelationDirection>("blocked_by");
   const [q, setQ] = useState("");
@@ -804,13 +827,13 @@ function DepPicker({ wsId, exclude, linked, onPick }: { wsId: number; exclude?: 
       return;
     }
     timer.current = setTimeout(() => {
-      api
-        .wsGigs(wsId, { q: s, limit: 10 })
-        .then((r) => setFound(r.items.filter((t) => t.id !== exclude)))
+      // this workspace's matches first
+      gigsAcross(tree, { q: s, limit: 10 })
+        .then((r) => setFound(r.items.filter((t) => t.id !== exclude).sort((a, b) => Number(b.workspace_id === wsId) - Number(a.workspace_id === wsId))))
         .catch(() => setFound([]));
     }, 250);
-  }, [q, wsId, exclude]);
-  const shown = found.filter((t) => !linked.has(t.id));
+  }, [q, wsId, exclude, tree]);
+  const shown = found.filter((t) => !linked.has(t.id)).slice(0, 10);
   const pick = (ref: string, t?: Gig) =>
     onPick(ref, dir, t).then(
       () => {
@@ -845,7 +868,7 @@ function DepPicker({ wsId, exclude, linked, onPick }: { wsId: number; exclude?: 
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault(); // never submits the form around it
-              if (q.trim()) void pick(shown[0]?.key ?? q.trim(), shown[0]);
+              if (q.trim()) void pick(shown[0] ? String(shown[0].id) : q.trim(), shown[0]);
             } else if (e.key === "Escape") {
               e.preventDefault();
               e.stopPropagation();
@@ -856,15 +879,19 @@ function DepPicker({ wsId, exclude, linked, onPick }: { wsId: number; exclude?: 
       </div>
       {shown.length > 0 && (
         <ul className="rel-list search-results" aria-label="Matching gigs">
-          {shown.map((t) => (
-            <li key={t.id}>
-              <button type="button" className="rel-open" onClick={() => void pick(t.key, t)}>
-                <span className="pill pill-key">{t.key}</span>
-                <StatusBadge name={t.status_name} category={t.status_category} />
-                <span className="rel-title">{t.title}</span>
-              </button>
-            </li>
-          ))}
+          {shown.map((t) => {
+            const where = wsLabel(tree, wsId, t.workspace_id);
+            return (
+              <li key={t.id}>
+                <button type="button" className="rel-open" onClick={() => void pick(String(t.id), t)}>
+                  <span className="pill pill-key">{t.key}</span>
+                  <StatusBadge name={t.status_name} category={t.status_category} />
+                  <span className="rel-title">{t.title}</span>
+                  {where && <span className="pill pill-muted">{where}</span>}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       <button type="button" className="link small" onClick={() => setAdding(false)}>
@@ -874,7 +901,7 @@ function DepPicker({ wsId, exclude, linked, onPick }: { wsId: number; exclude?: 
   );
 }
 
-export function DependenciesSection({ gig, wsId, canEdit, onGig, onOpen }: { gig: Gig; wsId: number; canEdit: boolean; onGig: (t: Gig) => void; onOpen: (t: Gig) => void }) {
+export function DependenciesSection({ gig, wsId, tree, canEdit, onGig, onOpen }: { gig: Gig; wsId: number; tree: WorkspaceTree[]; canEdit: boolean; onGig: (t: Gig) => void; onOpen: (t: Gig) => void }) {
   const [rels, setRels] = useState<Relation[] | null>(null);
   const [gates, setGates] = useState<Gig[]>([]); // open subgigs that block this gig
   const [err, setErr] = useState("");
@@ -944,10 +971,11 @@ export function DependenciesSection({ gig, wsId, canEdit, onGig, onOpen }: { gig
       }
     >
       <Problem text={err} />
-      <DepList groups={groups} canEdit={canEdit} onOpen={open} onRemove={remove} />
+      <DepList groups={groups} canEdit={canEdit} onOpen={open} onRemove={remove} tree={tree} here={wsId} />
       {canEdit && (
         <DepPicker
           wsId={wsId}
+          tree={tree}
           exclude={gig.id}
           linked={linkedIds(groups)}
           onPick={(ref, dir) => {
@@ -977,13 +1005,15 @@ export interface DraftDep {
   status_name?: string;
   status_category?: Category;
   dir: RelationDirection;
+  ws: number; // its workspace
 }
 
-// DependenciesDraft: links a new gig starts with (made when it is created).
-export function DependenciesDraft({ wsId, items, onChange }: { wsId: number; items: DraftDep[]; onChange: (v: DraftDep[]) => void }) {
+// DependenciesDraft: links a new gig starts with (made when it is created), to gigs of any workspace
+// you can see, so they stay when the form moves to another workspace.
+export function DependenciesDraft({ wsId, tree, items, onChange }: { wsId: number; tree: WorkspaceTree[]; items: DraftDep[]; onChange: (v: DraftDep[]) => void }) {
   const [err, setErr] = useState("");
   const groups: Record<RelationDirection, Dep[]> = { blocked_by: [], blocks: [], relates: [] };
-  for (const d of items) groups[d.dir].push({ other: d.id, key: d.key, title: d.title, open: d.open, status_name: d.status_name, status_category: d.status_category, dir: d.dir });
+  for (const d of items) groups[d.dir].push({ other: d.id, key: d.key, title: d.title, open: d.open, status_name: d.status_name, status_category: d.status_category, dir: d.dir, ws: d.ws });
   const blockers = items.filter((d) => d.dir === "blocked_by" && d.open).length;
   return (
     <Section
@@ -1003,18 +1033,18 @@ export function DependenciesDraft({ wsId, items, onChange }: { wsId: number; ite
       }
     >
       <Problem text={err} />
-      <DepList groups={groups} canEdit onRemove={(d) => onChange(items.filter((x) => !(x.id === d.other && x.dir === d.dir)))} />
+      <DepList groups={groups} canEdit onRemove={(d) => onChange(items.filter((x) => !(x.id === d.other && x.dir === d.dir)))} tree={tree} here={wsId} />
       <DepPicker
         wsId={wsId}
+        tree={tree}
         linked={linkedIds(groups)}
         onPick={(ref, dir, found) => {
           setErr("");
           return (found ? Promise.resolve(found) : api.gig(ref)).then(
             (t) => {
-              if (t.workspace_id !== wsId) throw new ApiError(422, "invalid", `${t.key} is in another workspace.`);
               if (items.some((x) => x.id === t.id && x.dir === dir)) return;
               const open = t.status_category !== "done" && t.status_category !== "cancelled";
-              onChange([...items, { id: t.id, key: t.key, title: t.title, open, status_name: t.status_name, status_category: t.status_category, dir }]);
+              onChange([...items, { id: t.id, key: t.key, title: t.title, open, status_name: t.status_name, status_category: t.status_category, dir, ws: t.workspace_id }]);
             },
           ).catch((e: unknown) => {
             setErr(e instanceof ApiError && e.status === 404 ? `No gig ${ref}.` : errText(e));

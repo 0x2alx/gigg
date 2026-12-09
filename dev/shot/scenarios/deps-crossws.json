@@ -1,0 +1,196 @@
+{
+ "base": "https://gigg-dev:8443",
+ "viewport": [
+  1440,
+  900
+ ],
+ "steps": [
+  {
+   "wait": 3000
+  },
+  {
+   "goto": "/"
+  },
+  {
+   "wait": "input[autocomplete=username]"
+  },
+  {
+   "type": [
+    "input[autocomplete=username]",
+    "ada"
+   ]
+  },
+  {
+   "type": [
+    "input[autocomplete=current-password]",
+    "gigg-dev-password"
+   ]
+  },
+  {
+   "press": "Enter"
+  },
+  {
+   "wait": ".board"
+  },
+  {
+   "eval": "(async () => {\n  const J = {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'};\n  const j = async (m, u, b) => { const r = await fetch('/api/v1' + u, {method: m, headers: J, body: b === undefined ? undefined : JSON.stringify(b)}); const t = await r.text(); return [r.status, t ? JSON.parse(t) : null]; };\n  const out = [];\n  out.push((await j('POST', '/workspaces', {slug: 'atlas', name: 'Atlas'}))[0]);\n  out.push((await j('POST', '/workspaces/atlas/projects', {slug: 'main', name: 'Main', key: 'ATM'}))[0]);\n  const ap = (await j('GET', '/workspaces/atlas/projects'))[1].items[0];\n  const [s1, a] = await j('POST', '/projects/' + ap.id + '/gigs', {title: 'Atlas release freeze'}); out.push(s1);\n  const [s2, g] = await j('POST', '/projects/1/gigs', {title: 'Ship the importer once the freeze lifts'}); out.push(s2);\n  const [s3, d] = await j('POST', '/projects/1/gigs', {title: 'Write the importer docs'}); out.push(s3);\n  out.push((await j('POST', '/gigs/' + g.id + '/relations', {gig: String(a.id), direction: 'blocked_by'}))[0]);\n  out.push((await j('POST', '/gigs/' + g.id + '/relations', {gig: String(d.id), direction: 'relates'}))[0]);\n  const [s4, u] = await j('POST', '/users', {username: 'cleo', kind: 'human', display_name: 'Cleo', password: 'FAKE-cleo-pass'}); out.push(s4);\n  out.push((await j('PUT', '/workspaces/scout/members/' + u.id, {role: 'member'}))[0]);\n  localStorage.setItem('depGig', g.key);\n  return out.every((s) => s < 300) ? true : out;\n})()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('depGig'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tsec-head"
+  },
+  {
+   "eval": "(() => { const b = [...document.querySelectorAll('aside.panel .tsec-head')].find((e) => /dependencies/i.test(e.textContent)); if (b && b.getAttribute('aria-expanded') === 'false') b.click(); return !!b || [...document.querySelectorAll('aside.panel .tsec-head')].map((e) => e.textContent); })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .rel-list"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const t = p.innerText; p.querySelector('.dep-group').scrollIntoView({block: 'center'}); return t.includes('Atlas release freeze') && t.includes('Atlas') && !p.querySelector('.rel-hidden'); })()",
+   "expect": true
+  },
+  {
+   "wait": 400
+  },
+  {
+   "shot": "panel-sees-both-1440",
+   "full": false
+  },
+  {
+   "eval": "(async () => { const r = await fetch('/api/v1/auth/logout', {method: 'POST', headers: {'X-Gigg-CSRF': '1'}}); localStorage.setItem('depGigKeep', localStorage.getItem('depGig')); return r.status; })()",
+   "expect": 204
+  },
+  {
+   "goto": "/"
+  },
+  {
+   "wait": "input[autocomplete=username]"
+  },
+  {
+   "type": [
+    "input[autocomplete=username]",
+    "cleo"
+   ]
+  },
+  {
+   "type": [
+    "input[autocomplete=current-password]",
+    "FAKE-cleo-pass"
+   ]
+  },
+  {
+   "press": "Enter"
+  },
+  {
+   "wait": ".board"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(() => { const c = [...document.querySelectorAll('.gig-card')].find((e) => e.innerText.includes('Ship the importer')); if (!c) return 'no card'; c.id = 'depcard'; c.scrollIntoView({block: 'center'}); const m = c.querySelector('.blocked-mark'); return !!m && m.innerText.trim().startsWith('1') && !document.body.innerText.includes('Atlas release freeze'); })()",
+   "expect": true
+  },
+  {
+   "shot": "card-hidden-blocker-1440",
+   "el": "#depcard",
+   "margin": 16
+  },
+  {
+   "shot": "board-hidden-blocker-1440",
+   "full": false
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('depGigKeep'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tsec-head"
+  },
+  {
+   "eval": "(() => { const b = [...document.querySelectorAll('aside.panel .tsec-head')].find((e) => /dependencies/i.test(e.textContent)); if (b && b.getAttribute('aria-expanded') === 'false') b.click(); return !!b || [...document.querySelectorAll('aside.panel .tsec-head')].map((e) => e.textContent); })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .rel-hidden"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const h = p.querySelector('.rel-hidden'); h.scrollIntoView({block: 'center'}); const t = p.innerText; const pr = p.getBoundingClientRect().right; return [t.includes(\"a gig you can't see\"), !t.includes('Atlas release freeze'), !t.includes('ATM-'), !h.querySelector('button'), !!h.querySelector('.pill'), t.includes('Write the importer docs'), h.getBoundingClientRect().right <= pr + 1]; })()",
+   "expect": [true, true, true, true, true, true, true]
+  },
+  {
+   "wait": 400
+  },
+  {
+   "shot": "panel-hidden-blocker-1440",
+   "full": false
+  },
+  {
+   "viewport": [
+    390,
+    844
+   ]
+  },
+  {
+   "goto": "/board"
+  },
+  {
+   "wait": ".board"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(() => { const c = [...document.querySelectorAll('.gig-card')].find((e) => e.innerText.includes('Ship the importer') && e.offsetParent); if (!c) return 'no card'; c.id = 'depcard'; c.scrollIntoView({block: 'center'}); return !!c.querySelector('.blocked-mark') && c.getBoundingClientRect().right <= window.innerWidth; })()",
+   "expect": true
+  },
+  {
+   "shot": "card-hidden-blocker-390",
+   "el": "#depcard",
+   "margin": 16
+  },
+  {
+   "shot": "board-hidden-blocker-390",
+   "full": false
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('depGigKeep'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tsec-head"
+  },
+  {
+   "eval": "(() => { const b = [...document.querySelectorAll('aside.panel .tsec-head')].find((e) => /dependencies/i.test(e.textContent)); if (b && b.getAttribute('aria-expanded') === 'false') b.click(); return !!b || [...document.querySelectorAll('aside.panel .tsec-head')].map((e) => e.textContent); })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .rel-hidden"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const h = p.querySelector('.rel-hidden'); h.scrollIntoView({block: 'center'}); const t = p.innerText; return [t.includes(\"a gig you can't see\"), !t.includes('Atlas release freeze'), h.getBoundingClientRect().right <= window.innerWidth, document.documentElement.scrollWidth <= document.documentElement.clientWidth]; })()",
+   "expect": [true, true, true, true]
+  },
+  {
+   "wait": 400
+  },
+  {
+   "shot": "panel-hidden-blocker-390",
+   "full": false
+  }
+ ]
+}

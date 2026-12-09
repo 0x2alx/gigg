@@ -133,7 +133,7 @@ func TestArchivedBlockerFrees(t *testing.T) {
 	f := newFixture(t)
 	blocker := f.gig(t, NewGig{ProjectID: f.p1.ID, Title: "blocker"})
 	held := f.gig(t, NewGig{ProjectID: f.p1.ID, Title: "held"})
-	f.tx(t, func(tx *sql.Tx) error { return AddRelation(f.ctx, tx, f.a, blocker, held, "blocks") })
+	f.tx(t, func(tx *sql.Tx) error { return AddRelation(f.ctx, tx, f.a, blocker, held, blocker, "blocks") })
 	got := f.get(t, held.ID)
 	if got.BlockedBy != 1 {
 		t.Fatalf("blocked_by = %d before archiving, want 1", got.BlockedBy)

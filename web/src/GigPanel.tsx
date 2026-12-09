@@ -50,7 +50,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
   onOpenSchedule?: (id: number) => void;
 }) {
   useEffect(preloadEditor, []); // the comment box and the editors need it soon
-  const { users, members, me } = useApp();
+  const { users, members, me, tree } = useApp();
   setMentionUsers(users);
   const [gig, setGig] = useState<Gig | null>(null);
   const [fields, setFields] = useState<CustomField[]>([]);
@@ -591,7 +591,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
         }
         rightSecs={
           <>
-            <DependenciesSection gig={gig} wsId={ws.id} canEdit={can("edit_gigs")} onGig={onGig} onOpen={openGig} />
+            <DependenciesSection gig={gig} wsId={ws.id} tree={tree} canEdit={can("edit_gigs")} onGig={onGig} onOpen={openGig} />
             <CustomFieldsSection gig={gig} fields={fields} canEdit={canWrite} onGig={onGig} />
             <HistorySection gig={gig} />
           </>
