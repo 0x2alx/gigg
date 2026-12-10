@@ -104,10 +104,10 @@ function PageTab({ href, also = [], icon, label, iconOnly }: { href: string; als
   );
 }
 
-// InboxLink: the envelope, to the inbox (gigs waiting for a human) with their count.
+// InboxLink: the envelope, to the inbox (gigs waiting for a human) with the count you haven't marked read.
 function InboxLink({ count }: { count: number }) {
   const [loc] = useLocation();
-  const label = count ? `Inbox, ${count} waiting` : "Inbox";
+  const label = count ? `Inbox, ${count} unread` : "Inbox";
   return (
     <Link href="/inbox" className={"icon-button topbar-icon" + (loc === "/inbox" ? " on" : "")} aria-label={label} title={label} aria-current={loc === "/inbox" ? "page" : undefined}>
       <Icon name="mail" />

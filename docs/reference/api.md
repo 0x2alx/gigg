@@ -445,7 +445,8 @@ in [access.md](access.md).
 | POST | `/gigs/{id}/checklist` | Append checklist items. |
 | PATCH | `/gigs/{id}/checklist/{item}` | Edit, tick/untick or move an item. |
 | DELETE | `/gigs/{id}/checklist/{item}` | Remove an item. |
-| GET | `/inbox` | Gigs waiting for a human (category `waiting`) across your workspaces, with the latest question. |
+| GET | `/inbox` | Gigs waiting for a human (category `waiting`) across your workspaces, with the latest question and `read` per item (you marked it read and nothing new arrived since: a question, a report or a new wait), plus `unread`, the count of the others. |
+| POST | `/inbox/read` | `{"gigs": [id or key, ...], "read": true\|false}` (1 to 500): marks those Inbox items read or unread for you alone. Every gig must be one you can view, or nothing is marked (404). Mark all read sends the ids it lists, so an item that arrived since stays unread. |
 
 Gig list filters: `project` (workspace list only), `status`, `category`, `label`, `priority_min`,
 `assignee`, `created_by`, `q` (text in titles, descriptions and comments), `due_before`,

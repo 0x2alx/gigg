@@ -79,6 +79,10 @@ type (
 	readArgs struct {
 		IDs []int64 `json:"ids,omitempty" jsonschema:"Notification ids; omit to mark all read"`
 	}
+	inboxReadArgs struct {
+		Gigs []string `json:"gigs" jsonschema:"Gig ids or keys (at most 500)"`
+		Read bool     `json:"read" jsonschema:"true marks them read, false unread"`
+	}
 	archiveArgs struct {
 		Gig     string `json:"gig" jsonschema:"Gig id or key"`
 		Restore bool   `json:"restore,omitempty" jsonschema:"true = unarchive"`
@@ -127,6 +131,14 @@ func addItemTools(s *mcp.Server, p *access.Principal, call apiCall, ws func(stri
 					b = map[string]any{"ids": in.IDs}
 				}
 				return toolResult(call("POST", "/me/notifications/read", nil, b))
+			})
+		mcp.AddTool(s, &mcp.Tool{Name: "inbox", Description: "Gigs waiting for a human across your workspaces, with the latest question, whether you marked each read, and the unread count.", Annotations: ro("Inbox")},
+			func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
+				return toolResult(call("GET", "/inbox", nil, nil))
+			})
+		mcp.AddTool(s, &mcp.Tool{Name: "mark_inbox_read", Description: "Mark Inbox items read (read true) or unread (read false) for yourself. A new question, report or wait makes an item unread again.", Annotations: rw("Mark Inbox read", false)},
+			func(ctx context.Context, _ *mcp.CallToolRequest, in inboxReadArgs) (*mcp.CallToolResult, any, error) {
+				return toolResult(call("POST", "/inbox/read", nil, map[string]any{"gigs": in.Gigs, "read": in.Read}))
 			})
 	}
 	if has("workspace:write") && p.AllowedAnywhere("custom_fields") {

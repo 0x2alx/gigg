@@ -85,6 +85,9 @@ func AddComment(ctx context.Context, q Q, a Actor, t *Gig, kind, body string, ru
 		}
 	}
 	if kind == "question" || kind == "report" {
+		if err := ResetInboxReads(ctx, q, t.ID); err != nil {
+			return nil, err
+		}
 		nk := "comment"
 		if kind == "question" {
 			nk = "question"

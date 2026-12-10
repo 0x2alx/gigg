@@ -579,6 +579,7 @@ export interface InboxItem {
   question: Comment | null;
   project: string;
   workspace: string;
+  read: boolean; // you marked it read and nothing new arrived since
 }
 
 export class ApiError extends Error {
@@ -620,7 +621,8 @@ export const api = {
   logout: () => call<void>("POST", "/auth/logout"),
   projects: (ws: string | number) => call<{ items: Project[] }>("GET", `/workspaces/${ws}/projects`),
   board: (p: number) => call<Board>("GET", `/projects/${p}/board`),
-  inbox: () => call<{ items: InboxItem[] }>("GET", "/inbox"),
+  inbox: () => call<{ items: InboxItem[]; unread: number }>("GET", "/inbox"),
+  inboxRead: (gigs: number[], read: boolean) => call<{ marked: number }>("POST", "/inbox/read", { gigs: gigs.map(String), read }),
   gig: (id: string | number) => call<Gig>("GET", `/gigs/${id}`),
   createGig: (p: number, body: GigCreateBody) =>
     call<Gig>("POST", `/projects/${p}/gigs`, body),

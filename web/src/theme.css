@@ -631,6 +631,12 @@ a.pulse-item:hover { color: var(--text); }
 .inbox-head { display: flex; flex-direction: column; gap: 0.2rem; }
 .inbox-title { color: var(--text); text-decoration: none; font-size: var(--fs-md); font-weight: var(--weight-strong); }
 .inbox-title:hover { text-decoration: underline; }
+.inbox-line { display: flex; align-items: center; gap: var(--sp-3); }
+.inbox-line .inbox-title { flex: 1; min-width: 0; }
+.inbox-dot { margin-top: 0; }
+.inbox-dot.off { visibility: hidden; }
+.inbox-mark { flex: none; }
+.inbox-item.read .inbox-title { font-weight: var(--weight-body); color: var(--muted); }
 .inbox-key { font-size: var(--fs-sm); font-weight: var(--weight-body); color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 0.3rem; }
 .inbox-item.card { padding: var(--sp-5) var(--sp-6); }
 /* the gig's summary, when it has one: where it stands, above the question */

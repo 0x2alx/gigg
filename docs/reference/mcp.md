@@ -114,6 +114,8 @@ There are no MCP tools for claiming gigs or recording runs; runners use the REST
 | `restore_gig` | `gigs:delete` | `gig` | Restores a gig from the trash. |
 | `add_comment` | `comments:write` | `gig`, `body_md`, `kind?` (`comment`, `report`, `question`) | Comments on a gig. |
 | `mark_notifications_read` | `gigs:read` | `ids?` | Marks those notifications read, or all of them. |
+| `inbox` | `gigs:read` | — | `GET /inbox`: gigs waiting for a human across your workspaces, with the latest question, `read` per item and the `unread` count. |
+| `mark_inbox_read` | `gigs:read` | `gigs`, `read` | `POST /inbox/read`: marks those Inbox items read (`read: true`) or unread for you; a gig you can't view refuses the whole call. |
 
 ### Recurring gigs and schedules
 

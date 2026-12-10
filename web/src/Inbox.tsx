@@ -7,11 +7,28 @@ import { Avatar, PriorityBadge, StatusBadge } from "./ui";
 import { HelpButton } from "./help";
 import { fromHere } from "./views/viewsApi";
 
-// Everything waiting for a human, across the workspaces in reach, with the latest question.
+// INBOX_REFRESH: the page marked items read or unread; the app bar's envelope reloads its count.
+export const INBOX_REFRESH = "gigg:inbox";
+
+// Everything waiting for a human, across the workspaces in reach, with the latest question. Each user
+// marks items read for themselves; the server makes an item unread again when something new arrives.
 export function InboxPage() {
   const { users, refresh } = useApp();
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [err, setErr] = useState("");
+  const unread = items?.filter((it) => !it.read).length ?? 0;
+  // mark: optimistic, put back on failure
+  const mark = (ids: number[], read: boolean) => {
+    const before = items;
+    setItems((cur) => cur?.map((it) => (ids.includes(it.gig.id) ? { ...it, read } : it)) ?? cur);
+    api.inboxRead(ids, read).then(
+      () => window.dispatchEvent(new Event(INBOX_REFRESH)),
+      (e: unknown) => {
+        setItems(before);
+        setErr(e instanceof ApiError ? e.message : "Couldn't save that.");
+      },
+    );
+  };
   useEffect(() => {
     api
       .inbox()
@@ -28,22 +45,51 @@ export function InboxPage() {
         <div>
           <h1>
             Inbox
-            {items && items.length > 0 && <span className="count count-alert big">{items.length}</span>}
+            {unread > 0 && <span className="count count-alert big" aria-label={`${unread} unread`}>{unread}</span>}
             <HelpButton topic="inbox" label="Help: inbox and notifications" />
           </h1>
           <p className="muted small">Gigs waiting for a person, the one changed longest ago first.</p>
         </div>
+        {items && items.length > 0 && (
+          <button
+            type="button"
+            className="button secondary small"
+            disabled={unread === 0}
+            onClick={() => mark(items.filter((it) => !it.read).map((it) => it.gig.id), true)}
+          >
+            ✓ Mark all read
+          </button>
+        )}
       </header>
       {err && <p className="danger">{err}</p>}
       {items && items.length === 0 && <p className="muted">Nothing is waiting for you.</p>}
       {items?.map((it) => {
         const asker = it.question ? users.get(it.question.author_id) : undefined;
         return (
-          <article key={it.gig.id} className="card inbox-item">
+          <article key={it.gig.id} className={"card inbox-item" + (it.read ? " read" : " unread")}>
             <div className="inbox-head">
-              <Link href={`/board/p/${it.gig.project_id}/g/${it.gig.key}`} state={fromHere().state} className="inbox-title">
-                <span className="inbox-key">{it.gig.key}</span> {it.gig.title}
-              </Link>
+              <div className="inbox-line">
+                {/* the dot keeps its place on read rows, so the keys line up */}
+                <span className={"notif-dot inbox-dot" + (it.read ? " off" : "")} {...(it.read ? { "aria-hidden": true } : { "aria-label": "unread" })} />
+                <Link
+                  href={`/board/p/${it.gig.project_id}/g/${it.gig.key}`}
+                  state={fromHere().state}
+                  className="inbox-title"
+                  onClick={() => {
+                    if (!it.read) mark([it.gig.id], true);
+                  }}
+                >
+                  <span className="inbox-key">{it.gig.key}</span> {it.gig.title}
+                </Link>
+                <button
+                  type="button"
+                  className="button secondary small inbox-mark"
+                  aria-label={`Mark ${it.gig.key} ${it.read ? "unread" : "read"}`}
+                  onClick={() => mark([it.gig.id], !it.read)}
+                >
+                  {it.read ? "Mark unread" : "Mark read"}
+                </button>
+              </div>
               <div className="chips">
                 <span className="pill pill-ws">{it.workspace}</span>
                 <span className="pill pill-muted">{it.project}</span>

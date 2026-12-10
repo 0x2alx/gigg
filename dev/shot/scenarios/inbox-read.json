@@ -1,0 +1,249 @@
+{
+ "base": "https://gigg-dev:8443",
+ "waitUntil": "domcontentloaded",
+ "viewport": [
+  1440,
+  900
+ ],
+ "steps": [
+  {
+   "wait": 3000
+  },
+  {
+   "goto": "/"
+  },
+  {
+   "wait": "input[autocomplete=username]"
+  },
+  {
+   "type": [
+    "input[autocomplete=username]",
+    "ada"
+   ]
+  },
+  {
+   "type": [
+    "input[autocomplete=current-password]",
+    "gigg-dev-password"
+   ]
+  },
+  {
+   "press": "Enter"
+  },
+  {
+   "wait": ".board"
+  },
+  {
+   "eval": "(async () => { const out = []; for (const t of ['Inbox read: siren or chime', 'Inbox read: which colour']) { const r = await fetch('/api/v1/projects/1/gigs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({title: t})}); const g = await r.json(); await fetch('/api/v1/gigs/' + g.id + '/move', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({category: 'waiting'})}); out.push([g.id, g.key]); } localStorage.setItem('irIds', JSON.stringify(out)); return out.length; })()",
+   "expect": 2
+  },
+  {
+   "eval": "(async () => { const all = (await (await fetch('/api/v1/inbox')).json()).items.map((it) => it.gig.id); return (await fetch('/api/v1/inbox/read', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({gigs: all.map(String), read: false})})).status; })()",
+   "expect": 200
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'nightwalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "viewport": [
+    1440,
+    900
+   ]
+  },
+  {
+   "goto": "/inbox"
+  },
+  {
+   "wait": ".inbox-item"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); localStorage.setItem('irN', String(u)); return u >= 2 && a === u && h === u; })()",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "shot": "inbox-unread-1440-night",
+   "full": false
+  },
+  {
+   "eval": "(() => { const b = document.querySelector('[aria-label=\"Mark ' + JSON.parse(localStorage.getItem('irIds'))[0][1] + ' read\"]'); b.click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "eval": "(() => { const n = Number(localStorage.getItem('irN')); const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); return a === n - 1 && h === n - 1 && u === n - 1 && !!document.querySelector('[aria-label=\"Mark ' + JSON.parse(localStorage.getItem('irIds'))[0][1] + ' unread\"]'); })()",
+   "expect": true
+  },
+  {
+   "shot": "inbox-one-read-1440-night",
+   "full": false
+  },
+  {
+   "click": ".inbox .page-head button.button"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); return a === 0 && h === 0 && u === 0 && document.querySelector('.inbox .page-head button.button').disabled; })()",
+   "expect": true
+  },
+  {
+   "shot": "inbox-all-read-1440-night",
+   "full": false
+  },
+  {
+   "goto": "/inbox"
+  },
+  {
+   "wait": ".inbox-item"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); return a === 0 && u === 0; })()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { document.querySelector('[aria-label=\"Mark ' + JSON.parse(localStorage.getItem('irIds'))[1][1] + ' unread\"]').click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); return a === 1 && h === 1 && u === 1; })()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { [...document.querySelectorAll('.inbox-title')].find((l) => l.textContent.includes(JSON.parse(localStorage.getItem('irIds'))[1][1])).click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "eval": "(() => { const c = document.querySelector('a[href=\"/inbox\"] .count'); return c ? Number(c.textContent) : 0; })()",
+   "expect": 0
+  },
+  {
+   "eval": "(async () => { const all = (await (await fetch('/api/v1/inbox')).json()).items.map((it) => it.gig.id); return (await fetch('/api/v1/inbox/read', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({gigs: all.map(String), read: false})})).status; })()",
+   "expect": 200
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'daywalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "viewport": [
+    390,
+    844
+   ]
+  },
+  {
+   "goto": "/inbox"
+  },
+  {
+   "wait": ".inbox-item"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); localStorage.setItem('irN', String(u)); return u >= 2 && a === u && h === u; })()",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "shot": "inbox-unread-390-day",
+   "full": false
+  },
+  {
+   "eval": "(() => { const b = document.querySelector('[aria-label=\"Mark ' + JSON.parse(localStorage.getItem('irIds'))[0][1] + ' read\"]'); b.click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "eval": "(() => { const n = Number(localStorage.getItem('irN')); const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); return a === n - 1 && h === n - 1 && u === n - 1 && !!document.querySelector('[aria-label=\"Mark ' + JSON.parse(localStorage.getItem('irIds'))[0][1] + ' unread\"]'); })()",
+   "expect": true
+  },
+  {
+   "shot": "inbox-one-read-390-day",
+   "full": false
+  },
+  {
+   "click": ".inbox .page-head button.button"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); return a === 0 && h === 0 && u === 0 && document.querySelector('.inbox .page-head button.button').disabled; })()",
+   "expect": true
+  },
+  {
+   "shot": "inbox-all-read-390-day",
+   "full": false
+  },
+  {
+   "goto": "/inbox"
+  },
+  {
+   "wait": ".inbox-item"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); return a === 0 && u === 0; })()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { document.querySelector('[aria-label=\"Mark ' + JSON.parse(localStorage.getItem('irIds'))[1][1] + ' unread\"]').click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); return a === 1 && h === 1 && u === 1; })()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { [...document.querySelectorAll('.inbox-title')].find((l) => l.textContent.includes(JSON.parse(localStorage.getItem('irIds'))[1][1])).click(); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel"
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "eval": "(() => { const c = document.querySelector('a[href=\"/inbox\"] .count'); return c ? Number(c.textContent) : 0; })()",
+   "expect": 0
+  },
+  {
+   "eval": "(async () => { for (const [id] of JSON.parse(localStorage.getItem('irIds'))) await fetch('/api/v1/gigs/' + id, {method: 'DELETE', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}}); return true; })()",
+   "expect": true
+  }
+ ]
+}

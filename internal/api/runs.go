@@ -140,6 +140,7 @@ type InboxItem struct {
 	Question  *store.Comment `json:"question"`
 	Project   string         `json:"project"`
 	Workspace string         `json:"workspace"`
+	Read      bool           `json:"read" doc:"You marked it read and nothing new has arrived since (a question, a report, or a new wait)"`
 }
 
 // progressEventEvery: at most one run.progress event per run in this time (tests shorten it).
@@ -493,6 +494,47 @@ func (a *API) registerRuns() {
 	})
 	huma.Register(a.h, huma.Operation{OperationID: "inbox", Method: "GET", Path: "/inbox", Tags: []string{"gigs"},
 		Summary: "Gigs waiting for a human across your workspaces, with the latest question"}, a.inbox)
+	huma.Register(a.h, huma.Operation{OperationID: "inbox-read", Method: "POST", Path: "/inbox/read", Tags: []string{"gigs"},
+		Summary: "Mark Inbox items read or unread for yourself (the gigs named)"}, a.inboxRead)
+}
+
+type inboxReadIn struct {
+	Body struct {
+		Gigs []string `json:"gigs" minItems:"1" maxItems:"500" doc:"Gig ids or keys; Mark all read sends the ids it lists, so a gig that arrived since stays unread"`
+		Read bool     `json:"read" doc:"true marks them read, false unread"`
+	}
+}
+
+type inboxReadOut struct {
+	Body struct {
+		Marked int `json:"marked"`
+	}
+}
+
+// inboxRead sets the caller's own read state, only on gigs they can view (any other ref: 404, nothing
+// marked).
+func (a *API) inboxRead(ctx context.Context, in *inboxReadIn) (*inboxReadOut, error) {
+	p, err := me(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := need(p, "gigs:read"); err != nil {
+		return nil, err
+	}
+	ids := make([]int64, 0, len(in.Body.Gigs))
+	for _, ref := range in.Body.Gigs {
+		t, err := a.gig(ctx, p, ref)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, t.ID)
+	}
+	if err := a.tx(ctx, func(tx *sql.Tx) error { return store.SetInboxRead(ctx, tx, p.User.ID, ids, in.Body.Read) }); err != nil {
+		return nil, err
+	}
+	out := &inboxReadOut{}
+	out.Body.Marked = len(ids)
+	return out, nil
 }
 
 type staleIn struct {
@@ -509,7 +551,8 @@ type staleOut struct {
 
 type inboxOut struct {
 	Body struct {
-		Items []InboxItem `json:"items"`
+		Items  []InboxItem `json:"items"`
+		Unread int         `json:"unread" doc:"Items you haven't marked read"`
 	}
 }
 
@@ -548,6 +591,19 @@ func (a *API) inbox(ctx context.Context, _ *struct{}) (*inboxOut, error) {
 				}
 			}
 			out.Body.Items = append(out.Body.Items, item)
+		}
+	}
+	ids := make([]int64, len(out.Body.Items))
+	for i, it := range out.Body.Items {
+		ids[i] = it.Gig.ID
+	}
+	read, err := store.InboxReads(ctx, a.st.R, p.User.ID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out.Body.Items {
+		if out.Body.Items[i].Read = read[out.Body.Items[i].Gig.ID]; !out.Body.Items[i].Read {
+			out.Body.Unread++
 		}
 	}
 	return out, nil

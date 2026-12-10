@@ -6,7 +6,9 @@ The **Inbox** lists every gig in a Waiting status across the workspaces you can 
 
 ![The inbox (Daywalker theme)](../images/inbox-day.png)
 
-The envelope in the top-right corner of every page opens the inbox. Its badge shows how many gigs are waiting.
+The envelope in the top-right corner of every page opens the inbox. Its badge counts the items you haven't marked read.
+
+**Read and unread.** Each row has **Mark read** (or **Mark unread**), and **Mark all read** at the top marks every item on the page; opening a gig from the inbox marks it read too. Read rows stay listed, because the gig still waits for a person, but quieter: no dot and a plain title. The marks are yours alone and kept on the server, so they follow you to another device. An item turns unread again when something new arrives: a new question or report on the gig, or the gig going back into a Waiting status. A plain comment doesn't.
 
 ## Notifications
 

@@ -8,7 +8,7 @@ import { BoardPage } from "./Board";
 import { ErrandsPage } from "./Errands";
 import { DashboardPage } from "./Dashboard";
 import { MetricsPage } from "./Metrics";
-import { InboxPage } from "./Inbox";
+import { INBOX_REFRESH, InboxPage } from "./Inbox";
 import { countsChange, onActivity, treeChange, useLive, type LiveState } from "./live";
 import { ProfilePage } from "./Profile";
 import { ThemesPage } from "./Themes";
@@ -268,7 +268,7 @@ function Shell({ me: initialMe, onLogout }: { me: Me; onLogout: () => void }) {
   const reloadInbox = useCallback(() => {
     api
       .inbox()
-      .then((r) => setInboxCount(r.items.length))
+      .then((r) => setInboxCount(r.unread))
       .catch(() => undefined);
   }, []);
   const refresh = useCallback(() => {
@@ -295,7 +295,7 @@ function Shell({ me: initialMe, onLogout }: { me: Me; onLogout: () => void }) {
       .catch(() => undefined);
     api
       .inbox()
-      .then((r) => setInboxCount(r.items.length))
+      .then((r) => setInboxCount(r.unread))
       .catch(() => setInboxCount(0));
   }, [me]);
   useEffect(refresh, [refresh]);
@@ -321,6 +321,11 @@ function Shell({ me: initialMe, onLogout }: { me: Me; onLogout: () => void }) {
       clearTimeout(counts);
       clearTimeout(whole);
     };
+  }, [reloadInbox]);
+  // the Inbox page marks items read or unread: the envelope follows
+  useEffect(() => {
+    window.addEventListener(INBOX_REFRESH, reloadInbox);
+    return () => window.removeEventListener(INBOX_REFRESH, reloadInbox);
   }, [reloadInbox]);
 
   // setPref: one key at a time; the server merges it into the stored preferences, so another tab saving
