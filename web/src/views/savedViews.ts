@@ -42,7 +42,10 @@ export interface TableFilters {
 }
 
 // the table's optional built-in columns, hidden by default, picked under Columns
-export const OPT_COLS = [{ key: "epic", name: "Epic" }] as const;
+export const OPT_COLS = [
+  { key: "epic", name: "Epic" },
+  { key: "summary", name: "Summary" },
+] as const;
 export type OptCol = (typeof OPT_COLS)[number]["key"];
 
 export const DEFAULT_FILTERS: TableFilters = {

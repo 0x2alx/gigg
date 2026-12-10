@@ -333,7 +333,7 @@ in [access.md](access.md).
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/me/filters` | Your saved filters. |
-| POST | `/me/filters` | Save a filter: `query` holds the gig list filters by name, `field.<field id>` for a custom field filter and `cols` (comma-separated: `epic` for the optional Epic column, then field ids) for the table's columns. |
+| POST | `/me/filters` | Save a filter: `query` holds the gig list filters by name, `field.<field id>` for a custom field filter and `cols` (comma-separated: `epic` and `summary` for the optional built-in columns, then field ids) for the table's columns. |
 | PUT | `/me/filters/{id}` | Replace a saved filter. |
 | DELETE | `/me/filters/{id}` | Delete a saved filter. |
 | GET | `/me/notifications` | Your notifications: mentions and assignments, and for the gigs you're assigned to or follow, reports, questions, failed runs and missed windows, as your bell preferences allow (`bell_finished` default off; `bell_problems`, `bell_assigned`, `bell_mentioned`, `bell_missed` default on; `follow_own_gigs`, default on, makes you follow the gigs you create). |
@@ -435,6 +435,7 @@ in [access.md](access.md).
 | PUT | `/gigs/{id}/follow` | Follow a gig yourself (anyone who sees it may; `gigs:read` is enough). Its bells come to you as your bell preferences allow. |
 | DELETE | `/gigs/{id}/follow` | Stop following a gig. Setting other people's follows is an edit: `followers` on create or `PATCH`. |
 | POST | `/projects/{p}/archive-done` | Archive done and cancelled gigs finished more than N days ago (`older_than_days`); `category` (`done` or `cancelled`) limits it to one. |
+| PUT | `/gigs/{id}/summary` | Replace the gig's summary: `{"summary_md": "..."}`, Markdown, at most 1500 characters (more is a 422); empty clears it. Needs `work_gigs` and `gigs:work`, like a checklist tick. The gig then carries `summary_md`, `summary_at` and `summary_by` (null when there is none). Setting the same text again only stamps the time. The text's changes are in the gig's activity; no notification, and the version doesn't change. |
 | POST | `/gigs/{id}/resume` | Ask for the gig's agent session to be resumed (records the request, moves the gig to todo). |
 | GET | `/gigs/{id}/activity` | A gig's history (old values included). |
 | GET | `/gigs/{id}/relations` | Gigs this one blocks, is blocked by, or relates to, each with its `status_name`, `status_category` and `workspace_id`. A gig you can't see comes with `hidden: true`, its id 0 and no key, title, status or workspace (`open` only when it blocks this gig). |

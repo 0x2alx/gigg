@@ -191,3 +191,13 @@ export function fuzzy(q: string, s: string): number | null {
   else if (text.includes(q.toLowerCase())) score += 5;
   return score - text.length * 0.01;
 }
+
+// plainSummary: a summary as one line of plain text for the table: list items joined with " · ", the
+// common Markdown marks (emphasis, code, headings, quotes) dropped
+export function plainSummary(md: string): string {
+  return md
+    .split("\n")
+    .map((l) => l.replace(/^\s*(?:[-*+]|\d+\.|#+|>)\s+/, "").replace(/[*_`]+/g, "").trim())
+    .filter(Boolean)
+    .join(" · ");
+}

@@ -72,6 +72,9 @@ type Gig struct {
 	AlwaysRun         bool           `json:"always_run" doc:"Worked whatever the usage budget, day or night (within the gig cap and pauses)"`
 	AllowedTools      []string       `json:"allowed_tools" doc:"The only tools a runner should allow (permission rules); empty = the runner's usual mode"`
 	Epic              bool           `json:"epic" doc:"A bigger piece of work that stands out on the board; it changes nothing for runners, claims or blocking"`
+	SummaryMD         string         `json:"summary_md" doc:"A short, current \"where it's at\" (at most 1500 characters), replaced on each update; empty when none"`
+	SummaryAt         *int64         `json:"summary_at" doc:"Unix ms the summary was last set (null when there is none)"`
+	SummaryBy         *int64         `json:"summary_by" doc:"The user who last set it (null when there is none)"`
 	Version           int64          `json:"version"`
 	LastRun           *RunBrief      `json:"last_run,omitempty" doc:"The gig's latest run, in brief (absent when it has none)"`
 	Question          *QuestionBrief `json:"question,omitempty" doc:"Waiting gigs in lists and on the board, with the comments:read scope: the latest question or report nobody else has answered, in brief"`
@@ -129,7 +132,8 @@ const gigCols = `t.id, p.key || '-' || t.number, t.workspace_id, t.project_id, t
 	` + blockingSubgigs + `,
 	t.model, t.effort, t.always_run, t.allowed_tools, t.blocks_parent, t.auto_archive_minutes, t.run_timeout_minutes,
 	(SELECT count(*) FROM attachments at WHERE at.gig_id = t.id), coalesce(t.last_progress_at, t.created_at),
-	(SELECT pp.key || '-' || pg.number FROM gigs pg JOIN projects pp ON pp.id = pg.project_id WHERE pg.id = t.parent_id), t.epic`
+	(SELECT pp.key || '-' || pg.number FROM gigs pg JOIN projects pp ON pp.id = pg.project_id WHERE pg.id = t.parent_id), t.epic,
+	t.summary_md, t.summary_at, t.summary_by`
 
 // blockingSubgigs counts t's open subgigs that hold it back (blocks_parent; not archived ones,
 // which agents never get either), except those that
@@ -150,13 +154,14 @@ const gigFrom = ` FROM gigs t JOIN projects p ON p.id = t.project_id JOIN status
 func scanGig(row interface{ Scan(...any) error }) (*Gig, error) {
 	var t Gig
 	var color, sess, parentKey sql.NullString
-	var start, due, done, parent, cloned, viaKey, lastRun, resume, rec, occ, notAfter, missed, archived, autoArch, runTO sql.NullInt64
+	var start, due, done, parent, cloned, viaKey, lastRun, resume, rec, occ, notAfter, missed, archived, autoArch, runTO, sumAt, sumBy sql.NullInt64
 	var tools string
 	if err := row.Scan(&t.ID, &t.Key, &t.WorkspaceID, &t.ProjectID, &t.Number, &t.Title, &t.DescriptionMD, &t.StatusID,
 		&t.StatusName, &t.StatusCategory, &t.Position, &t.Priority, &color, &start, &due, &done, &parent, &cloned,
 		&t.CreatedBy, &t.CreatedByUsername, &t.CreatedByAdmin, &viaKey, &t.CreatedAt, &t.UpdatedAt, &sess, &lastRun,
 		&resume, &t.CostUSDTotal, &t.CommentCount, &t.Deleted, &t.Version, &rec, &occ, &notAfter, &missed, &archived,
-		&t.SubgigCount, &t.SubgigDone, &t.ChecklistTotal, &t.ChecklistDone, &t.BlockedBy, &t.BlockedBySubgigs, &t.Model, &t.Effort, &t.AlwaysRun, &tools, &t.BlocksParent, &autoArch, &runTO, &t.AttachmentCount, &t.LastProgressAt, &parentKey, &t.Epic); err != nil {
+		&t.SubgigCount, &t.SubgigDone, &t.ChecklistTotal, &t.ChecklistDone, &t.BlockedBy, &t.BlockedBySubgigs, &t.Model, &t.Effort, &t.AlwaysRun, &tools, &t.BlocksParent, &autoArch, &runTO, &t.AttachmentCount, &t.LastProgressAt, &parentKey, &t.Epic,
+		&t.SummaryMD, &sumAt, &sumBy); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -167,6 +172,7 @@ func scanGig(row interface{ Scan(...any) error }) (*Gig, error) {
 	t.CreatedViaKeyID, t.LastRunID, t.ResumeRequestedAt = ptrInt(viaKey), ptrInt(lastRun), ptrInt(resume)
 	t.RecurrenceID, t.OccurrenceAt, t.NotAfter, t.MissedAt = ptrInt(rec), ptrInt(occ), ptrInt(notAfter), ptrInt(missed)
 	t.ArchivedAt, t.AutoArchive, t.RunTimeout = ptrInt(archived), ptrInt(autoArch), ptrInt(runTO)
+	t.SummaryAt, t.SummaryBy = ptrInt(sumAt), ptrInt(sumBy)
 	t.Labels, t.Assignees, t.Followers, t.Aliases, t.Custom = []GigTag{}, []int64{}, []int64{}, []string{}, map[string]any{}
 	t.AllowedTools = []string{}
 	_ = json.Unmarshal([]byte(tools), &t.AllowedTools)

@@ -21,7 +21,7 @@ var auditSkipAll = map[string]bool{"version": true, "updated_at": true}
 var auditSkip = map[string][]string{
 	"gig": {"key", "status_name", "status_category", "created_by_username", "created_by_admin", "cost_usd_total", "comment_count",
 		"subgig_count", "subgig_done", "checklist_total", "checklist_done", "blocked_by", "blocked_by_subgigs", "parent_key", "schedule", "last_run",
-		"question", "aliases"},
+		"question", "aliases", "summary_at", "summary_by"}, // the summary's stamp: the entry has its own actor and time
 	"schedule":        {"uses", "errand_uses"},
 	"template":        {"recurring"},
 	"errand_template": {"command_set_by_username", "uses"},

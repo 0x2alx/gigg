@@ -2,7 +2,7 @@
 
 ## Inbox
 
-The **Inbox** lists every gig in a Waiting status across the workspaces you can see, workspace by workspace, the gig changed longest ago first: usually an agent asked a question and needs a person. Each row shows the latest question and who asked it. Open the gig, answer in a comment, then move it back to To-Do, or use **Resume** so the agent continues where it stopped.
+The **Inbox** lists every gig in a Waiting status across the workspaces you can see, workspace by workspace, the gig changed longest ago first: usually an agent asked a question and needs a person. Each row shows the gig's [summary](gigs.md#the-gig-panel), when it has one, then the latest question and who asked it. Open the gig, answer in a comment, then move it back to To-Do, or use **Resume** so the agent continues where it stopped.
 
 ![The inbox (Daywalker theme)](../images/inbox-day.png)
 

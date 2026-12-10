@@ -633,6 +633,9 @@ a.pulse-item:hover { color: var(--text); }
 .inbox-title:hover { text-decoration: underline; }
 .inbox-key { font-size: var(--fs-sm); font-weight: var(--weight-body); color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 0.3rem; }
 .inbox-item.card { padding: var(--sp-5) var(--sp-6); }
+/* the gig's summary, when it has one: where it stands, above the question */
+.inbox-summary { margin-top: var(--sp-3); padding-left: var(--sp-4); border-left: 3px solid var(--accent); font-size: var(--fs-sm); }
+.inbox-summary-label { display: block; font-size: var(--fs-xs); font-weight: var(--weight-strong); color: var(--muted); margin-bottom: var(--sp-1); }
 .question { margin-top: var(--sp-4); background: var(--low); border: 1px solid var(--line); border-radius: var(--radius-m); padding: var(--sp-4) var(--sp-5); font-size: var(--fs-base); }
 
 @media (max-width: 720px) {
@@ -1390,6 +1393,26 @@ label.check:has(> span) > input { margin-top: 0.2rem; }
 }
 button.tp-desc-empty:hover { background: var(--hover); color: var(--text); }
 p.tp-desc-empty { cursor: default; border: 0; padding: 0; }
+/* the gig's Summary: a soft, accent-edged note between the title and the description */
+.tp-summary {
+  margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4) var(--sp-4); background: var(--low);
+  border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius-m);
+}
+.tp-summary-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-2); font-size: var(--fs-sm); font-weight: var(--weight-strong); }
+.tp-summary-head > .ico { color: var(--accent); }
+.tp-summary-head .icon-button { margin-left: auto; width: 1.7rem; height: 1.7rem; padding: 0; display: inline-grid; place-items: center; }
+.tp-summary-head .muted { font-weight: normal; }
+.tp-summary .description { font-size: var(--fs-base); }
+.tp-summary-stale { font-weight: normal; color: var(--text); border: 1px solid var(--waiting); border-radius: 999px; padding: 0 var(--sp-3); background: color-mix(in srgb, var(--waiting) 14%, transparent); }
+.tp-summary textarea { width: 100%; min-height: 6rem; resize: vertical; font: inherit; font-size: var(--fs-base); }
+.tp-summary-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); margin-top: var(--sp-3); }
+.tp-summary-actions > .muted { margin-right: auto; }
+.tp-summary-low { color: var(--danger, var(--text)); }
+.tp-summary-empty {
+  display: flex; align-items: center; gap: var(--sp-2); width: 100%; margin: 0 0 var(--sp-4); text-align: left; font: inherit; font-size: var(--fs-sm);
+  color: var(--muted); cursor: pointer; background: none; border: 1px dashed var(--line-strong); border-radius: var(--radius-m); padding: var(--sp-3) var(--sp-4);
+}
+.tp-summary-empty:hover { background: var(--hover); color: var(--text); }
 .tp-edit .tp-title-input { font-size: var(--fs-lg); font-weight: var(--weight-strong); }
 /* the properties: one card, its groups (Where, When, Details, Agent run) parted by hairlines, compact
    rows and controls; Agent run folds to one summary line */

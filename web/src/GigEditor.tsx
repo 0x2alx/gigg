@@ -83,6 +83,7 @@ export function GigEditor(p: {
   overdue?: boolean;
   head?: ReactNode; // in the gig box, above the text (template name, from template)
   people?: ReactNode; // in the gig box, below the text (who made it, who it's for)
+  summary?: ReactNode; // in the gig box, between the title and the description (the panel's Summary)
   aliases?: string[];
   leftSecs: ReactNode; // Checklist, Subgigs
   mainEnd?: ReactNode; // the panel's comments
@@ -118,6 +119,7 @@ export function GigEditor(p: {
             onSave={p.saveText}
             version={p.textVersion}
             attach={p.attach}
+            summary={p.summary}
           />
           {p.people}
         </section>
@@ -351,7 +353,8 @@ export function GigEditor(p: {
 // GigText: the title and the description, shown as the gig reads (the description folded when
 // long, "show more" opens it) with a pencil to edit. The panel saves the edit with Save; a form
 // keeps it as typed (an empty one, a new gig, starts in the editor).
-function GigText({ title, description, version, live, canWrite, users, titleLabel, titlePlaceholder, aliases, onDraft, onSave, attach }: {
+function GigText({ title, description, version, live, canWrite, users, titleLabel, titlePlaceholder, aliases, onDraft, onSave, attach, summary }: {
+  summary?: ReactNode;
   version?: number;
   attach?: (file: File) => Promise<string>;
   title: string;
@@ -410,6 +413,7 @@ function GigText({ title, description, version, live, canWrite, users, titleLabe
         )}
       </div>
       {aliases && aliases.length > 0 && <p className="muted small tp-aliases">formerly {aliases.join(", ")}</p>}
+      {summary}
       <section className="tp-desc" aria-label="Description">
         {description ? (
           <Clamp label="description" maxRem={18}>

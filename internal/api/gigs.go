@@ -291,6 +291,13 @@ type resumeIn struct {
 	}
 }
 
+type summaryIn struct {
+	ID   string `path:"id"`
+	Body struct {
+		SummaryMD string `json:"summary_md" maxLength:"1500" doc:"Where the gig stands now: what was done, what's left, what needs a person (Markdown, at most 1500 characters); empty clears it"`
+	}
+}
+
 type commentsIn struct {
 	ID      string `path:"id"`
 	SinceID int64  `query:"since_id" doc:"Only comments after this id"`
@@ -748,6 +755,14 @@ func (a *API) registerGigs() {
 					return nil, err
 				}
 				return store.ResumeGig(ctx, tx, p.Actor(), t, in.Body.CommentMD)
+			})
+		})
+	huma.Register(a.h, huma.Operation{OperationID: "set-gig-summary", Method: "PUT", Path: "/gigs/{id}/summary", Tags: []string{"gigs"},
+		Summary: "Replace a gig's summary (empty clears it); whoever may work on the gig may set it"},
+		func(ctx context.Context, in *summaryIn) (*gigOut, error) {
+			// a consumer's write, like a tick: it changes nothing about how the gig runs, so no guard
+			return a.withGig(ctx, in.ID, "", access.Worker, "gigs:work", func(tx *sql.Tx, p *access.Principal, t *store.Gig, _ int64) (*store.Gig, error) {
+				return store.SetSummary(ctx, tx, p.Actor(), t, in.Body.SummaryMD)
 			})
 		})
 	huma.Register(a.h, huma.Operation{OperationID: "gig-activity", Method: "GET", Path: "/gigs/{id}/activity", Tags: []string{"gigs"},

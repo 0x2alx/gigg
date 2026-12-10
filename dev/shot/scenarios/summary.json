@@ -1,0 +1,689 @@
+{
+ "base": "https://gigg-dev:8443",
+ "waitUntil": "domcontentloaded",
+ "viewport": [
+  1440,
+  900
+ ],
+ "steps": [
+  {
+   "wait": 3000
+  },
+  {
+   "goto": "/"
+  },
+  {
+   "wait": "input[autocomplete=username]"
+  },
+  {
+   "type": [
+    "input[autocomplete=username]",
+    "ada"
+   ]
+  },
+  {
+   "type": [
+    "input[autocomplete=current-password]",
+    "gigg-dev-password"
+   ]
+  },
+  {
+   "press": "Enter"
+  },
+  {
+   "wait": ".board"
+  },
+  {
+   "eval": "(async () => { const r = await fetch('/api/v1/projects/1/gigs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({title: 'Summary check ' + Date.now(), description_md: 'The long description of the work.'})}); const g = await r.json(); localStorage.setItem('sumKey', g.key); localStorage.setItem('sumId', String(g.id)); return r.status; })()",
+   "expect": 201
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/move', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({category: 'waiting'})})).status)()",
+   "expect": 200
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'nightwalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/summary', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({summary_md: ''})})).status)()",
+   "expect": 200
+  },
+  {
+   "viewport": [
+    1440,
+    900
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('sumKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary-empty"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "aside.panel .tp-summary-empty"
+  },
+  {
+   "wait": "aside.panel .tp-summary textarea"
+  },
+  {
+   "type": [
+    "aside.panel .tp-summary textarea",
+    "Built the **API**; the panel is left.\n\n- review the copy\n- check the phone layout"
+   ]
+  },
+  {
+   "eval": "[...document.querySelectorAll('aside.panel .tp-summary-actions button')].find(b => b.textContent === 'Save').click() || true",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary:not(.editing)"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(s => [!!s.querySelector('strong'), s.querySelectorAll('li').length, !s.querySelector('.tp-summary-stale'), /Ada|ada/.test(s.querySelector('.tp-summary-head').textContent)])(document.querySelector('aside.panel .tp-summary'))",
+   "expect": [
+    true,
+    2,
+    true,
+    true
+   ]
+  },
+  {
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const s = p.querySelector('.tp-summary'), d = p.querySelector('.tp-desc'); return !!(s.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); })()",
+   "expect": true
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/comments', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({body_md: 'A later note.'})})).status)()",
+   "expect": 201
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('sumKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary-stale"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "shot": "summary-panel-1440-night",
+   "el": "aside.panel .tp-gig",
+   "margin": 8
+  },
+  {
+   "click": "aside.panel .tp-summary button[aria-label='Edit summary']"
+  },
+  {
+   "wait": "aside.panel .tp-summary textarea"
+  },
+  {
+   "shot": "summary-edit-1440-night",
+   "el": "aside.panel .tp-summary",
+   "margin": 8
+  },
+  {
+   "press": "Control+End"
+  },
+  {
+   "type": [
+    "aside.panel .tp-summary textarea",
+    "\n- comment answered"
+   ]
+  },
+  {
+   "press": "Control+Enter"
+  },
+  {
+   "wait": "aside.panel .tp-summary:not(.editing)"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "!document.querySelector('aside.panel .tp-summary-stale') && document.querySelectorAll('aside.panel .tp-summary li').length === 3",
+   "expect": true
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "goto": "/inbox"
+  },
+  {
+   "wait": ".inbox-item"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(() => { const a = [...document.querySelectorAll('.inbox-item')].find(x => x.textContent.includes(localStorage.getItem('sumKey'))); return !!a && !!a.querySelector('.inbox-summary li'); })()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { const a = [...document.querySelectorAll('.inbox-item')].find(x => x.textContent.includes(localStorage.getItem('sumKey'))); a.scrollIntoView(); a.id = 'sum-row'; return true; })()",
+   "expect": true
+  },
+  {
+   "shot": "summary-inbox-1440-night",
+   "el": "#sum-row",
+   "margin": 8
+  },
+  {
+   "goto": "/table?cols=summary"
+  },
+  {
+   "wait": ".vw-table"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "(() => { const c = document.querySelector('.vw-summary-text'); return !!c && c.textContent.includes('Built the'); })()",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "shot": "summary-table-1440-night",
+   "full": false
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'daywalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/summary', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({summary_md: ''})})).status)()",
+   "expect": 200
+  },
+  {
+   "viewport": [
+    1440,
+    900
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('sumKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary-empty"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "aside.panel .tp-summary-empty"
+  },
+  {
+   "wait": "aside.panel .tp-summary textarea"
+  },
+  {
+   "type": [
+    "aside.panel .tp-summary textarea",
+    "Built the **API**; the panel is left.\n\n- review the copy\n- check the phone layout"
+   ]
+  },
+  {
+   "eval": "[...document.querySelectorAll('aside.panel .tp-summary-actions button')].find(b => b.textContent === 'Save').click() || true",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary:not(.editing)"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(s => [!!s.querySelector('strong'), s.querySelectorAll('li').length, !s.querySelector('.tp-summary-stale'), /Ada|ada/.test(s.querySelector('.tp-summary-head').textContent)])(document.querySelector('aside.panel .tp-summary'))",
+   "expect": [
+    true,
+    2,
+    true,
+    true
+   ]
+  },
+  {
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const s = p.querySelector('.tp-summary'), d = p.querySelector('.tp-desc'); return !!(s.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); })()",
+   "expect": true
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/comments', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({body_md: 'A later note.'})})).status)()",
+   "expect": 201
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('sumKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary-stale"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "shot": "summary-panel-1440-day",
+   "el": "aside.panel .tp-gig",
+   "margin": 8
+  },
+  {
+   "click": "aside.panel .tp-summary button[aria-label='Edit summary']"
+  },
+  {
+   "wait": "aside.panel .tp-summary textarea"
+  },
+  {
+   "shot": "summary-edit-1440-day",
+   "el": "aside.panel .tp-summary",
+   "margin": 8
+  },
+  {
+   "press": "Control+End"
+  },
+  {
+   "type": [
+    "aside.panel .tp-summary textarea",
+    "\n- comment answered"
+   ]
+  },
+  {
+   "press": "Control+Enter"
+  },
+  {
+   "wait": "aside.panel .tp-summary:not(.editing)"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "!document.querySelector('aside.panel .tp-summary-stale') && document.querySelectorAll('aside.panel .tp-summary li').length === 3",
+   "expect": true
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "goto": "/inbox"
+  },
+  {
+   "wait": ".inbox-item"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(() => { const a = [...document.querySelectorAll('.inbox-item')].find(x => x.textContent.includes(localStorage.getItem('sumKey'))); return !!a && !!a.querySelector('.inbox-summary li'); })()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { const a = [...document.querySelectorAll('.inbox-item')].find(x => x.textContent.includes(localStorage.getItem('sumKey'))); a.scrollIntoView(); a.id = 'sum-row'; return true; })()",
+   "expect": true
+  },
+  {
+   "shot": "summary-inbox-1440-day",
+   "el": "#sum-row",
+   "margin": 8
+  },
+  {
+   "goto": "/table?cols=summary"
+  },
+  {
+   "wait": ".vw-table"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "(() => { const c = document.querySelector('.vw-summary-text'); return !!c && c.textContent.includes('Built the'); })()",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "shot": "summary-table-1440-day",
+   "full": false
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'nightwalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/summary', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({summary_md: ''})})).status)()",
+   "expect": 200
+  },
+  {
+   "viewport": [
+    390,
+    844
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('sumKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary-empty"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "aside.panel .tp-summary-empty"
+  },
+  {
+   "wait": "aside.panel .tp-summary textarea"
+  },
+  {
+   "type": [
+    "aside.panel .tp-summary textarea",
+    "Built the **API**; the panel is left.\n\n- review the copy\n- check the phone layout"
+   ]
+  },
+  {
+   "eval": "[...document.querySelectorAll('aside.panel .tp-summary-actions button')].find(b => b.textContent === 'Save').click() || true",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary:not(.editing)"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(s => [!!s.querySelector('strong'), s.querySelectorAll('li').length, !s.querySelector('.tp-summary-stale'), /Ada|ada/.test(s.querySelector('.tp-summary-head').textContent)])(document.querySelector('aside.panel .tp-summary'))",
+   "expect": [
+    true,
+    2,
+    true,
+    true
+   ]
+  },
+  {
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const s = p.querySelector('.tp-summary'), d = p.querySelector('.tp-desc'); return !!(s.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); })()",
+   "expect": true
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/comments', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({body_md: 'A later note.'})})).status)()",
+   "expect": 201
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('sumKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary-stale"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "shot": "summary-panel-390-night",
+   "el": "aside.panel .tp-gig",
+   "margin": 8
+  },
+  {
+   "click": "aside.panel .tp-summary button[aria-label='Edit summary']"
+  },
+  {
+   "wait": "aside.panel .tp-summary textarea"
+  },
+  {
+   "shot": "summary-edit-390-night",
+   "el": "aside.panel .tp-summary",
+   "margin": 8
+  },
+  {
+   "press": "Control+End"
+  },
+  {
+   "type": [
+    "aside.panel .tp-summary textarea",
+    "\n- comment answered"
+   ]
+  },
+  {
+   "press": "Control+Enter"
+  },
+  {
+   "wait": "aside.panel .tp-summary:not(.editing)"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "!document.querySelector('aside.panel .tp-summary-stale') && document.querySelectorAll('aside.panel .tp-summary li').length === 3",
+   "expect": true
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "goto": "/inbox"
+  },
+  {
+   "wait": ".inbox-item"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(() => { const a = [...document.querySelectorAll('.inbox-item')].find(x => x.textContent.includes(localStorage.getItem('sumKey'))); return !!a && !!a.querySelector('.inbox-summary li'); })()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { const a = [...document.querySelectorAll('.inbox-item')].find(x => x.textContent.includes(localStorage.getItem('sumKey'))); a.scrollIntoView(); a.id = 'sum-row'; return true; })()",
+   "expect": true
+  },
+  {
+   "shot": "summary-inbox-390-night",
+   "el": "#sum-row",
+   "margin": 8
+  },
+  {
+   "goto": "/table?cols=summary"
+  },
+  {
+   "wait": ".vw-table"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "(() => { const c = document.querySelector('.vw-summary-text'); return !!c && c.textContent.includes('Built the'); })()",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "shot": "summary-table-390-night",
+   "full": false
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'daywalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/summary', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({summary_md: ''})})).status)()",
+   "expect": 200
+  },
+  {
+   "viewport": [
+    390,
+    844
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('sumKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary-empty"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "click": "aside.panel .tp-summary-empty"
+  },
+  {
+   "wait": "aside.panel .tp-summary textarea"
+  },
+  {
+   "type": [
+    "aside.panel .tp-summary textarea",
+    "Built the **API**; the panel is left.\n\n- review the copy\n- check the phone layout"
+   ]
+  },
+  {
+   "eval": "[...document.querySelectorAll('aside.panel .tp-summary-actions button')].find(b => b.textContent === 'Save').click() || true",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary:not(.editing)"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(s => [!!s.querySelector('strong'), s.querySelectorAll('li').length, !s.querySelector('.tp-summary-stale'), /Ada|ada/.test(s.querySelector('.tp-summary-head').textContent)])(document.querySelector('aside.panel .tp-summary'))",
+   "expect": [
+    true,
+    2,
+    true,
+    true
+   ]
+  },
+  {
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const s = p.querySelector('.tp-summary'), d = p.querySelector('.tp-desc'); return !!(s.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); })()",
+   "expect": true
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId') + '/comments', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({body_md: 'A later note.'})})).status)()",
+   "expect": 201
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('sumKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-summary-stale"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "shot": "summary-panel-390-day",
+   "el": "aside.panel .tp-gig",
+   "margin": 8
+  },
+  {
+   "click": "aside.panel .tp-summary button[aria-label='Edit summary']"
+  },
+  {
+   "wait": "aside.panel .tp-summary textarea"
+  },
+  {
+   "shot": "summary-edit-390-day",
+   "el": "aside.panel .tp-summary",
+   "margin": 8
+  },
+  {
+   "press": "Control+End"
+  },
+  {
+   "type": [
+    "aside.panel .tp-summary textarea",
+    "\n- comment answered"
+   ]
+  },
+  {
+   "press": "Control+Enter"
+  },
+  {
+   "wait": "aside.panel .tp-summary:not(.editing)"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "!document.querySelector('aside.panel .tp-summary-stale') && document.querySelectorAll('aside.panel .tp-summary li').length === 3",
+   "expect": true
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "goto": "/inbox"
+  },
+  {
+   "wait": ".inbox-item"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(() => { const a = [...document.querySelectorAll('.inbox-item')].find(x => x.textContent.includes(localStorage.getItem('sumKey'))); return !!a && !!a.querySelector('.inbox-summary li'); })()",
+   "expect": true
+  },
+  {
+   "eval": "(() => { const a = [...document.querySelectorAll('.inbox-item')].find(x => x.textContent.includes(localStorage.getItem('sumKey'))); a.scrollIntoView(); a.id = 'sum-row'; return true; })()",
+   "expect": true
+  },
+  {
+   "shot": "summary-inbox-390-day",
+   "el": "#sum-row",
+   "margin": 8
+  },
+  {
+   "goto": "/table?cols=summary"
+  },
+  {
+   "wait": ".vw-table"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "(() => { const c = document.querySelector('.vw-summary-text'); return !!c && c.textContent.includes('Built the'); })()",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "shot": "summary-table-390-day",
+   "full": false
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/gigs/' + localStorage.getItem('sumId'), {method: 'DELETE', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}})).status < 300)()",
+   "expect": true
+  }
+ ]
+}

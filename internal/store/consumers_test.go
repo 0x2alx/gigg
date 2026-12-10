@@ -32,6 +32,9 @@ func TestConsumersMigration(t *testing.T) {
 		`CREATE TABLE attachments (id INTEGER PRIMARY KEY, gig_id INTEGER NOT NULL) STRICT`,
 		`ALTER TABLE gigs ADD COLUMN last_progress_at INTEGER`,
 		`ALTER TABLE gigs ADD COLUMN epic INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE gigs ADD COLUMN summary_md TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE gigs ADD COLUMN summary_at INTEGER`,
+		`ALTER TABLE gigs ADD COLUMN summary_by INTEGER`,
 		`ALTER TABLE gig_templates ADD COLUMN start_category TEXT NOT NULL DEFAULT ''`} {
 		if _, err := s.W.ExecContext(ctx, q); err != nil {
 			t.Fatal(err)
@@ -129,6 +132,9 @@ func TestConsumersMigration(t *testing.T) {
 		`DROP TABLE attachments`,
 		`ALTER TABLE gigs DROP COLUMN last_progress_at`,
 		`ALTER TABLE gigs DROP COLUMN epic`,
+		`ALTER TABLE gigs DROP COLUMN summary_md`,
+		`ALTER TABLE gigs DROP COLUMN summary_at`,
+		`ALTER TABLE gigs DROP COLUMN summary_by`,
 		`ALTER TABLE gig_templates DROP COLUMN start_category`,
 		`INSERT INTO access_rules (group_id, workspace_id, preset, overrides, created_at) VALUES (90, ?4, 'commenter', '{}', 1)`,
 		`INSERT INTO access_rules (group_id, workspace_id, preset, overrides, created_at) VALUES (90, ?2, 'member', '{"schedules":true,"checklists":false,"relations":true}', 1)`,

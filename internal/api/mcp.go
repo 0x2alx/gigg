@@ -224,6 +224,10 @@ type (
 		BodyMD string `json:"body_md" jsonschema:"Markdown"`
 		Kind   string `json:"kind,omitempty" jsonschema:"comment (default), report or question"`
 	}
+	summaryArgs struct {
+		Gig       string `json:"gig" jsonschema:"Gig id or key"`
+		SummaryMD string `json:"summary_md" jsonschema:"Where the gig stands now: what was done, what's left, what needs a person, links that matter (Markdown, at most 1500 characters; one short paragraph or 3-6 bullets). Replaces the summary; empty clears it"`
+	}
 	resumeArgs struct {
 		Gig       string `json:"gig" jsonschema:"Gig id or key"`
 		CommentMD string `json:"comment_md,omitempty" jsonschema:"Answer or instructions for the next run"`
@@ -610,7 +614,7 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 				return toolResult(call("POST", "/gigs/"+t(in.Gig)+"/clone", nil, b))
 			})
 	}
-	if has("gigs:work") { // a consumer's actions: status moves, resume requests (Work on gigs)
+	if has("gigs:work") { // a consumer's actions: status moves, resume requests, the summary (Work on gigs)
 		mcp.AddTool(s, &mcp.Tool{Name: "move_gig", Description: "Move a gig to another status (by category or id) or position. Moving it to another project of the workspace also needs Edit gigs and gigs:write.", Annotations: rw("Move gig", false)},
 			func(ctx context.Context, _ *mcp.CallToolRequest, in moveGigArgs) (*mcp.CallToolResult, any, error) {
 				b := map[string]any{}
@@ -630,6 +634,10 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 		mcp.AddTool(s, &mcp.Tool{Name: "resume_gig", Description: "Ask for the gig's agent session to be resumed by the runner (records the request; runs nothing).", Annotations: rw("Request resume", false)},
 			func(ctx context.Context, _ *mcp.CallToolRequest, in resumeArgs) (*mcp.CallToolResult, any, error) {
 				return toolResult(call("POST", "/gigs/"+t(in.Gig)+"/resume", nil, map[string]any{"comment_md": in.CommentMD}))
+			})
+		mcp.AddTool(s, &mcp.Tool{Name: "set_summary", Description: "Replace a gig's summary: a short, current \"where it's at\" that people read instead of the whole gig. Keep it current when you work on the gig.", Annotations: rw("Set summary", false)},
+			func(ctx context.Context, _ *mcp.CallToolRequest, in summaryArgs) (*mcp.CallToolResult, any, error) {
+				return toolResult(call("PUT", "/gigs/"+t(in.Gig)+"/summary", nil, map[string]any{"summary_md": in.SummaryMD}))
 			})
 	}
 	if has("gigs:delete") {

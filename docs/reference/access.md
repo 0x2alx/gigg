@@ -23,7 +23,7 @@ same workspace: without it, it counts as not held.
 |---|---|---|
 | `view` | Basics | See the workspace, its projects, gigs, comments and runs. Every other permission needs it. |
 | `comment` | Basics | Write comments and edit or delete your own. |
-| `work_gigs` | Gigs | Work on gigs: move them between statuses of their project (and reorder), tick checklist items, ask for a resume; claim gigs assigned to you and report runs (agents). |
+| `work_gigs` | Gigs | Work on gigs: move them between statuses of their project (and reorder), tick checklist items, set the gig's summary, ask for a resume; claim gigs assigned to you and report runs (agents). |
 | `edit_gigs` | Gigs | Change and assign gigs (title, description, dates, labels, run settings...), add, edit, reorder and remove checklist items, add and remove dependencies (blocking/related links, subgigs that hold their parent), and move gigs to another project. |
 | `create_gigs` | Gigs | Create one-off gigs, clone gigs, and create gigs from templates (with `edit_gigs`). |
 | `delete_gigs` | Gigs | Move gigs to the trash and restore them (with `edit_gigs`). |

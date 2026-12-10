@@ -18,7 +18,7 @@ import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChi
 import { WorkspaceBadge } from "../WorkspaceBadge";
 import { Icon } from "../icons";
 import { CATEGORY_LABEL, FLAG_FILTERS } from "../boardModel";
-import { ALL_CATEGORIES, errMsg, isClosed, isOverdue, pool, relTime, gigHref, viewsApi, type GigQuery } from "./viewsApi";
+import { ALL_CATEGORIES, errMsg, isClosed, isOverdue, plainSummary, pool, relTime, gigHref, viewsApi, type GigQuery } from "./viewsApi";
 import { compareGigs } from "./tableSort";
 import { PlaceFilter } from "../places";
 import { OPT_COLS, parse, PASSTHROUGH, savedViewsApi, summary, toQuery, toSearch, viewHref, type OptCol, type SavedFilter, type SortKey, type TableFilters } from "./savedViews";
@@ -554,6 +554,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
               <th>Labels</th>
               <th>Assignees</th>
               {optCols.includes("epic") && <th>Epic</th>}
+              {optCols.includes("summary") && <th>Summary</th>}
               {colFields.map(({ f, ws: w }) => (
                 <th key={f.id}>{fieldName(f, w)}</th>
               ))}
@@ -587,6 +588,12 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
               const epicMark = !!t.epic && (
                 <span className="vw-epic" role="img" aria-label="Epic" data-tip="Epic">
                   <Icon name="mountain" strokeWidth={2.2} />
+                </span>
+              );
+              // the summary as plain text, cut to two lines (the panel has it whole)
+              const summary = !!t.summary_md && (
+                <span className="vw-summary-text" title={t.summary_md}>
+                  {plainSummary(t.summary_md)}
                 </span>
               );
               const prio = t.priority > 0 && (
@@ -648,6 +655,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
                         {chips}
                         {due}
                         {optCols.includes("epic") && epicMark}
+                        {optCols.includes("summary") && summary}
                         {colFields.map(({ f, ws: w }) => {
                           const v = fieldText(f);
                           return (
@@ -685,6 +693,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
                   <td>{chips}</td>
                   <td>{people("xs")}</td>
                   {optCols.includes("epic") && <td className="vw-nowrap">{epicMark}</td>}
+                  {optCols.includes("summary") && <td className="vw-summary">{summary}</td>}
                   {colFields.map(({ f }) => (
                     <td key={f.id} className="vw-field-cell">
                       {fieldText(f)}

@@ -52,6 +52,12 @@ export function InboxPage() {
                 <span className="muted small">{fmtTime(it.gig.updated_at)}</span>
               </div>
             </div>
+            {!!it.gig.summary_md && (
+              <div className="inbox-summary" aria-label="Summary">
+                <span className="inbox-summary-label">Summary</span>
+                <Markdown source={it.gig.summary_md} />
+              </div>
+            )}
             {it.question && !it.question.deleted && (
               <div className="question">
                 <div className="comment-head">

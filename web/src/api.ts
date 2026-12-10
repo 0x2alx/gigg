@@ -151,6 +151,9 @@ export interface Gig {
   effort?: string; // claude -p --effort ("" = its default)
   always_run?: boolean; // worked whatever the usage budget
   epic?: boolean; // a bigger piece of work that stands out on the board
+  summary_md?: string; // a short, current "where it's at" ("" when none)
+  summary_at?: number | null; // when it was last set
+  summary_by?: number | null; // who set it
   run_timeout_minutes?: number | null; // null: the agent's default
   auto_archive_minutes?: number | null; // archived this long after done or cancelled; null: never
   allowed_tools?: string[]; // the runner runs it with exactly these tools (claude -p --allowedTools)
@@ -629,6 +632,7 @@ export const api = {
   cloneGig: (id: number, project?: number) => call<Gig>("POST", `/gigs/${id}/clone`, project ? { project } : {}),
   deleteGig: (id: number) => call<Gig>("DELETE", `/gigs/${id}`),
   restoreGig: (id: number) => call<Gig>("POST", `/gigs/${id}/restore`),
+  setSummary: (id: number, summary_md: string) => call<Gig>("PUT", `/gigs/${id}/summary`, { summary_md }),
   resumeGig: (id: number, comment_md: string) => call<Gig>("POST", `/gigs/${id}/resume`, { comment_md }),
   comments: (id: number) => call<{ items: Comment[] }>("GET", `/gigs/${id}/comments`),
   addComment: (id: number, body_md: string) => call<Comment>("POST", `/gigs/${id}/comments`, { body_md }),

@@ -9,6 +9,7 @@ import { ChecklistSection, CustomFieldsSection, DependenciesSection, Row, Sectio
 import { runFrom } from "./runsettings";
 import { GigEditor } from "./GigEditor";
 import { Clamp } from "./Clamp";
+import { GigSummary } from "./GigSummary";
 import { HistorySection } from "./GigHistory";
 import { AttachmentsSection } from "./GigAttachments";
 import { fileURL } from "./attachments";
@@ -427,6 +428,16 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
         canTools={can("allowed_tools")}
         overdue={overdue}
         aliases={gig.aliases}
+        summary={
+          <GigSummary
+            key={gig.id}
+            gig={gig}
+            canEdit={can("work_gigs") && !gig.deleted}
+            users={users}
+            latestCommentAt={comments.reduce<number | null>((m, c) => (c.kind !== "system" && c.kind !== "resume_request" && !c.deleted && (m === null || c.created_at > m) ? c.created_at : m), null)}
+            onSaved={(p) => act(p)}
+          />
+        }
         people={
           <>
           {(creator || gig.assignees.length > 0) && (
