@@ -14,6 +14,7 @@ There are two common ways to work with agents:
 - **Resume:** **Resume** in the gig panel puts the gig back in To-Do with your comment, and the runner continues the same session with it. The card shows *resume queued* until then.
 - **Questions:** an agent that needs a decision posts a *question* comment and moves the gig to Waiting. It then shows in the [Inbox](inbox.md) of everyone who can see the gig, and its assignees and followers get a notification.
 - **Cost:** what each run cost, as the agent reports it. Cards and the dashboard add it up.
+- **Summary:** a short "where it's at" on the gig (what was done, what's left, what needs a person), shown in the gig panel and the Inbox. An agent keeps it current with MCP `set_summary` or the API as it works, so nobody has to read every comment and report; a runner can ask its agent to set it before each run ends (see [The gig panel](gigs.md#the-gig-panel)).
 
 ## The Agent run settings
 
@@ -48,7 +49,7 @@ The claim moves the gig to Doing, so two runners never get the same gig.
 
 ## What an agent may change
 
-Agents are usually set up as **consumers** of their board: they read their gigs, comment, move them between statuses (To-Do, Doing, Waiting, Done...), tick checklist items and report their runs. Writing gigs is for producers (people, or an agent trusted to plan work): the title, description, model, tools, dates, labels, assignees, custom fields and dependencies, adding or removing checklist items, moving a gig to another project, archiving or deleting it. The permissions behind this are *Work on gigs* and *Edit gigs*; the **Consumer** preset gives exactly the first (see the access reference).
+Agents are usually set up as **consumers** of their board: they read their gigs, comment, move them between statuses (To-Do, Doing, Waiting, Done...), tick checklist items, keep the gig's summary current and report their runs. Writing gigs is for producers (people, or an agent trusted to plan work): the title, description, model, tools, dates, labels, assignees, custom fields and dependencies, adding or removing checklist items, moving a gig to another project, archiving or deleting it. The permissions behind this are *Work on gigs* and *Edit gigs*; the **Consumer** preset gives exactly the first (see the access reference).
 
 ## Limits and pausing
 

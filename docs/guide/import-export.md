@@ -56,7 +56,7 @@ preview.
   pasted in, and a name that matches a row of the same list shows "will be created first" in the
   preview. If that row is refused, the rows that use it fail with "schedule 'X' wasn't created".
 - Gigs take what the new-gig form takes (title, description, priority, labels by name, dates, checklist
-  items, subgigs, run settings). Comments, relations and the gig's parent are not carried.
+  items, subgigs, epic, run settings). Comments, relations and the gig's parent are not carried.
 - Custom field values are keyed by field id and only fit a workspace that has those fields.
 - An imported errand is always created **paused**, whatever its `paused` says: it runs a command, so
   open it on the Errands page, read it, then **Resume** it.

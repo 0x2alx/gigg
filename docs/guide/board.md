@@ -91,7 +91,7 @@ Snoozing a gig hides it from **your own** board and table for a while, without c
 - **Choices:** 1 day, 3 days, 1 week, until a date and time, or until something changes. The card's clock snoozes for a day in one click; its caret, the gear's **Snooze…**, the gig panel's **Snooze** button and the table's bulk **Snooze** offer all five.
 - **It wakes on its own:** anything new on the gig ends the snooze early: a comment, a status change, or an agent's run starting or ending. A timed snooze also ends at its time. Waking sends no notification; the gig is simply back.
 - **Seeing them:** when gigs in view are snoozed, the toolbar shows **N snoozed** after the count. Click it to show them, dimmed with a dotted border and a small **snoozed** badge (hover for until when), each with an **Unsnooze** button where the clock was; click again to hide them. The board and the table share this setting, and it is remembered.
-- **In the gig panel:** a snoozed gig says **Snoozed until …** in its header, with **Unsnooze**.
+- **In the gig panel:** a snoozed gig says **Snoozed until …** in its header, with **Unsnooze** (on a phone just **Unsnooze**, to leave room).
 
 ## Filters
 

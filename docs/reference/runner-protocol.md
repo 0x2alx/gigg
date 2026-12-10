@@ -236,6 +236,11 @@ common convention:
 | Stopped by the runner | `interrupted` | `todo` | optional |
 | Long job, check later | `parked` + `check_at` | `todo` | optional |
 
+The report is a comment; the gig's **summary** (a short "where it's at") is separate, and gigg doesn't
+fill it from the report. Keep it current with `PUT /gigs/{id}/summary` (or MCP `set_summary`, which the
+agent can call itself before it finishes; `gigs:work`). A runner can check `summary_at` against the
+run's `started_at` and, when the agent didn't set one, use the report's opening lines.
+
 ### Attachments
 
 ```
