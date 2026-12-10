@@ -333,7 +333,7 @@ in [access.md](access.md).
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/me/filters` | Your saved filters. |
-| POST | `/me/filters` | Save a filter: `query` holds the gig list filters by name, `field.<field id>` for a custom field filter and `cols` (field ids, comma-separated) for the table's field columns. |
+| POST | `/me/filters` | Save a filter: `query` holds the gig list filters by name, `field.<field id>` for a custom field filter and `cols` (comma-separated: `epic` for the optional Epic column, then field ids) for the table's columns. |
 | PUT | `/me/filters/{id}` | Replace a saved filter. |
 | DELETE | `/me/filters/{id}` | Delete a saved filter. |
 | GET | `/me/notifications` | Your notifications: mentions and assignments, and for the gigs you're assigned to or follow, reports, questions, failed runs and missed windows, as your bell preferences allow (`bell_finished` default off; `bell_problems`, `bell_assigned`, `bell_mentioned`, `bell_missed` default on; `follow_own_gigs`, default on, makes you follow the gigs you create). |
@@ -424,7 +424,7 @@ in [access.md](access.md).
 | GET | `/projects/{p}/gigs` | A project's gigs (filters combine). |
 | POST | `/projects/{p}/gigs` | Create a gig; `subgigs` (`{title, blocks_parent}`) and `relations` (`{gig, direction}`) are created with it, in one transaction. |
 | GET | `/gigs/{id}` | A gig, by id or key. |
-| PATCH | `/gigs/{id}` | Change a gig's fields (`null` clears). |
+| PATCH | `/gigs/{id}` | Change a gig's fields (`null` clears). `epic` (true/false) marks the gig as an epic: it stands out on the board, and nothing else reads it; it is set at creation too, and a clone keeps it. |
 | POST | `/gigs/{id}/move` | Move a gig: status, position, or another project of the workspace. |
 | POST | `/gigs/{id}/clone` | Copy a gig (optionally into another project): content, labels, assignees, followers, dates, custom field values, and the checklist unticked. |
 | DELETE | `/gigs/{id}` | Move a gig to the trash. |
@@ -451,6 +451,7 @@ Gig list filters: `project` (workspace list only), `status`, `category`, `label`
 `updated_since`, `include_deleted`, `deleted`, `archived` (`only` or `include`), `parent`, `blocked`,
 `recurring` (`hide` leaves out the gigs a recurring gig made, `only` keeps just those; default all),
 `always_run` (`hide` leaves out the always-run gigs, `only` keeps just those; default all),
+`epic` (`hide` leaves out the epics, `only` keeps just those; default all),
 `field` (`<field id>:<value>`, repeatable up to 20, all must hold: a select field equals the option, a
 checkbox is `true` or `false`, a number is `8` or a comparison `>=3`, `<=3`, `>3`, `<3`, `=3`, a text or URL
 field contains the value, case-insensitive; an empty value matches gigs without a value; a date field or a

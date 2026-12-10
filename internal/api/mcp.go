@@ -144,6 +144,7 @@ type (
 		Blocked     bool     `json:"blocked,omitempty" jsonschema:"Only gigs with an open blocker"`
 		Recurring   string   `json:"recurring,omitempty" jsonschema:"Gigs a recurring gig made: hide or only (default: all)"`
 		AlwaysRun   string   `json:"always_run,omitempty" jsonschema:"Always-run gigs: hide or only (default: all)"`
+		Epic        string   `json:"epic,omitempty" jsonschema:"Epics: hide or only (default: all)"`
 		Field       []string `json:"field,omitempty" jsonschema:"Custom field filters, each <field id>:<value>, all must match (at most 20): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone means no value set. Field ids: list_fields"`
 	}
 	gigArg struct {
@@ -176,6 +177,7 @@ type (
 		NotAfter      int64          `json:"not_after,omitempty" jsonschema:"Unix ms: the window closes; not claimable after it, and marked missed if untouched"`
 		Parent        int64          `json:"parent_id,omitempty" jsonschema:"Make it a subgig of this gig id"`
 		BlocksParent  bool           `json:"blocks_parent,omitempty" jsonschema:"With parent_id: the parent waits (isn't handed out) until this subgig is done"`
+		Epic          bool           `json:"epic,omitempty" jsonschema:"A bigger piece of work that stands out on the board"`
 		Checklist     []string       `json:"checklist,omitempty" jsonschema:"Checklist items"`
 		Custom        map[string]any `json:"custom,omitempty" jsonschema:"Custom field values by field id"`
 		Model         string         `json:"model,omitempty" jsonschema:"Model a runner should ask for: an alias such as opus or sonnet, or a full id (default: the agent's)"`
@@ -200,6 +202,7 @@ type (
 		AlwaysRun     *bool    `json:"always_run,omitempty" jsonschema:"Run it whatever the usage budget (needs the always_run permission)"`
 		AllowedTools  []string `json:"allowed_tools,omitempty" jsonschema:"Replaces the runner tool allowlist ([] clears; needs the allowed_tools permission)"`
 		BlocksParent  *bool    `json:"blocks_parent,omitempty" jsonschema:"For a subgig: true = its parent waits until it is done"`
+		Epic          *bool    `json:"epic,omitempty" jsonschema:"true marks it an epic (stands out on the board), false unmarks it"`
 		AutoArchive   int64    `json:"auto_archive_minutes,omitempty" jsonschema:"Archive it this many minutes (5-527040) after it is done or cancelled"`
 		Clear         []string `json:"clear,omitempty" jsonschema:"Fields to clear: color, start_at, due_at, not_after, labels, assignees, followers, auto_archive_minutes"`
 	}
@@ -415,7 +418,7 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 				if in.Blocked {
 					q.Set("blocked", "true")
 				}
-				for k, v := range map[string]string{"category": in.Category, "label": in.Label, "q": in.Q, "sort": in.Sort, "cursor": in.Cursor, "archived": in.Archived, "recurring": in.Recurring, "always_run": in.AlwaysRun} {
+				for k, v := range map[string]string{"category": in.Category, "label": in.Label, "q": in.Q, "sort": in.Sort, "cursor": in.Cursor, "archived": in.Archived, "recurring": in.Recurring, "always_run": in.AlwaysRun, "epic": in.Epic} {
 					if v != "" {
 						q.Set(k, v)
 					}
@@ -497,6 +500,9 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 				if in.BlocksParent {
 					b["blocks_parent"] = true
 				}
+				if in.Epic {
+					b["epic"] = true
+				}
 				if len(in.Checklist) > 0 {
 					b["checklist"] = in.Checklist
 				}
@@ -527,7 +533,7 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 				}
 				return toolResult(call("POST", fmt.Sprintf("/projects/%d/gigs", in.Project), nil, b))
 			})
-		addToolIf(p.AllowedAnywhere("edit_gigs"), s, &mcp.Tool{Name: "update_gig", Description: "Change a gig's title, description, priority, labels, assignees, followers, colour, dates, or how an agent runs it (model, effort, always_run, allowed_tools).", Annotations: rw("Update gig", false)},
+		addToolIf(p.AllowedAnywhere("edit_gigs"), s, &mcp.Tool{Name: "update_gig", Description: "Change a gig's title, description, priority, labels, assignees, followers, colour, dates, epic flag, or how an agent runs it (model, effort, always_run, allowed_tools).", Annotations: rw("Update gig", false)},
 			func(ctx context.Context, _ *mcp.CallToolRequest, in updateGigArgs) (*mcp.CallToolResult, any, error) {
 				b := map[string]any{}
 				setIf(b, "title", in.Title)
@@ -577,6 +583,9 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 				}
 				if in.BlocksParent != nil {
 					b["blocks_parent"] = *in.BlocksParent
+				}
+				if in.Epic != nil {
+					b["epic"] = *in.Epic
 				}
 				if in.AutoArchive != 0 {
 					b["auto_archive_minutes"] = in.AutoArchive

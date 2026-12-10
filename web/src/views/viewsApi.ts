@@ -23,6 +23,7 @@ export interface GigQuery {
   priority_min?: number;
   recurring?: "" | "hide" | "only";
   always_run?: "" | "hide" | "only";
+  epic?: "" | "hide" | "only";
   assignee?: number;
   created_by?: number;
   q?: string;

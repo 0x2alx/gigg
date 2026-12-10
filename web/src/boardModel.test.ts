@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Board, Category, Project, Gig } from "./api";
 import type { WorkspaceTree } from "./App";
-import { activeFilters, isFiltered, alwaysRunMatches, categoryColumns, EMPTY_FILTER, filterQuery, isMainProject, matches, moveToCategory, parseFilter, pickColumn, placeName, recurringMatches, removablePlaces, scope, shortcutProjects, shortcutWorkspaces, statusColumns, whereLabel, whereTree, type BoardColumn } from "./boardModel";
+import { activeFilters, isFiltered, alwaysRunMatches,
+  epicMatches, categoryColumns, EMPTY_FILTER, filterQuery, isMainProject, matches, moveToCategory, parseFilter, pickColumn, placeName, recurringMatches, removablePlaces, scope, shortcutProjects, shortcutWorkspaces, statusColumns, whereLabel, whereTree, type BoardColumn } from "./boardModel";
 
 const gig = (id: number, x: Partial<Gig> = {}): Gig =>
   ({ id, key: `K-${id}`, title: `gig ${id}`, description_md: "", priority: 0, due_at: null, assignees: [], labels: [], status_id: 0, status_name: "", status_category: "todo", ...x }) as Gig;
@@ -112,6 +113,24 @@ describe("always-run filter", () => {
     const names = { ws: () => undefined, project: () => undefined, user: () => undefined, priority: (n: number) => String(n) };
     const chips = activeFilters({ ...EMPTY_FILTER, run: "hide" }, names);
     expect(chips.map((c) => [c.key, c.label])).toEqual([["always_run", "Always run hidden"]]);
+    expect(chips[0]!.without).toEqual(EMPTY_FILTER);
+  });
+});
+
+describe("epic filter", () => {
+  const plain = gig(1);
+  const big = gig(2, { epic: true });
+  it("all, hide and only, in the URL and as a chip", () => {
+    expect([plain, big].map((t) => epicMatches(t, "only"))).toEqual([false, true]);
+    expect([plain, big].map((t) => epicMatches(t, "hide"))).toEqual([true, false]);
+    const f = { ...EMPTY_FILTER, ep: "only" as const };
+    expect(filterQuery(f)).toBe("?epic=only");
+    expect(parseFilter("?epic=only")).toEqual(f);
+    expect(matches(plain, f, 7)).toBe(false);
+    expect(matches(big, f, 7)).toBe(true);
+    const names = { ws: () => undefined, project: () => undefined, user: () => undefined, priority: (n: number) => String(n) };
+    const chips = activeFilters(f, names);
+    expect(chips.map((c) => [c.key, c.label])).toEqual([["epic", "Only epics"]]);
     expect(chips[0]!.without).toEqual(EMPTY_FILTER);
   });
 });

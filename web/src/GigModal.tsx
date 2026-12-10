@@ -81,6 +81,7 @@ export function GigModal({ ws: ws0, projectId, statuses, labels, choices, schedu
   const [start, setStart] = useState<number | null>(null);
   const [notAfter, setNotAfter] = useState<number | null>(null);
   const [color, setColor] = useState<string | null>(schedule?.color ?? tpl?.color ?? null);
+  const [epic, setEpic] = useState(false);
   const src = schedule ?? tpl;
   const [run, setRun] = useState<RunSettings>(runFrom(src));
   const [repeat, setRepeat] = useState<RepeatState>(() => (schedule ? repeatFromRule(schedule) : { ...defaultRepeat(), freq: initialRepeat ?? "" }));
@@ -466,6 +467,7 @@ export function GigModal({ ws: ws0, projectId, statuses, labels, choices, schedu
           assignees,
           ...(followers.length ? { followers } : {}),
           ...(color ? { color } : {}),
+          ...(epic ? { epic } : {}),
           ...(due !== null ? { due_at: due } : {}),
           ...(start !== null ? { start_at: start } : {}),
           ...(notAfter !== null ? { not_after: notAfter } : {}),
@@ -530,7 +532,7 @@ export function GigModal({ ws: ws0, projectId, statuses, labels, choices, schedu
         {editing && schedule && <ScheduleTemplateNote schedule={schedule} />}
         <GigEditor
           mode={mode}
-          v={{ title, description_md: description, priority, labels: gigLabels, assignees, followers, color, start_at: start, due_at: due, not_after: notAfter, project, status, run }}
+          v={{ title, description_md: description, priority, labels: gigLabels, assignees, followers, color, epic: mode === "new" ? epic : undefined, start_at: start, due_at: due, not_after: notAfter, project, status, run }}
           set={(c) => {
             if (c.title !== undefined) setTitle(c.title);
             if (c.description_md !== undefined) setDescription(c.description_md);
@@ -539,6 +541,7 @@ export function GigModal({ ws: ws0, projectId, statuses, labels, choices, schedu
             if (c.assignees) setAssignees(c.assignees);
             if (c.followers) setFollowers(c.followers);
             if (c.color !== undefined) setColor(c.color);
+            if (c.epic !== undefined) setEpic(c.epic);
             if (c.start_at !== undefined) setStart(c.start_at);
             if (c.due_at !== undefined) setDue(c.due_at);
             if (c.not_after !== undefined) setNotAfter(c.not_after);

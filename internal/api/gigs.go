@@ -79,13 +79,14 @@ type gigListIn struct {
 	Blocked        bool   `query:"blocked" doc:"Only gigs with an open blocker"`
 	Recurring      string `query:"recurring" enum:"hide,only," doc:"Gigs a recurring gig made: hide hides them, only shows only them (default: all)"`
 	AlwaysRun      string `query:"always_run" enum:"hide,only," doc:"Always-run gigs: hide hides them, only shows only them (default: all)"`
+	Epic           string `query:"epic" enum:"hide,only," doc:"Epics: hide hides them, only shows only them (default: all)"`
 
 	Field []string `query:"field,explode" maxItems:"20" doc:"Custom field filter <field id>:<value>, repeatable (all must match): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone, no value set"`
 }
 
 func (in *gigListIn) filter(ws int64) (store.GigFilter, error) {
 	f := store.GigFilter{WorkspaceID: ws, Category: in.Category, Label: in.Label, Q: in.Q, IncludeDeleted: in.IncludeDeleted,
-		OnlyDeleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Archived: in.Archived, BlockedOnly: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Fields: in.Field}
+		OnlyDeleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Archived: in.Archived, BlockedOnly: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Fields: in.Field}
 	if in.Parent != 0 {
 		f.ParentID = &in.Parent
 	}
@@ -153,6 +154,7 @@ type wsGigsIn struct {
 	Blocked        bool   `query:"blocked" doc:"Only gigs with an open blocker"`
 	Recurring      string `query:"recurring" enum:"hide,only," doc:"Gigs a recurring gig made: hide hides them, only shows only them (default: all)"`
 	AlwaysRun      string `query:"always_run" enum:"hide,only," doc:"Always-run gigs: hide hides them, only shows only them (default: all)"`
+	Epic           string `query:"epic" enum:"hide,only," doc:"Epics: hide hides them, only shows only them (default: all)"`
 
 	Field []string `query:"field,explode" maxItems:"20" doc:"Custom field filter <field id>:<value>, repeatable (all must match): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone, no value set"`
 }
@@ -178,16 +180,17 @@ type projectGigsIn struct {
 	Blocked        bool   `query:"blocked" doc:"Only gigs with an open blocker"`
 	Recurring      string `query:"recurring" enum:"hide,only," doc:"Gigs a recurring gig made: hide hides them, only shows only them (default: all)"`
 	AlwaysRun      string `query:"always_run" enum:"hide,only," doc:"Always-run gigs: hide hides them, only shows only them (default: all)"`
+	Epic           string `query:"epic" enum:"hide,only," doc:"Epics: hide hides them, only shows only them (default: all)"`
 
 	Field []string `query:"field,explode" maxItems:"20" doc:"Custom field filter <field id>:<value>, repeatable (all must match): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone, no value set"`
 }
 
 func (in *wsGigsIn) list() *gigListIn {
-	return &gigListIn{Status: in.Status, Category: in.Category, Label: in.Label, PriorityMin: in.PriorityMin, Assignee: in.Assignee, CreatedBy: in.CreatedBy, Q: in.Q, DueBefore: in.DueBefore, UpdatedSince: in.UpdatedSince, IncludeDeleted: in.IncludeDeleted, Deleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor, Archived: in.Archived, Parent: in.Parent, Blocked: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Field: in.Field}
+	return &gigListIn{Status: in.Status, Category: in.Category, Label: in.Label, PriorityMin: in.PriorityMin, Assignee: in.Assignee, CreatedBy: in.CreatedBy, Q: in.Q, DueBefore: in.DueBefore, UpdatedSince: in.UpdatedSince, IncludeDeleted: in.IncludeDeleted, Deleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor, Archived: in.Archived, Parent: in.Parent, Blocked: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Field: in.Field}
 }
 
 func (in *projectGigsIn) list() *gigListIn {
-	return &gigListIn{Status: in.Status, Category: in.Category, Label: in.Label, PriorityMin: in.PriorityMin, Assignee: in.Assignee, CreatedBy: in.CreatedBy, Q: in.Q, DueBefore: in.DueBefore, UpdatedSince: in.UpdatedSince, IncludeDeleted: in.IncludeDeleted, Deleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor, Archived: in.Archived, Parent: in.Parent, Blocked: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Field: in.Field}
+	return &gigListIn{Status: in.Status, Category: in.Category, Label: in.Label, PriorityMin: in.PriorityMin, Assignee: in.Assignee, CreatedBy: in.CreatedBy, Q: in.Q, DueBefore: in.DueBefore, UpdatedSince: in.UpdatedSince, IncludeDeleted: in.IncludeDeleted, Deleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor, Archived: in.Archived, Parent: in.Parent, Blocked: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Field: in.Field}
 }
 
 // RelationIn is a dependency a new gig starts with.
@@ -213,6 +216,7 @@ type GigCreate struct {
 	NotAfter      *int64                 `json:"not_after,omitempty" doc:"The window closes (unix ms): not claimable after this; untouched it becomes missed"`
 	ParentID      *int64                 `json:"parent_id,omitempty"`
 	BlocksParent  bool                   `json:"blocks_parent,omitempty" doc:"A subgig that holds its parent back while it is open (needs parent_id)"`
+	Epic          bool                   `json:"epic,omitempty" doc:"A bigger piece of work that stands out on the board (nothing else reads it)"`
 	Labels        []string               `json:"labels,omitempty" maxItems:"20" doc:"Label names; missing ones are created"`
 	Assignees     []int64                `json:"assignees,omitempty" maxItems:"50"`
 	Followers     []int64                `json:"followers,omitempty" maxItems:"50" doc:"Users who follow it (get its bells); you follow it too when your follow_own_gigs preference is on (the default)"`
@@ -242,6 +246,7 @@ type gigPatchIn struct {
 		NotAfter      Opt[int64]    `json:"not_after,omitempty"`
 		ParentID      Opt[int64]    `json:"parent_id,omitempty"`
 		BlocksParent  Opt[bool]     `json:"blocks_parent,omitempty" doc:"A subgig that holds its parent back while it is open"`
+		Epic          Opt[bool]     `json:"epic,omitempty" doc:"A bigger piece of work that stands out on the board; null or false clears"`
 		Labels        Opt[[]string] `json:"labels,omitempty" doc:"Replaces the gig's labels (names)"`
 		Assignees     Opt[[]int64]  `json:"assignees,omitempty" doc:"Replaces the gig's assignees (user ids)"`
 		Followers     Opt[[]int64]  `json:"followers,omitempty" doc:"Replaces the gig's followers (user ids); to follow or unfollow it yourself, PUT or DELETE /gigs/{id}/follow"`
@@ -435,7 +440,7 @@ func (a *API) registerGigs() {
 		n := store.NewGig{ProjectID: pr.ID, Title: b.Title, DescriptionMD: b.DescriptionMD, Priority: b.Priority, Color: b.Color,
 			StartAt: b.StartAt, DueAt: b.DueAt, NotAfter: b.NotAfter, ParentID: b.ParentID, Labels: b.Labels, Assignees: b.Assignees, Followers: b.Followers,
 			Model: strings.TrimSpace(b.Model), Effort: b.Effort, AlwaysRun: b.AlwaysRun, AllowedTools: b.AllowedTools, BlocksParent: b.BlocksParent,
-			AutoArchive: b.AutoArchive, RunTimeout: b.RunTimeout}
+			AutoArchive: b.AutoArchive, RunTimeout: b.RunTimeout, Epic: b.Epic}
 		if p.Key != nil {
 			n.CreatedViaKey = &p.Key.ID
 		}
@@ -547,6 +552,13 @@ func (a *API) registerGigs() {
 					on = *v
 				}
 				patch.BlocksParent = &on
+			}
+			if b.Epic.Set {
+				on := false
+				if v := b.Epic.Val(); v != nil {
+					on = *v
+				}
+				patch.Epic = &on
 			}
 			if b.Model.Set {
 				m := ""

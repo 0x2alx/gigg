@@ -41,6 +41,12 @@ describe("toQuery", () => {
     const x = f({ alwaysRun: "hide", recurring: "only" });
     expect(parse(new URLSearchParams(toSearch(x))).filters).toEqual(x);
   });
+  it("stores the epic filter and the optional columns", () => {
+    expect(toQuery(f({ epic: "only", optCols: ["epic"], cols: [4] }))).toEqual({ epic: "only", cols: "epic,4" });
+    const back = parse({ epic: "only", cols: "epic,4,bogus" }).filters;
+    expect([back.epic, back.optCols, back.cols]).toEqual(["only", ["epic"], [4]]);
+    expect(summary({ epic: "only" })).toEqual(["only epics"]);
+  });
   it("never stores include-done (no server key)", () => {
     expect(toQuery(f({ includeDone: true }))).toEqual({});
     expect(toSearch(f({ includeDone: true }))).toBe("done=1");

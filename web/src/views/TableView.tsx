@@ -21,7 +21,7 @@ import { CATEGORY_LABEL, FLAG_FILTERS } from "../boardModel";
 import { ALL_CATEGORIES, errMsg, isClosed, isOverdue, pool, relTime, gigHref, viewsApi, type GigQuery } from "./viewsApi";
 import { compareGigs } from "./tableSort";
 import { PlaceFilter } from "../places";
-import { parse, PASSTHROUGH, savedViewsApi, summary, toQuery, toSearch, viewHref, type SavedFilter, type SortKey, type TableFilters } from "./savedViews";
+import { OPT_COLS, parse, PASSTHROUGH, savedViewsApi, summary, toQuery, toSearch, viewHref, type OptCol, type SavedFilter, type SortKey, type TableFilters } from "./savedViews";
 import "./views.css";
 import { HelpButton } from "../help";
 import { useNarrow } from "../narrow";
@@ -90,15 +90,17 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
   const [prioMin, setPrioMin] = useState(initial.prioMin);
   const [recFilter, setRecFilter] = useState(initial.recurring);
   const [runFilter, setRunFilter] = useState(initial.alwaysRun);
+  const [epicFilter, setEpicFilter] = useState(initial.epic);
   const [includeDone, setIncludeDone] = useState(initial.includeDone);
   const [extra, setExtra] = useState<Record<string, string>>(initial.extra);
   const [fieldFilters, setFieldFilters] = useState<Record<string, string>>(initial.fields);
   const [cols, setCols] = useState<number[]>(initial.cols);
+  const [optCols, setOptCols] = useState<OptCol[]>(initial.optCols);
   const [saving, setSaving] = useState(false);
 
   const filters = useMemo<TableFilters>(
-    () => ({ q, category, label, assignee, prioMin, recurring: recFilter, alwaysRun: runFilter, sort, includeDone, extra, fields: fieldFilters, cols }),
-    [q, category, label, assignee, prioMin, recFilter, runFilter, sort, includeDone, extra, fieldFilters, cols],
+    () => ({ q, category, label, assignee, prioMin, recurring: recFilter, alwaysRun: runFilter, epic: epicFilter, sort, includeDone, extra, fields: fieldFilters, cols, optCols }),
+    [q, category, label, assignee, prioMin, recFilter, runFilter, epicFilter, sort, includeDone, extra, fieldFilters, cols, optCols],
   );
   const written = useRef(search);
   // URL -> state when the search changes from outside (a saved view, back/forward)
@@ -115,10 +117,12 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
     setPrioMin(f.prioMin);
     setRecFilter(f.recurring);
     setRunFilter(f.alwaysRun);
+    setEpicFilter(f.epic);
     setIncludeDone(f.includeDone);
     setExtra(f.extra);
     setFieldFilters(f.fields);
     setCols(f.cols);
+    setOptCols(f.optCols);
   }, [search, me.user.id]);
   // state -> URL (replace, so filter tweaks don't pile up in the history)
   useEffect(() => {
@@ -216,11 +220,12 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
       priority_min: prioMin,
       recurring: recFilter,
       always_run: runFilter,
+      epic: epicFilter,
       q,
       sort: (sort.desc ? "-" : "") + sort.key,
       limit: PAGE,
     }),
-    [pid, category, label, assignee, prioMin, recFilter, runFilter, q, sort, extra],
+    [pid, category, label, assignee, prioMin, recFilter, runFilter, epicFilter, q, sort, extra],
   );
 
   const loadSeq = useRef(0);
@@ -318,7 +323,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
     });
 
   const clickSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: key === "updated" || key === "created" || key === "priority" }));
-  const filtered = text !== "" || category !== "" || label !== "" || assignee !== 0 || prioMin !== 0 || recFilter !== "" || runFilter !== "" || Object.keys(extra).length > 0 || hasFieldFilters;
+  const filtered = text !== "" || category !== "" || label !== "" || assignee !== 0 || prioMin !== 0 || recFilter !== "" || runFilter !== "" || epicFilter !== "" || Object.keys(extra).length > 0 || hasFieldFilters;
   // the columns shown aren't a filter: Clear filters keeps them
   const reset = () => {
     setText("");
@@ -328,6 +333,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
     setPrioMin(0);
     setRecFilter("");
     setRunFilter("");
+    setEpicFilter("");
     setExtra({});
     setFieldFilters({});
   };
@@ -384,7 +390,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
       <div className="vw-filters" role="search" aria-label="Filter gigs">
         <input type="search" className="vw-search" placeholder="Search titles, descriptions, comments…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search" aria-keyshortcuts="/" />
         <PlaceFilter value={place} onChange={goPlace} tree={tree} plain />
-        <MoreFilters count={[category, label, assignee, prioMin, recFilter, runFilter].filter(Boolean).length + Object.keys(fieldFilters).length}>
+        <MoreFilters count={[category, label, assignee, prioMin, recFilter, runFilter, epicFilter].filter(Boolean).length + Object.keys(fieldFilters).length}>
           <FilterField label="Status">
             <select className={on(category)} value={category} onChange={(e) => setCategory(e.target.value as Category | "")}>
               <option value="">Any status</option>
@@ -410,6 +416,9 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
           <FilterField label={FLAG_FILTERS.always_run.name}>
             <FlagSelect flag="always_run" className={on(runFilter)} value={runFilter} onChange={setRunFilter} />
           </FilterField>
+          <FilterField label={FLAG_FILTERS.epic.name}>
+            <FlagSelect flag="epic" className={on(epicFilter)} value={epicFilter} onChange={setEpicFilter} />
+          </FilterField>
           {allFields
             .filter(({ f }) => FILTER_KINDS.has(f.kind))
             .map(({ f, ws: w }) =>
@@ -431,19 +440,23 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
               Include done
             </span>
           </FilterField>
-          {allFields.length > 0 && (
-            <div className="mf-field" role="group" aria-label="Field columns">
-              <span className="mf-label">Columns</span>
-              <span className="mf-cols">
-                {allFields.map(({ f, ws: w }) => (
-                  <label key={f.id} className="mf-check">
-                    <input type="checkbox" checked={cols.includes(f.id)} onChange={(e) => setCols((c) => (e.target.checked ? [...c, f.id] : c.filter((x) => x !== f.id)))} />
-                    {fieldName(f, w)}
-                  </label>
-                ))}
-              </span>
-            </div>
-          )}
+          <div className="mf-field" role="group" aria-label="Optional columns">
+            <span className="mf-label">Columns</span>
+            <span className="mf-cols">
+              {OPT_COLS.map((c) => (
+                <label key={c.key} className="mf-check">
+                  <input type="checkbox" checked={optCols.includes(c.key)} onChange={(e) => setOptCols((o) => (e.target.checked ? OPT_COLS.map((x) => x.key).filter((k) => k === c.key || o.includes(k)) : o.filter((x) => x !== c.key)))} />
+                  {c.name}
+                </label>
+              ))}
+              {allFields.map(({ f, ws: w }) => (
+                <label key={f.id} className="mf-check">
+                  <input type="checkbox" checked={cols.includes(f.id)} onChange={(e) => setCols((c) => (e.target.checked ? [...c, f.id] : c.filter((x) => x !== f.id)))} />
+                  {fieldName(f, w)}
+                </label>
+              ))}
+            </span>
+          </div>
         </MoreFilters>
         {PASSTHROUGH.filter((k) => extra[k]).map((k) => (
           <span key={k} className="pill pill-muted" title="Set by a saved view">
@@ -540,6 +553,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
               <SortTh label="Priority" k="priority" sort={sort} onSort={clickSort} />
               <th>Labels</th>
               <th>Assignees</th>
+              {optCols.includes("epic") && <th>Epic</th>}
               {colFields.map(({ f, ws: w }) => (
                 <th key={f.id}>{fieldName(f, w)}</th>
               ))}
@@ -568,6 +582,11 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
                 <span className="vw-marks">
                   <BlockedMark gig={t} />
                   <ParentMark gig={t} />
+                </span>
+              );
+              const epicMark = !!t.epic && (
+                <span className="vw-epic" role="img" aria-label="Epic" data-tip="Epic">
+                  <Icon name="mountain" strokeWidth={2.2} />
                 </span>
               );
               const prio = t.priority > 0 && (
@@ -628,6 +647,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
                         {prio}
                         {chips}
                         {due}
+                        {optCols.includes("epic") && epicMark}
                         {colFields.map(({ f, ws: w }) => {
                           const v = fieldText(f);
                           return (
@@ -664,6 +684,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
                   <td className="vw-nowrap">{prio}</td>
                   <td>{chips}</td>
                   <td>{people("xs")}</td>
+                  {optCols.includes("epic") && <td className="vw-nowrap">{epicMark}</td>}
                   {colFields.map(({ f }) => (
                     <td key={f.id} className="vw-field-cell">
                       {fieldText(f)}

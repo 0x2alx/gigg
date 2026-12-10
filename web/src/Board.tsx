@@ -494,10 +494,10 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
   if (!loaded) return <p className="muted">Loading…</p>;
 
   const me_ = me.user.id;
-  // with a gig filter (assignee, label, priority, search, recurring, always run) on, the columns show
+  // with a gig filter (assignee, label, priority, search, recurring, always run, epic) on, the columns show
   // only some of their gigs: the count says how many of all match, and the manual order is off (a
   // position among the shown gigs isn't one in the whole column)
-  const gigFiltered = !!(filter.a || filter.l || filter.pr || filter.q || filter.rec || filter.run);
+  const gigFiltered = !!(filter.a || filter.l || filter.pr || filter.q || filter.rec || filter.run || filter.ep);
   const manual = !!single && !gigFiltered;
   const columns: BoardColumn[] = (
     single
@@ -1085,7 +1085,7 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
           <input type="search" aria-label="Search gigs" aria-keyshortcuts="/" placeholder="Search key, title, description" value={text} onChange={(e) => setText(e.target.value)} />
         </span>
         {choose && <WherePicker tree={tree} filter={filter} users={users} onWs={toggleWs} onProject={toggleP} onAll={() => setFilter({ ...filter, ws: [], p: [] })} />}
-        <MoreFilters count={[filter.a, filter.l, filter.pr, filter.rec, filter.run, filter.arch].filter(Boolean).length}>
+        <MoreFilters count={[filter.a, filter.l, filter.pr, filter.rec, filter.run, filter.ep, filter.arch].filter(Boolean).length}>
           <FilterField label="Assignee">
             <AssigneeSelect special people={people} className={sel(filter.a)} value={filter.a} onChange={(a) => setFilter({ ...filter, a })} />
           </FilterField>
@@ -1100,6 +1100,9 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
           </FilterField>
           <FilterField label={FLAG_FILTERS.always_run.name}>
             <FlagSelect flag="always_run" className={sel(filter.run)} value={filter.run} onChange={(run) => setFilter({ ...filter, run })} />
+          </FilterField>
+          <FilterField label={FLAG_FILTERS.epic.name}>
+            <FlagSelect flag="epic" className={sel(filter.ep)} value={filter.ep} onChange={(ep) => setFilter({ ...filter, ep })} />
           </FilterField>
           <FilterField label="Archived">
             <span className="mf-check" data-tip="Show archived gigs too, greyed out, in their columns">
@@ -1475,6 +1478,15 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
       .then(() => onChanged(`Assigned ${gig.key} to you`))
       .catch((e: unknown) => setErr(e instanceof ApiError ? e.message : "Couldn't assign it."));
   };
+  // Mark as epic / Unmark: the gig's epic flag (Edit gigs, like its other fields)
+  const canEpic = canWrite && !gig.deleted && hasCap(me, "edit_gigs", ws.id, gig.project_id);
+  const toggleEpic = () => {
+    setMenu(false);
+    api
+      .patchGig(gig.id, { epic: !gig.epic })
+      .then(() => onChanged(gig.epic ? `${gig.key} is no longer an epic` : `Marked ${gig.key} as an epic`))
+      .catch((e: unknown) => setErr(e instanceof ApiError ? e.message : "Couldn't change it."));
+  };
   const overdue = gig.due_at !== null && gig.due_at < Date.now() && gig.status_category !== "done";
   const creator = users.get(gig.created_by);
   const labelFor = (l: Tag) => labels.find((x) => x.id === l.id) ?? l;
@@ -1513,6 +1525,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
   // the button's name replaces its contents for screen readers: say the agent state there too
   const cardLabel = [
     `${gig.key} ${gig.title}`,
+    gig.epic ? "Epic" : "",
     gig.blocked_by ? blockedWords(gig.blocked_by) : "",
     state && (running && run?.progress_note ? `${state.label}: ${run.progress_note}` : state.label), // no clock: the name would change every second
     state?.kind === "answer" && gig.question ? plainText(gig.question.text) : "",
@@ -1568,6 +1581,14 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
                     <Icon name="users" />
                   </span>{" "}
                   Assign to me
+                </button>
+              )}
+              {canEpic && (
+                <button type="button" role="menuitem" onClick={toggleEpic}>
+                  <span className="menu-ico">
+                    <Icon name="mountain" />
+                  </span>{" "}
+                  {gig.epic ? "Unmark as epic" : "Mark as epic"}
                 </button>
               )}
               {canReorder && !(first && last) && <div className="menu-label">Order</div>}
@@ -1661,7 +1682,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
   );
   return (
     <article
-      className={"gig-card" + (gig.recurrence_id ? " recurring" : "") + (state ? " state-" + state.kind : "") + (dragging ? " dragging" : "") + (gig.missed_at ? " missed" : "") + (gig.archived_at ? " archived" : "") + (gig.blocked_by ? " blocked" : "") + (gig.color ? " colored" : "")}
+      className={"gig-card" + (gig.epic ? " epic" : "") + (gig.recurrence_id ? " recurring" : "") + (state ? " state-" + state.kind : "") + (dragging ? " dragging" : "") + (gig.missed_at ? " missed" : "") + (gig.archived_at ? " archived" : "") + (gig.blocked_by ? " blocked" : "") + (gig.color ? " colored" : "")}
       style={gig.color ? ({ "--card-c": gig.color } as CSSProperties) : undefined}
       data-gig-id={gig.id}
       draggable={canWrite}
@@ -1713,7 +1734,14 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
             </span>
           )}
           </div>
-          <span className={"pill pill-key card-key" + (keyCopied ? " copied" : "")} data-tip="Copy its link">{gig.key}</span>
+          <span className="card-keybox">
+            {!!gig.epic && (
+              <span className="card-epic" role="img" aria-label="Epic" data-tip="Epic: a bigger piece of work">
+                <Icon name="mountain" strokeWidth={2.2} />
+              </span>
+            )}
+            <span className={"pill pill-key card-key" + (keyCopied ? " copied" : "")} data-tip="Copy its link">{gig.key}</span>
+          </span>
         </div>
         <div className="card-title">{gig.title}</div>
         {(gig.labels.length > 0 || showDue) && (

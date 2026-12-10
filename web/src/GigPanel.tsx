@@ -385,6 +385,7 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
           assignees: liveAssignees,
           followers: liveFollowers,
           color: gig.color,
+          epic: !!gig.epic,
           start_at: gig.start_at,
           due_at: gig.due_at,
           not_after: gig.not_after ?? null,

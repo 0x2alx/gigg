@@ -150,6 +150,7 @@ export interface Gig {
   model?: string; // claude -p --model for the agent ("" = its default)
   effort?: string; // claude -p --effort ("" = its default)
   always_run?: boolean; // worked whatever the usage budget
+  epic?: boolean; // a bigger piece of work that stands out on the board
   run_timeout_minutes?: number | null; // null: the agent's default
   auto_archive_minutes?: number | null; // archived this long after done or cancelled; null: never
   allowed_tools?: string[]; // the runner runs it with exactly these tools (claude -p --allowedTools)
@@ -326,6 +327,7 @@ export interface GigCreateBody {
   model?: string;
   effort?: string;
   always_run?: boolean;
+  epic?: boolean;
   run_timeout_minutes?: number | null;
   auto_archive_minutes?: number | null;
   allowed_tools?: string[]; // runner tool allowlist (permission rules)

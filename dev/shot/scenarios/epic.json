@@ -1,0 +1,533 @@
+{
+ "base": "https://gigg-dev:8443",
+ "waitUntil": "domcontentloaded",
+ "viewport": [
+  1440,
+  900
+ ],
+ "steps": [
+  {
+   "wait": 3000
+  },
+  {
+   "goto": "/"
+  },
+  {
+   "wait": "input[autocomplete=username]"
+  },
+  {
+   "type": [
+    "input[autocomplete=username]",
+    "ada"
+   ]
+  },
+  {
+   "type": [
+    "input[autocomplete=current-password]",
+    "gigg-dev-password"
+   ]
+  },
+  {
+   "press": "Enter"
+  },
+  {
+   "wait": ".board"
+  },
+  {
+   "eval": "(async () => { const r = await fetch('/api/v1/projects/1/gigs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({title: 'Epic check ' + Date.now(), color: '#8E4EC6'})}); const g = await r.json(); localStorage.setItem('epicKey', g.key); localStorage.setItem('epicId', String(g.id)); return r.status; })()",
+   "expect": 201
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'nightwalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "viewport": [
+    1440,
+    900
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('epicKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "document.querySelector('aside.panel input[aria-label=\"Epic\"]').checked",
+   "expect": false
+  },
+  {
+   "click": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "document.querySelector('aside.panel input[aria-label=\"Epic\"]').checked",
+   "expect": true
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(c => [!!c && c.classList.contains('epic'), !!c && !!c.querySelector('.card-epic[role=img][aria-label=\"Epic\"]'), !!c && parseFloat(getComputedStyle(c).borderTopWidth) >= 2, !!c && getComputedStyle(c).boxShadow.includes('0px 0px')])(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": [
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "eval": "(c => c.querySelector('.card-open').getAttribute('aria-label').includes('Epic'))(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": true
+  },
+  {
+   "shot": "epic-card-1440-night",
+   "el": ".gig-card.epic",
+   "margin": 24
+  },
+  {
+   "eval": "(b => { if (b && b.getAttribute('aria-expanded') === 'false') b.click(); return true; })(document.querySelector('.bf-fold'))"
+  },
+  {
+   "click": ".mf-button"
+  },
+  {
+   "wait": "select[aria-label=\"Epic gigs\"]"
+  },
+  {
+   "eval": "(v => { const s = document.querySelector('select[aria-label=\"Epic gigs\"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })('only')",
+   "expect": "only"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "[...document.querySelectorAll('.board .gig-card')].every(c => c.classList.contains('epic')) && document.querySelectorAll('.board .gig-card.epic').length >= 1",
+   "expect": true
+  },
+  {
+   "shot": "epic-only-1440-night",
+   "full": false
+  },
+  {
+   "eval": "(v => { const s = document.querySelector('select[aria-label=\"Epic gigs\"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })('')",
+   "expect": ""
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('epicKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "click": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(c => !!c && !c.classList.contains('epic') && !c.querySelector('.card-epic'))(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'daywalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "viewport": [
+    1440,
+    900
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('epicKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "document.querySelector('aside.panel input[aria-label=\"Epic\"]').checked",
+   "expect": false
+  },
+  {
+   "click": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "document.querySelector('aside.panel input[aria-label=\"Epic\"]').checked",
+   "expect": true
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(c => [!!c && c.classList.contains('epic'), !!c && !!c.querySelector('.card-epic[role=img][aria-label=\"Epic\"]'), !!c && parseFloat(getComputedStyle(c).borderTopWidth) >= 2, !!c && getComputedStyle(c).boxShadow.includes('0px 0px')])(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": [
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "eval": "(c => c.querySelector('.card-open').getAttribute('aria-label').includes('Epic'))(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": true
+  },
+  {
+   "shot": "epic-card-1440-day",
+   "el": ".gig-card.epic",
+   "margin": 24
+  },
+  {
+   "eval": "(b => { if (b && b.getAttribute('aria-expanded') === 'false') b.click(); return true; })(document.querySelector('.bf-fold'))"
+  },
+  {
+   "click": ".mf-button"
+  },
+  {
+   "wait": "select[aria-label=\"Epic gigs\"]"
+  },
+  {
+   "eval": "(v => { const s = document.querySelector('select[aria-label=\"Epic gigs\"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })('only')",
+   "expect": "only"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "[...document.querySelectorAll('.board .gig-card')].every(c => c.classList.contains('epic')) && document.querySelectorAll('.board .gig-card.epic').length >= 1",
+   "expect": true
+  },
+  {
+   "shot": "epic-only-1440-day",
+   "full": false
+  },
+  {
+   "eval": "(v => { const s = document.querySelector('select[aria-label=\"Epic gigs\"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })('')",
+   "expect": ""
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('epicKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "click": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(c => !!c && !c.classList.contains('epic') && !c.querySelector('.card-epic'))(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'nightwalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "viewport": [
+    390,
+    844
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('epicKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "document.querySelector('aside.panel input[aria-label=\"Epic\"]').checked",
+   "expect": false
+  },
+  {
+   "click": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "document.querySelector('aside.panel input[aria-label=\"Epic\"]').checked",
+   "expect": true
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(c => [!!c && c.classList.contains('epic'), !!c && !!c.querySelector('.card-epic[role=img][aria-label=\"Epic\"]'), !!c && parseFloat(getComputedStyle(c).borderTopWidth) >= 2, !!c && getComputedStyle(c).boxShadow.includes('0px 0px')])(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": [
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "eval": "(c => c.querySelector('.card-open').getAttribute('aria-label').includes('Epic'))(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": true
+  },
+  {
+   "shot": "epic-card-390-night",
+   "el": ".gig-card.epic",
+   "margin": 24
+  },
+  {
+   "eval": "(b => { if (b && b.getAttribute('aria-expanded') === 'false') b.click(); return true; })(document.querySelector('.bf-fold'))"
+  },
+  {
+   "click": ".mf-button"
+  },
+  {
+   "wait": "select[aria-label=\"Epic gigs\"]"
+  },
+  {
+   "eval": "(v => { const s = document.querySelector('select[aria-label=\"Epic gigs\"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })('only')",
+   "expect": "only"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "[...document.querySelectorAll('.board .gig-card')].every(c => c.classList.contains('epic')) && document.querySelectorAll('.board .gig-card.epic').length >= 1",
+   "expect": true
+  },
+  {
+   "shot": "epic-only-390-night",
+   "full": false
+  },
+  {
+   "eval": "(v => { const s = document.querySelector('select[aria-label=\"Epic gigs\"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })('')",
+   "expect": ""
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('epicKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "click": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(c => !!c && !c.classList.contains('epic') && !c.querySelector('.card-epic'))(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "eval": "(async () => (await fetch('/api/v1/me/themes-selection', {method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({selected_id: 'daywalker', match_system: false})})).status)()",
+   "expect": 204
+  },
+  {
+   "viewport": [
+    390,
+    844
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('epicKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "eval": "document.querySelector('aside.panel input[aria-label=\"Epic\"]').checked",
+   "expect": false
+  },
+  {
+   "click": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "document.querySelector('aside.panel input[aria-label=\"Epic\"]').checked",
+   "expect": true
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(c => [!!c && c.classList.contains('epic'), !!c && !!c.querySelector('.card-epic[role=img][aria-label=\"Epic\"]'), !!c && parseFloat(getComputedStyle(c).borderTopWidth) >= 2, !!c && getComputedStyle(c).boxShadow.includes('0px 0px')])(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": [
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "eval": "(c => c.querySelector('.card-open').getAttribute('aria-label').includes('Epic'))(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": true
+  },
+  {
+   "shot": "epic-card-390-day",
+   "el": ".gig-card.epic",
+   "margin": 24
+  },
+  {
+   "eval": "(b => { if (b && b.getAttribute('aria-expanded') === 'false') b.click(); return true; })(document.querySelector('.bf-fold'))"
+  },
+  {
+   "click": ".mf-button"
+  },
+  {
+   "wait": "select[aria-label=\"Epic gigs\"]"
+  },
+  {
+   "eval": "(v => { const s = document.querySelector('select[aria-label=\"Epic gigs\"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })('only')",
+   "expect": "only"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "eval": "[...document.querySelectorAll('.board .gig-card')].every(c => c.classList.contains('epic')) && document.querySelectorAll('.board .gig-card.epic').length >= 1",
+   "expect": true
+  },
+  {
+   "shot": "epic-only-390-day",
+   "full": false
+  },
+  {
+   "eval": "(v => { const s = document.querySelector('select[aria-label=\"Epic gigs\"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, v); s.dispatchEvent(new Event('change', {bubbles: true})); return s.value; })('')",
+   "expect": ""
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 600
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('epicKey'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 800
+  },
+  {
+   "click": "aside.panel input[aria-label=\"Epic\"]"
+  },
+  {
+   "wait": 1000
+  },
+  {
+   "press": "Escape"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(c => !!c && !c.classList.contains('epic') && !c.querySelector('.card-epic'))(document.querySelector('.gig-card[data-gig-id=\"' + localStorage.getItem('epicId') + '\"]'))",
+   "expect": true
+  },
+  {
+   "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+   "expect": true
+  },
+  {
+   "eval": "(async () => { const r = await fetch('/api/v1/gigs/' + localStorage.getItem('epicId'), {method: 'DELETE', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}}); return r.status < 300; })()",
+   "expect": true
+  }
+ ]
+}

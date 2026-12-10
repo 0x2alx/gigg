@@ -32,12 +32,18 @@ export interface TableFilters {
   prioMin: number;
   recurring: RecurringFilter; // gigs a recurring gig made: "" all, "hide", "only"
   alwaysRun: FlagFilter; // always-run gigs: "" all, "hide", "only" (key always_run)
+  epic: FlagFilter; // epics: "" all, "hide", "only" (key epic)
   sort: { key: SortKey; desc: boolean };
   includeDone: boolean; // client-side only: no server key, so it lives in the URL (done=1) but isn't saved
   extra: Record<string, string>; // allowed keys the table has no control for, passed through to the list call
   fields: Record<string, string>; // custom field filters, field id -> value (key field.<id>; see fieldFilters)
   cols: number[]; // custom fields shown as columns (key cols, ids comma-separated)
+  optCols: OptCol[]; // optional built-in columns shown (in key cols too, by name, before the field ids)
 }
+
+// the table's optional built-in columns, hidden by default, picked under Columns
+export const OPT_COLS = [{ key: "epic", name: "Epic" }] as const;
+export type OptCol = (typeof OPT_COLS)[number]["key"];
 
 export const DEFAULT_FILTERS: TableFilters = {
   q: "",
@@ -47,11 +53,13 @@ export const DEFAULT_FILTERS: TableFilters = {
   prioMin: 0,
   recurring: "",
   alwaysRun: "",
+  epic: "",
   sort: { key: "updated", desc: true },
   includeDone: false,
   extra: {},
   fields: {},
   cols: [],
+  optCols: [],
 };
 
 const FIELD_KEY = /^field\.([1-9]\d*)$/;
@@ -72,11 +80,12 @@ export function toQuery(f: TableFilters, project?: number): Record<string, strin
   if (f.prioMin) o.priority_min = String(f.prioMin);
   if (f.recurring) o.recurring = f.recurring;
   if (f.alwaysRun) o.always_run = f.alwaysRun;
+  if (f.epic) o.epic = f.epic;
   if (!isDefaultSort(f.sort)) o.sort = sortStr(f.sort);
   if (project) o.project = String(project);
   for (const k of PASSTHROUGH) if (f.extra[k]) o[k] = f.extra[k]!;
   for (const [id, v] of Object.entries(f.fields)) o[`field.${id}`] = v;
-  if (f.cols.length) o.cols = f.cols.join(",");
+  if (f.cols.length || f.optCols.length) o.cols = [...f.optCols, ...f.cols].join(",");
   return o;
 }
 
@@ -91,13 +100,15 @@ export function toSearch(f: TableFilters): string {
 // unknown or malformed values are dropped.
 export function parse(src: Record<string, string> | URLSearchParams, meId?: number): { filters: TableFilters; project?: number } {
   const get = (k: string): string => (src instanceof URLSearchParams ? (src.get(k) ?? "") : (src[k] ?? ""));
-  const f: TableFilters = { ...DEFAULT_FILTERS, sort: { ...DEFAULT_FILTERS.sort }, extra: {}, fields: {}, cols: [] };
+  const f: TableFilters = { ...DEFAULT_FILTERS, sort: { ...DEFAULT_FILTERS.sort }, extra: {}, fields: {}, cols: [], optCols: [] };
   const keys = src instanceof URLSearchParams ? [...src.keys()] : Object.keys(src);
   for (const k of keys) {
     const m = FIELD_KEY.exec(k);
     if (m) f.fields[m[1]!] = get(k);
   }
-  f.cols = [...new Set(get("cols").split(",").map(Number))].filter((n) => Number.isInteger(n) && n > 0);
+  const colKeys = get("cols").split(",").map((x) => x.trim());
+  f.cols = [...new Set(colKeys.map(Number))].filter((n) => Number.isInteger(n) && n > 0);
+  f.optCols = OPT_COLS.map((c) => c.key).filter((k) => colKeys.includes(k));
   f.q = get("q");
   const cat = get("category");
   if ((ALL_CATEGORIES as string[]).includes(cat)) f.category = cat as Category;
@@ -109,6 +120,7 @@ export function parse(src: Record<string, string> | URLSearchParams, meId?: numb
   if (Number.isInteger(pm) && pm >= 1 && pm <= 4) f.prioMin = pm;
   f.recurring = parseFlag(get("recurring"));
   f.alwaysRun = parseFlag(get("always_run"));
+  f.epic = parseFlag(get("epic"));
   const s = /^(-?)([a-z]+)$/.exec(get("sort"));
   if (s && (SORT_KEYS as string[]).includes(s[2]!)) f.sort = { key: s[2] as SortKey, desc: s[1] === "-" };
   f.includeDone = get("done") === "1";
@@ -141,7 +153,7 @@ export function summary(query: Record<string, string>, fields: Pick<CustomField,
   if (query.category) out.push(query.category);
   if (query.label) out.push(`#${query.label}`);
   if (query.priority_min) out.push(`priority ≥ ${query.priority_min}`);
-  for (const k of ["recurring", "always_run"] as const) {
+  for (const k of ["recurring", "always_run", "epic"] as const) {
     const chip = flagChip(k, parseFlag(query[k]));
     if (chip) out.push(chip.toLowerCase());
   }

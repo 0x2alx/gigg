@@ -30,7 +30,7 @@ export const FIELDS: Record<Kind, string[]> = {
   schedule: ["name", ...RULE],
   gig_template: ["name", "title", "description_md", "priority", "color", "labels", "assignees", "followers", "checklist", "subgigs", "custom", ...RUN],
   errand_template: ERRAND_CONTENT,
-  gig: ["title", "description_md", "priority", "category", "labels", "assignees", "followers", "color", "start_at", "due_at", "not_after", "checklist", "subgigs", "custom", ...RUN],
+  gig: ["title", "description_md", "priority", "category", "labels", "assignees", "followers", "color", "start_at", "due_at", "not_after", "checklist", "subgigs", "custom", "epic", ...RUN],
   errand: [...ERRAND_CONTENT, "rule", "worker", "on_failure_gig", "paused"],
   recurring_gig: [
     "template_id", "schedule_id", "title", "description_md", "priority", "color", "labels", "assignees", "followers", "checklist", "subgigs", "custom", ...RUN,

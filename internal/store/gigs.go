@@ -71,6 +71,7 @@ type Gig struct {
 	Effort            string         `json:"effort" doc:"Effort level a runner should ask for ('' = the agent's default)"`
 	AlwaysRun         bool           `json:"always_run" doc:"Worked whatever the usage budget, day or night (within the gig cap and pauses)"`
 	AllowedTools      []string       `json:"allowed_tools" doc:"The only tools a runner should allow (permission rules); empty = the runner's usual mode"`
+	Epic              bool           `json:"epic" doc:"A bigger piece of work that stands out on the board; it changes nothing for runners, claims or blocking"`
 	Version           int64          `json:"version"`
 	LastRun           *RunBrief      `json:"last_run,omitempty" doc:"The gig's latest run, in brief (absent when it has none)"`
 	Question          *QuestionBrief `json:"question,omitempty" doc:"Waiting gigs in lists and on the board, with the comments:read scope: the latest question or report nobody else has answered, in brief"`
@@ -128,7 +129,7 @@ const gigCols = `t.id, p.key || '-' || t.number, t.workspace_id, t.project_id, t
 	` + blockingSubgigs + `,
 	t.model, t.effort, t.always_run, t.allowed_tools, t.blocks_parent, t.auto_archive_minutes, t.run_timeout_minutes,
 	(SELECT count(*) FROM attachments at WHERE at.gig_id = t.id), coalesce(t.last_progress_at, t.created_at),
-	(SELECT pp.key || '-' || pg.number FROM gigs pg JOIN projects pp ON pp.id = pg.project_id WHERE pg.id = t.parent_id)`
+	(SELECT pp.key || '-' || pg.number FROM gigs pg JOIN projects pp ON pp.id = pg.project_id WHERE pg.id = t.parent_id), t.epic`
 
 // blockingSubgigs counts t's open subgigs that hold it back (blocks_parent; not archived ones,
 // which agents never get either), except those that
@@ -155,7 +156,7 @@ func scanGig(row interface{ Scan(...any) error }) (*Gig, error) {
 		&t.StatusName, &t.StatusCategory, &t.Position, &t.Priority, &color, &start, &due, &done, &parent, &cloned,
 		&t.CreatedBy, &t.CreatedByUsername, &t.CreatedByAdmin, &viaKey, &t.CreatedAt, &t.UpdatedAt, &sess, &lastRun,
 		&resume, &t.CostUSDTotal, &t.CommentCount, &t.Deleted, &t.Version, &rec, &occ, &notAfter, &missed, &archived,
-		&t.SubgigCount, &t.SubgigDone, &t.ChecklistTotal, &t.ChecklistDone, &t.BlockedBy, &t.BlockedBySubgigs, &t.Model, &t.Effort, &t.AlwaysRun, &tools, &t.BlocksParent, &autoArch, &runTO, &t.AttachmentCount, &t.LastProgressAt, &parentKey); err != nil {
+		&t.SubgigCount, &t.SubgigDone, &t.ChecklistTotal, &t.ChecklistDone, &t.BlockedBy, &t.BlockedBySubgigs, &t.Model, &t.Effort, &t.AlwaysRun, &tools, &t.BlocksParent, &autoArch, &runTO, &t.AttachmentCount, &t.LastProgressAt, &parentKey, &t.Epic); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -347,6 +348,7 @@ type GigFilter struct {
 	BlockedOnly    bool     // only gigs with an open blocker
 	Recurring      string   // "" = all, "hide" = no gig a recurring gig made, "only" = only those
 	AlwaysRun      string   // "" = all, "hide" = no always-run gig, "only" = only those
+	Epic           string   // "" = all, "hide" = no epic, "only" = only epics
 	Fields         []string // custom field filters, each "<field id>:<value>" (see fieldCond); all must match
 	SearchComments bool     // q also matches comment text (only for callers who may read comments)
 	Sort           string   // board (default), -priority, due, created, -updated, ...
@@ -514,6 +516,12 @@ func ListGigs(ctx context.Context, q Q, f GigFilter) ([]*Gig, bool, error) {
 	case "only":
 		where = append(where, "t.always_run = 1")
 	}
+	switch f.Epic {
+	case "hide":
+		where = append(where, "t.epic = 0")
+	case "only":
+		where = append(where, "t.epic = 1")
+	}
 	if f.StatusID != nil {
 		where, args = append(where, "t.status_id = ?"), append(args, *f.StatusID)
 	}
@@ -652,6 +660,7 @@ type NewGig struct {
 	AlwaysRun     bool
 	AllowedTools  []string
 	BlocksParent  bool   // a subgig that holds its parent back while open (needs ParentID)
+	Epic          bool   // stands out on the board; nothing else reads it
 	AutoArchive   *int64 // minutes after done/cancelled (nil: never)
 	RunTimeout    *int64 // minutes a runner lets one run go (nil: the agent's default)
 	Quiet         bool   // no "assigned" notification (subgigs made together with their parent)
@@ -757,11 +766,11 @@ func CreateGig(ctx context.Context, q Q, a Actor, n NewGig) (*Gig, error) {
 	}
 	res, err := q.ExecContext(ctx, `INSERT INTO gigs (workspace_id, project_id, number, title, description_md, status_id, position,
 		priority, color, start_at, due_at, done_at, parent_id, cloned_from_id, created_by, created_via_key_id, created_at, updated_at,
-		not_after, recurrence_id, occurrence_at, model, effort, always_run, allowed_tools, blocks_parent, auto_archive_minutes, run_timeout_minutes)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, p.WorkspaceID, p.ID, num, n.Title, n.DescriptionMD, st.ID, pos, n.Priority,
+		not_after, recurrence_id, occurrence_at, model, effort, always_run, allowed_tools, blocks_parent, auto_archive_minutes, run_timeout_minutes, epic)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, p.WorkspaceID, p.ID, num, n.Title, n.DescriptionMD, st.ID, pos, n.Priority,
 		nullStr(n.Color), nullInt(n.StartAt), nullInt(n.DueAt), doneAt, nullInt(n.ParentID), nullInt(n.ClonedFromID),
 		a.UserID, nullInt(n.CreatedViaKey), now, now, nullInt(n.NotAfter), nullInt(n.RecurrenceID), nullInt(n.OccurrenceAt),
-		n.Model, n.Effort, n.AlwaysRun, mustJSON(tools), n.BlocksParent, nullInt(n.AutoArchive), nullInt(n.RunTimeout))
+		n.Model, n.Effort, n.AlwaysRun, mustJSON(tools), n.BlocksParent, nullInt(n.AutoArchive), nullInt(n.RunTimeout), n.Epic)
 	if err != nil {
 		return nil, err
 	}
@@ -900,6 +909,7 @@ type GigPatch struct {
 	AlwaysRun     *bool
 	AllowedTools  []string // nil = unchanged, empty = cleared
 	BlocksParent  *bool
+	Epic          *bool
 	AutoArchive   **int64 // minutes after done/cancelled; *nil = never
 	RunTimeout    **int64 // minutes; *nil = the agent's default
 }
@@ -964,6 +974,9 @@ func PatchGig(ctx context.Context, q Q, a Actor, t *Gig, expect int64, p GigPatc
 	}
 	if p.AlwaysRun != nil {
 		changed["always_run"] = *p.AlwaysRun
+	}
+	if p.Epic != nil && *p.Epic != t.Epic {
+		changed["epic"] = *p.Epic
 	}
 	if p.AllowedTools != nil {
 		tools, err := NormTools(p.AllowedTools)
@@ -1285,12 +1298,12 @@ func MoveGig(ctx context.Context, q Q, a Actor, t *Gig, expect int64, m Move) (*
 
 // CloneGig copies a gig into a project of the same workspace (default: its own), at the bottom of
 // the target's default status. Title, description, priority, colour, dates, labels, assignees,
-// followers (those who can see the target), model, effort and custom field values are copied, and the checklist (every item unticked);
+// followers (those who can see the target), model, effort, the epic flag and custom field values are copied, and the checklist (every item unticked);
 // always_run and allowed_tools are not (setting those needs their own permissions), nor subgigs,
 // dependencies, comments or runs.
 func CloneGig(ctx context.Context, q Q, a Actor, t *Gig, project *int64, title *string, viaKey *int64) (*Gig, error) {
 	n := NewGig{ProjectID: t.ProjectID, Title: t.Title, DescriptionMD: t.DescriptionMD, Priority: t.Priority, Color: t.Color, Model: t.Model, Effort: t.Effort,
-		StartAt: t.StartAt, DueAt: t.DueAt, Assignees: t.Assignees, ClonedFromID: &t.ID, CreatedViaKey: viaKey, AutoArchive: t.AutoArchive}
+		StartAt: t.StartAt, DueAt: t.DueAt, Assignees: t.Assignees, ClonedFromID: &t.ID, CreatedViaKey: viaKey, AutoArchive: t.AutoArchive, Epic: t.Epic}
 	if project != nil {
 		n.ProjectID = *project
 		tp, err := GetProject(ctx, q, *project)

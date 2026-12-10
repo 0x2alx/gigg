@@ -161,3 +161,5 @@
 .vw-view.on .vw-view-link { color: var(--text); }
 .vw-view-x { background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; padding: 0 0.5rem 0 0.25rem; }
 .vw-view-x:hover { color: var(--danger); }
+/* an epic (the optional Epic column): the board card's mountain, in the accent */
+.vw-epic { display: inline-flex; color: var(--accent); }

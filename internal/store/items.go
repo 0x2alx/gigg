@@ -1136,7 +1136,7 @@ func SavedFilters(ctx context.Context, q Q, user int64) ([]*SavedFilter, error) 
 }
 
 var filterKeys = map[string]bool{"q": true, "category": true, "status": true, "label": true, "priority_min": true, "assignee": true,
-	"created_by": true, "due_before": true, "sort": true, "project": true, "archived": true, "blocked": true, "recurring": true, "always_run": true, "mine": true,
+	"created_by": true, "due_before": true, "sort": true, "project": true, "archived": true, "blocked": true, "recurring": true, "always_run": true, "epic": true, "mine": true,
 	"cols": true} // cols: the custom field columns a table shows (field ids, comma-separated)
 
 // filterKey: a key a saved filter may hold: one of filterKeys, or field.<field id> (a custom field

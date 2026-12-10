@@ -406,6 +406,15 @@ a.pulse-item:hover { color: var(--text); }
    missed and archived, further down, still win on the border. */
 .gig-card.recurring { background: var(--rec-card); border-color: var(--rec-edge); }
 .gig-card.recurring:hover, .gig-card.recurring:focus-within { background: var(--rec-card-hover); border-color: var(--rec-edge); }
+/* an epic gig (a bigger piece of work): a stronger border in its colour (the accent without one) and
+   the glow the board's picked chips have. Run states, blocked, missed and archived still win the border */
+.gig-card.epic {
+  --epic-c: var(--card-c, var(--accent));
+  border-width: max(2px, var(--border-w)); border-color: var(--epic-c);
+  box-shadow: inset 3px 0 0 var(--card-c, transparent), 0 0 0.6rem color-mix(in srgb, var(--epic-c) 55%, transparent);
+}
+.gig-card.epic:hover, .gig-card.epic:focus-within { border-color: var(--epic-c); }
+.gig-card.epic.dragging { box-shadow: var(--shadow-pop), inset 3px 0 0 var(--card-c, transparent); }
 .rec-badge {
   display: inline-flex; align-items: center; gap: 0.25rem; flex: none;
   padding: 0.08rem 0.45rem; border-radius: 999px;
@@ -433,7 +442,10 @@ a.pulse-item:hover { color: var(--text); }
 .card-top-main::before { content: ""; height: var(--card-line); margin-right: -0.5rem; }
 .key { font-size: var(--fs-sm); color: var(--muted); font-weight: var(--weight-body); font-variant-numeric: tabular-nums; }
 /* the key sits in the top right corner, small and monospaced, always visible */
-.card-key { grid-column: 2; grid-row: 1; align-self: center; font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.01em; }
+.card-keybox { grid-column: 2; grid-row: 1; align-self: center; display: inline-flex; align-items: center; gap: 0.3rem; }
+.card-key { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.01em; }
+/* an epic: the mountain before the key (the icon carries it, not the colour alone) */
+.card-epic { display: inline-flex; color: var(--card-c, var(--accent)); font-size: 0.95rem; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 /* the agent state of a card: a small uppercase badge in the state's colour */
 .run-badge {

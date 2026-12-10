@@ -37,6 +37,7 @@ export interface EditorValue {
   assignees: number[];
   followers: number[];
   color: string | null;
+  epic?: boolean; // a gig or a new gig only: stands out on the board
   start_at: number | null;
   due_at: number | null;
   not_after: number | null;
@@ -305,6 +306,14 @@ export function GigEditor(p: {
                 </div>
               )}
             </Row>
+            )}
+            {v.epic !== undefined && (
+              <Row label="Epic" wide tip="A bigger piece of work, often the gig others depend on: a stronger, glowing border and a mountain on its card">
+                <label className="admin-check">
+                  <input type="checkbox" aria-label="Epic" checked={v.epic} disabled={!canWrite} onChange={(e) => set({ epic: e.target.checked })} />
+                  <span className="muted small">stands out on the board</span>
+                </label>
+              </Row>
             )}
             <Row label="Colour" wide>
               {canWrite ? (

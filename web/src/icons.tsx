@@ -213,6 +213,13 @@ const P: Record<string, ReactNode> = {
   // the agent mark on an avatar: a small robot head (two eyes, an antenna), readable at 10px
   // always run: a lightning bolt
   bolt: <path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" />,
+  // a mountain with a snow line: an epic gig, a bigger piece of work
+  mountain: (
+    <>
+      <path d="M2.5 20 9 8.5l3.2 5.4L15 9.5 21.5 20z" />
+      <path d="m7 12.5 2 1.5 1.6-1.4" />
+    </>
+  ),
   bot: (
     <>
       <rect x="4" y="8" width="16" height="12" rx="3.5" />
