@@ -70,6 +70,9 @@ func AddComment(ctx context.Context, q Q, a Actor, t *Gig, kind, body string, ru
 	if _, err := q.ExecContext(ctx, `UPDATE gigs SET comment_count = comment_count + 1, updated_at = ? WHERE id = ?`, Now(), t.ID); err != nil {
 		return nil, err
 	}
+	if err := WakeSnoozes(ctx, q, t.ID); err != nil { // any comment wakes it
+		return nil, err
+	}
 	if clientCommentKinds[kind] {
 		if err := touchProgress(ctx, q, t.ID); err != nil {
 			return nil, err
@@ -344,6 +347,9 @@ func StartRun(ctx context.Context, q Q, a Actor, t *Gig, sessionID *string, mode
 	if err != nil {
 		return nil, err
 	}
+	if err := WakeSnoozes(ctx, q, t.ID); err != nil {
+		return nil, err
+	}
 	id, _ := res.LastInsertId()
 	if _, err := q.ExecContext(ctx, `UPDATE gigs SET last_run_id = ?, session_id = COALESCE(?, session_id), resume_requested_at = NULL,
 		updated_at = ?, version = version + 1 WHERE id = ?`, id, nullStr(sessionID), now, t.ID); err != nil {
@@ -555,6 +561,9 @@ func FinishRun(ctx context.Context, q Q, a Actor, r *Run, f Finish) (*Run, *Gig,
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return nil, nil, Conflict("the run has already ended")
+	}
+	if err := WakeSnoozes(ctx, q, t.ID); err != nil {
+		return nil, nil, err
 	}
 	if err := touchProgress(ctx, q, t.ID); err != nil {
 		return nil, nil, err

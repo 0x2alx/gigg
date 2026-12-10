@@ -1227,8 +1227,25 @@ label.check:has(> span) > input { margin-top: 0.2rem; }
 .archive-all > span { grid-column: 2 / -1; }
 .button.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .gig-card.archived { border-style: dashed; }
-/* an archived card fades, all but its gear */
-.gig-card.archived > :not(.card-bottom), .gig-card.archived .card-foot-row > :not(.card-tools), .gig-card.archived :is(.card-when, .card-foot > .people) { opacity: 0.55; }
+/* an archived or (shown) snoozed card fades, all but its tools */
+.gig-card:is(.archived, .snoozed) > :not(.card-bottom), .gig-card:is(.archived, .snoozed) .card-foot-row > :not(.card-tools), .gig-card:is(.archived, .snoozed) :is(.card-when, .card-foot > .people) { opacity: 0.55; }
+.gig-card.snoozed { border-style: dotted; }
+/* snooze on the card: the clock (a day) and its caret (the other choices), shown on hover and focus
+   where there is hover, so a resting card stays clean; always there on touch */
+.card-snooze { display: inline-flex; align-items: center; }
+.card-tools .card-snooze-more { width: calc(var(--card-menu) * 0.62); }
+.card-tools .card-snooze-more svg { width: 0.75em; height: 0.75em; }
+@media (hover: hover) {
+  .card-snooze { opacity: 0; }
+  .gig-card:hover .card-snooze, .card-snooze:focus-within, .card-snooze.open { opacity: 1; }
+}
+.snooze-toggle[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.snooze-date { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.35rem 0.6rem 0.5rem; }
+.snooze-state { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; }
+.snooze-action { flex: none; }
+.snooze-button { display: inline-flex; align-items: center; gap: 0.35rem; }
+/* a phone: the clock alone, and a snoozed gig just its Unsnooze (its tooltip says until when) */
+@media (max-width: 720px) { .snooze-label, .snooze-state .pill { display: none; } .snooze-button { padding-inline: 0.5rem; } }
 .gig-card.blocked { border-color: var(--danger); }
 .card-top .pill-danger, .card-top .pill-done { flex: none; }
 

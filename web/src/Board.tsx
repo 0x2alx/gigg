@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useSearch } from "wouter";
-import { api, ApiError, fmtTime, canCreateGigIn, canWriteIn, gigChoices, hasCap, priorityNames, type Board, type Category, type CustomField, type Status, type Tag, type Gig } from "./api";
+import { api, ApiError, fmtTime, canCreateGigIn, canWriteIn, gigChoices, hasCap, priorityNames, type Board, type Category, type CustomField, type Snooze, type Status, type Tag, type Gig } from "./api";
 import { fmtDue } from "./dates";
 import { useApp, type WorkspaceTree } from "./App";
 import {
@@ -26,9 +26,11 @@ import {
 } from "./boardModel";
 import { loadCollapsed, saveCollapsed, toggleId } from "./collapse";
 import { loadSorts, saveSorts, sortGigs, sortsFor, withArchived, SORT_LABEL, type ColumnSort } from "./columnSort";
-import { applyMove, reorderIndex, type MoveBody } from "./dnd";
+import { applyMove, fullIndex, reorderIndex, type MoveBody } from "./dnd";
 import { useNarrow } from "./narrow";
 import { Toast, unarchiveUndo, useToast } from "./toast";
+import { SnoozeChoices, snoozeGig, unsnoozeGig, useSnoozes } from "./SnoozeUI";
+import { snoozeWhen } from "./snooze";
 import { setMentionUsers } from "./markdown";
 import { RecurringModal } from "./Recurring";
 import { SchedulesModal } from "./Schedules";
@@ -126,6 +128,11 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
   const narrow = useNarrow();
   // the layout (wide screens; a phone shows one column at a time): statuses as columns, or as rows
   const rows = !narrow && prefs.board_layout === "rows";
+  // your snoozes: snoozed gigs leave the board unless "N snoozed" is on (saved like the layout)
+  const snoozes = useSnoozes();
+  const reloadSnoozes = snoozes.reload;
+  const showSnoozed = prefs.board_snoozed === "show";
+  const hiddenSnooze = (id: number) => !showSnoozed && !!snoozes.snoozed(id);
 
   // the boards to load: the projects in view, plus the open gig's project
   const wantKey = [...scopeIds, ...(gigPid && !scopeIds.includes(gigPid) ? [gigPid] : [])].join(",");
@@ -133,6 +140,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
   const load = useCallback(() => {
     const ids = wantKey ? wantKey.split(",").map(Number) : [];
     const seq = ++loadSeq.current;
+    reloadSnoozes(); // activity that changes a board may have woken a snooze on it
     Promise.allSettled(ids.map((id) => api.board(id))).then((res) => {
       if (seq !== loadSeq.current) return; // a newer load (another filter) is on its way
       const bad: string[] = [];
@@ -152,7 +160,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
       setFailed(bad);
       setLoaded(true);
     });
-  }, [wantKey, projOf]);
+  }, [wantKey, projOf, reloadSnoozes]);
   useEffect(load, [load]);
   // archived gigs: the board endpoint hides them, so the toggle lists them separately
   const archKey = filter.arch ? scopeIds.join(",") : "";
@@ -359,7 +367,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
     const t = gigById(gigId);
     const b = t && boards.get(t.project_id);
     if (!t || !b) return;
-    const m = applyMove(b, gigId, statusId, index);
+    const m = applyMove(b, gigId, statusId, fullIndex(b, gigId, statusId, index, hiddenSnooze));
     if (!m) return;
     sendMove(gigId, m.body, new Map(boards).set(t.project_id, m.board));
   };
@@ -499,13 +507,15 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
   // position among the shown gigs isn't one in the whole column)
   const gigFiltered = !!(filter.a || filter.l || filter.pr || filter.q || filter.rec || filter.run || filter.ep);
   const manual = !!single && !gigFiltered;
-  const columns: BoardColumn[] = (
-    single
-      ? boards.get(single.project.id)
-        ? statusColumns(boards.get(single.project.id)!, filter, me_)
-        : []
-      : categoryColumns(scopeIds.map((id) => boards.get(id)).filter((b): b is Board => !!b), filter, me_)
-  ).map((c) => ({ ...c, gigs: sortGigs(c.gigs, sortOf(c)) }));
+  const unsnoozed = (cols: BoardColumn[]) => cols.map((c) => ({ ...c, gigs: c.gigs.filter((t) => !hiddenSnooze(t.id)) }));
+  const matched = single
+    ? boards.get(single.project.id)
+      ? statusColumns(boards.get(single.project.id)!, filter, me_)
+      : []
+    : categoryColumns(scopeIds.map((id) => boards.get(id)).filter((b): b is Board => !!b), filter, me_);
+  // the snoozed gigs among those the filters match, for the toolbar's toggle
+  const snoozedN = matched.reduce((n, c) => n + snoozes.count(c.gigs.map((t) => t.id)), 0);
+  const columns: BoardColumn[] = unsnoozed(matched).map((c) => ({ ...c, gigs: sortGigs(c.gigs, sortOf(c)) }));
   // drag-to-reorder and its drop line only where the column shows its manual order
   const manualIn = (c: BoardColumn) => manual && sortOf(c) === "manual";
   const countOpen = (cols: BoardColumn[]) => cols.filter((c) => c.category !== "done").reduce((n, c) => n + c.gigs.length, 0);
@@ -513,14 +523,14 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
   const allOpen = !gigFiltered
     ? open
     : countOpen(
-        (() => {
+        unsnoozed((() => {
           const f: BoardFilter = { ...filter, a: "", l: "", pr: 0, q: "", rec: "", run: "" };
           return single
             ? boards.get(single.project.id)
               ? statusColumns(boards.get(single.project.id)!, f, me_)
               : []
             : categoryColumns(scopeIds.map((id) => boards.get(id)).filter((b): b is Board => !!b), f, me_);
-        })(),
+        })()),
       );
   const gigSig = JSON.stringify([filter.a, filter.l, filter.pr, filter.q, filter.rec, filter.run]);
   const active = pickColumn(columns, activeCol, activeColSig === gigSig, gigFiltered);
@@ -680,6 +690,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
         onOpen={() => navigate(`/board/p/${t.project_id}/g/${t.key}${qs}`)}
         onChanged={changed}
         fields={fields.get(p.ws.id)}
+        snooze={snoozes.snoozed(t.id)}
       />
     );
   };
@@ -696,6 +707,17 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
       <span className="muted bf-count">
         {gigFiltered ? `${open} of ${allOpen} open` : `${open} open gig${open === 1 ? "" : "s"}`}
       </span>
+      {(snoozedN > 0 || showSnoozed) && (
+        <button
+          type="button"
+          className="button secondary small snooze-toggle"
+          aria-pressed={showSnoozed}
+          data-tip={showSnoozed ? "Hide your snoozed gigs again" : "Show your snoozed gigs, dimmed"}
+          onClick={() => setPref("board_snoozed", showSnoozed ? null : "show")}
+        >
+          <Icon name="clock" /> {snoozedN} snoozed
+        </button>
+      )}
       <HelpButton topic="board" label="Help: the board" />
       <div className="view-switch" role="group" aria-label="View">
         <span className="vs-item on" aria-current="page">
@@ -1381,7 +1403,7 @@ function SortMenu({ column, sorts, value, onChange }: { column: string; sorts: C
   );
 }
 
-function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReorder, statusLabel, dragging, first, last, onDragStart, onDragEnd, onReorder, onOpen, onChanged, fields }: {
+function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReorder, statusLabel, dragging, first, last, onDragStart, onDragEnd, onReorder, onOpen, onChanged, fields, snooze }: {
   gig: Gig;
   statuses: Status[];
   ws: WorkspaceTree;
@@ -1400,13 +1422,21 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
   onOpen: () => void;
   onChanged: (message?: string, undo?: () => void) => void;
   fields?: CustomField[];
+  snooze?: Snooze; // your snooze on it, while it holds (the card shows only when snoozed gigs are shown)
 }) {
   const { users, me } = useApp();
-  const [menu, setMenu] = useState(false);
+  // the open menu: the gear's, or the snooze choices (from the clock's caret or the gear's Snooze…),
+  // placed under the button that opened it
+  const [menu, setMenu] = useState<false | "main" | "snooze">(false);
+  const anchor = useRef<HTMLButtonElement | null>(null);
+  const openMenu = (m: "main" | "snooze", from: HTMLButtonElement) => {
+    anchor.current = from;
+    setMenu(menu === m ? false : m);
+  };
   const [err, setErr] = useState("");
   // the gig's link to the clipboard (the key and the menu's Copy link): the key flashes "Copied", the board's toast confirms it
   const [keyCopied, copyLink] = useCopyLink(gig, setErr, (m) => onChanged(m));
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLSpanElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
@@ -1425,7 +1455,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
       e.preventDefault();
       e.stopPropagation();
       setMenu(false);
-      ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      anchor.current?.focus();
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", key, true);
@@ -1444,7 +1474,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
   useLayoutEffect(() => {
     if (!menu) return setPos(null);
     const m = menuRef.current;
-    const b = ref.current?.querySelector("button")?.getBoundingClientRect();
+    const b = anchor.current?.getBoundingClientRect();
     if (!m || !b) return;
     const w = m.offsetWidth, h = m.offsetHeight; // layout size: the opening animation's scale doesn't count
     const pad = 8;
@@ -1526,6 +1556,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
   const cardLabel = [
     `${gig.key} ${gig.title}`,
     gig.epic ? "Epic" : "",
+    snooze ? "Snoozed" : "",
     gig.blocked_by ? blockedWords(gig.blocked_by) : "",
     state && (running && run?.progress_note ? `${state.label}: ${run.progress_note}` : state.label), // no clock: the name would change every second
     state?.kind === "answer" && gig.question ? plainText(gig.question.text) : "",
@@ -1545,16 +1576,19 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
   const tools = (
     <>
       {canWrite && (
-        <div className="card-menu" ref={ref}>
-          <button type="button" className="icon-button" aria-label={`Actions for ${gig.key}`} aria-haspopup="menu" aria-expanded={menu} data-tip="Open, assign, copy, move or reorder" onClick={() => setMenu(!menu)}>
+        <div className="card-menu">
+          <button type="button" className="icon-button" aria-label={`Actions for ${gig.key}`} aria-haspopup="menu" aria-expanded={menu === "main"} data-tip="Open, assign, copy, move, snooze or reorder" onClick={(e) => openMenu("main", e.currentTarget)}>
             <Icon name="gear" />
           </button>
-          {menu &&
+        </div>
+      )}
+      {menu &&
             createPortal(
             <div
               ref={menuRef}
               className={"menu card-menu-pop" + (pos?.bottom !== undefined ? " menu-up" : "")}
               role="menu"
+              aria-label={menu === "snooze" ? `Snooze ${gig.key}` : `Actions for ${gig.key}`}
               onBlur={(e) => {
                 // Tab out of the menu (anywhere but back to the gear) closes it
                 const t = e.relatedTarget as Node | null;
@@ -1562,6 +1596,15 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
               }}
               style={pos ? { left: pos.left, top: pos.top ?? "auto", bottom: pos.bottom ?? "auto" } : { visibility: "hidden", left: 0, top: 0 }}
             >
+              {menu === "snooze" ? (
+                <SnoozeChoices
+                  onPick={(until) => {
+                    setMenu(false);
+                    snoozeGig(gig, until, onChanged);
+                  }}
+                />
+              ) : (
+              <>
               <button
                 type="button"
                 role="menuitem"
@@ -1612,6 +1655,29 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
                   </button>
                 </>
               )}
+              <div className="menu-label">Snooze</div>
+              {snooze ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenu(false);
+                    unsnoozeGig(gig, onChanged);
+                  }}
+                >
+                  <span className="menu-ico">
+                    <Icon name="clock" />
+                  </span>{" "}
+                  Unsnooze
+                </button>
+              ) : (
+                <button type="button" role="menuitem" aria-haspopup="menu" onClick={() => setMenu("snooze")}>
+                  <span className="menu-ico">
+                    <Icon name="clock" />
+                  </span>{" "}
+                  Snooze…
+                </button>
+              )}
               <div className="menu-label">Copy</div>
               <button
                 type="button"
@@ -1661,11 +1727,11 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
                     {p.name} <span className="pill pill-key">{p.key}</span>
                   </button>
                 ))}
+              </>
+              )}
             </div>,
             document.body,
           )}
-        </div>
-      )}
       {canArchive && !gig.archived_at && (
         <button
           type="button"
@@ -1678,11 +1744,27 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
           <Icon name="archive" />
         </button>
       )}
+      {/* snooze: one click for a day, the caret for the other choices; shown on hover and focus where
+          there is hover. A snoozed card (snoozed gigs shown) has Unsnooze there instead, always in view */}
+      {gig.archived_at ? null : snooze ? (
+        <button type="button" className="icon-button card-unsnooze" onClick={() => unsnoozeGig(gig, onChanged)} aria-label={`Unsnooze ${gig.key}`} data-tip="Unsnooze">
+          <Icon name="clock" />
+        </button>
+      ) : (
+        <span className={"card-snooze" + (menu === "snooze" ? " open" : "")}>
+          <button type="button" className="icon-button" onClick={() => snoozeGig(gig, Date.now() + 86_400_000, onChanged)} aria-label={`Snooze ${gig.key} for 24 hours`} data-tip="Snooze for a day">
+            <Icon name="clock" />
+          </button>
+          <button type="button" className="icon-button card-snooze-more" aria-label={`More snooze choices for ${gig.key}`} aria-haspopup="menu" aria-expanded={menu === "snooze"} data-tip="Snooze until…" onClick={(e) => openMenu("snooze", e.currentTarget)}>
+            <Icon name="chevron-down" />
+          </button>
+        </span>
+      )}
     </>
   );
   return (
     <article
-      className={"gig-card" + (gig.epic ? " epic" : "") + (gig.recurrence_id ? " recurring" : "") + (state ? " state-" + state.kind : "") + (dragging ? " dragging" : "") + (gig.missed_at ? " missed" : "") + (gig.archived_at ? " archived" : "") + (gig.blocked_by ? " blocked" : "") + (gig.color ? " colored" : "")}
+      className={"gig-card" + (gig.epic ? " epic" : "") + (gig.recurrence_id ? " recurring" : "") + (state ? " state-" + state.kind : "") + (dragging ? " dragging" : "") + (gig.missed_at ? " missed" : "") + (gig.archived_at ? " archived" : "") + (gig.blocked_by ? " blocked" : "") + (gig.color ? " colored" : "") + (snooze ? " snoozed" : "")}
       style={gig.color ? ({ "--card-c": gig.color } as CSSProperties) : undefined}
       data-gig-id={gig.id}
       draggable={canWrite}
@@ -1726,6 +1808,11 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
           {statusLabel && (
             <span className="card-status" data-tip={`Its project's status: ${statusLabel}`}>
               {statusLabel}
+            </span>
+          )}
+          {snooze && (
+            <span className="pill pill-muted snooze-badge" data-tip={`Snoozed ${snoozeWhen(snooze.until, Date.now())}`}>
+              <Icon name="clock" /> snoozed
             </span>
           )}
           {!!gig.archived_at && (
@@ -1793,7 +1880,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
         <div className="card-foot">
           <div className="card-foot-main">
             <div className="card-foot-row">
-              {(canWrite || (canArchive && !gig.archived_at)) && <span className="card-tools">{tools}</span>}
+              <span className="card-tools" ref={ref}>{tools}</span>
               <span className="meta">
                 <GigBadges gig={gig} items fields={fields} />
                 {gig.comment_count > 0 && (

@@ -13,7 +13,8 @@ Your own gigs: the board's **More filters** › **Assignee** › **Assigned to m
 - **Custom fields** in **More filters**: a choice field by one of its options, a checkbox by ticked or not, a number by a comparison (=, ≥, ≤, >, <) and a value, a text or URL field by the words it contains; **No value** finds the gigs where the field is empty. Date fields can't be filtered yet. Across workspaces, a filter on one workspace's field leaves out the gigs of the others.
 - **Columns** (in **More filters**) adds the **Epic** column (a mountain on each epic), the **Summary** column (the gig's summary, two lines at most) or a custom field's values as a column (on a phone, a line on each card). **Clear filters** keeps the columns.
 - By default the table hides done and cancelled gigs; the count says how many (*N done or cancelled hidden*). **Include done** shows them.
-- Select rows to act on several gigs at once: move to a status, set the priority, add a label, assign or unassign someone, or delete.
+- Your [snoozed](board.md#snooze) gigs are left out, like on the board; **N snoozed** next to **Clear filters** shows them, dimmed with a clock in the Title cell.
+- Select rows to act on several gigs at once: move to a status, set the priority, add a label, assign or unassign someone, snooze or unsnooze them (for you), or delete.
 - **Save view** keeps the current filters (and the field columns) under a name. Saved views appear in the account menu (your picture, top right).
 
 ## The command palette

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Board, Gig } from "./api";
-import { applyMove, placement, reorderIndex } from "./dnd";
+import { applyMove, fullIndex, placement, reorderIndex } from "./dnd";
 
 const gig = (id: number, status: number): Gig => ({ id, key: `T-${id}`, status_id: status, status_name: `S${status}`, status_category: "todo" }) as Gig;
 const board = (): Board =>
@@ -63,5 +63,18 @@ describe("reorderIndex", () => {
     expect(reorderIndex("bottom", 0, 3)).toBe(2);
     const r = applyMove(board(), 1, 1, reorderIndex("down", 0, 3))!;
     expect(ids(r.board, 1)).toEqual([2, 1, 3]);
+  });
+});
+
+describe("fullIndex", () => {
+  it("maps a position among the shown gigs to one among all", () => {
+    const b = board(); // To do: 1, 2, 3
+    const none = () => false;
+    expect(fullIndex(b, 9, 1, 1, none)).toBe(1);
+    const two = (id: number) => id === 2; // 2 hidden: shown 1, 3
+    expect(fullIndex(b, 9, 1, 0, two)).toBe(0); // before 1
+    expect(fullIndex(b, 9, 1, 1, two)).toBe(2); // before 3, after the hidden 2
+    expect(fullIndex(b, 9, 1, 2, two)).toBe(3); // the end
+    expect(fullIndex(b, 3, 1, 1, two)).toBe(2); // 3 itself moving: shown 1, end after the hidden 2
   });
 });

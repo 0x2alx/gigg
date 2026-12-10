@@ -46,7 +46,8 @@ A card is quiet on purpose: the theme's border colour and width, the title first
 - **Foot:** a recurring gig's card shows its schedule (for example "Every Tue all day"); a done gig shows when it was done ("Done 8h ago"; hover for the exact time).
 - **Recurring:** a gig a recurring gig made has a purple-tinted card and border besides its badge, so it stands out in any theme (the hue is the same everywhere; how strong it is follows the theme). **More filters → Recurring** hides them or shows only them.
 - **The gig's colour:** a coloured stripe on the card's left edge appears only when the gig has a colour. A card that is blocked or missed has a red border, and an archived card a dashed one.
-- **Gear** (bottom left, at the start of the foot, always shown): the card's menu: **Open**, **Assign to me** (adds you to its assignees), **Mark as epic** or **Unmark as epic**, the reorder items (one project in view), **Copy link** (the gig's address, for a chat or a note; clicking the card's key does the same; either way the key flashes *Copied*), **Copy as JSON**, and the moves (see below). On a done card, the archive button follows it.
+- **Gear** (bottom left, at the start of the foot, always shown): the card's menu: **Open**, **Assign to me** (adds you to its assignees), **Mark as epic** or **Unmark as epic**, the reorder items (one project in view), **Copy link** (the gig's address, for a chat or a note; clicking the card's key does the same; either way the key flashes *Copied*), **Copy as JSON**, **Snooze…** (or **Unsnooze**), and the moves (see below). On a done card, the archive button follows it.
+- **Snooze** (a clock after the gear; with a mouse it shows when you point at the card or tab to it, on a touch screen it is always there): one click snoozes the gig for a day, and the message that follows has **Undo**. The small caret next to it opens the other choices. See [Snooze](#snooze).
 
 | Mark | Meaning |
 |---|---|
@@ -82,6 +83,15 @@ The avatars at the bottom right are the people assigned to the gig, overlapping.
 - Drag a card to another column. With several projects in view, the gig goes to its project's first status of that stage (for example, the first "Done" status).
 - Or use the card's **gear** menu: **Move to** lists the gig's project statuses, and **Move to project** lists the other projects of its workspace.
 - Click a card to open the gig panel (see [Gigs](gigs.md)).
+
+## Snooze
+
+Snoozing a gig hides it from **your own** board and table for a while, without changing anything about the gig: its status, place, assignees and archive state stay as they are, and everyone else (people, agents and the runner) sees it as usual. Your Inbox still lists it when it waits for an answer.
+
+- **Choices:** 1 day, 3 days, 1 week, until a date and time, or until something changes. The card's clock snoozes for a day in one click; its caret, the gear's **Snooze…**, the gig panel's **Snooze** button and the table's bulk **Snooze** offer all five.
+- **It wakes on its own:** anything new on the gig ends the snooze early: a comment, a status change, or an agent's run starting or ending. A timed snooze also ends at its time. Waking sends no notification; the gig is simply back.
+- **Seeing them:** when gigs in view are snoozed, the toolbar shows **N snoozed** after the count. Click it to show them, dimmed with a dotted border and a small **snoozed** badge (hover for until when), each with an **Unsnooze** button where the clock was; click again to hide them. The board and the table share this setting, and it is remembered.
+- **In the gig panel:** a snoozed gig says **Snoozed until …** in its header, with **Unsnooze**.
 
 ## Filters
 

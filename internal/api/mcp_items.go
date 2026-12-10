@@ -79,6 +79,10 @@ type (
 	readArgs struct {
 		IDs []int64 `json:"ids,omitempty" jsonschema:"Notification ids; omit to mark all read"`
 	}
+	snoozeArgs struct {
+		Gig   string `json:"gig" jsonschema:"Gig id or key"`
+		Until int64  `json:"until,omitempty" jsonschema:"Unix ms, in the future (at most a year ahead); leave out to snooze until something changes"`
+	}
 	inboxReadArgs struct {
 		Gigs []string `json:"gigs" jsonschema:"Gig ids or keys (at most 500)"`
 		Read bool     `json:"read" jsonschema:"true marks them read, false unread"`
@@ -131,6 +135,18 @@ func addItemTools(s *mcp.Server, p *access.Principal, call apiCall, ws func(stri
 					b = map[string]any{"ids": in.IDs}
 				}
 				return toolResult(call("POST", "/me/notifications/read", nil, b))
+			})
+		mcp.AddTool(s, &mcp.Tool{Name: "snooze_gig", Description: "Snooze a gig for yourself: it leaves your own board and table views until `until` (Unix ms), or until something changes (a comment, a status change, a run starting or ending; that also ends a timed snooze early). Nothing else changes: others, claims, notifications and the Inbox see it as before.", Annotations: rw("Snooze gig", false)},
+			func(ctx context.Context, _ *mcp.CallToolRequest, in snoozeArgs) (*mcp.CallToolResult, any, error) {
+				b := map[string]any{}
+				if in.Until != 0 {
+					b["until"] = in.Until
+				}
+				return toolResult(call("PUT", "/gigs/"+t(in.Gig)+"/snooze", nil, b))
+			})
+		mcp.AddTool(s, &mcp.Tool{Name: "unsnooze_gig", Description: "End your snooze on a gig.", Annotations: rw("Unsnooze gig", false)},
+			func(ctx context.Context, _ *mcp.CallToolRequest, in gigArg) (*mcp.CallToolResult, any, error) {
+				return toolResult(call("DELETE", "/gigs/"+t(in.Gig)+"/snooze", nil, nil))
 			})
 		mcp.AddTool(s, &mcp.Tool{Name: "inbox", Description: "Gigs waiting for a human across your workspaces, with the latest question, whether you marked each read, and the unread count.", Annotations: ro("Inbox")},
 			func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {

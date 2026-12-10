@@ -15,6 +15,15 @@ export function reorderIndex(where: "top" | "up" | "down" | "bottom", i: number,
   return { top: 0, up: Math.max(0, i - 1), down: Math.min(n - 1, i + 1), bottom: n - 1 }[where];
 }
 
+// fullIndex: a position among a status's shown gigs (others hidden, like your snoozed ones) as a
+// position among all of them: just before the shown gig now there, or the end.
+export function fullIndex(board: Board, gigId: number, statusId: number, index: number, hidden: (id: number) => boolean): number {
+  const others = board.statuses.find((s) => s.id === statusId)?.gigs.filter((t) => t.id !== gigId) ?? [];
+  const shown = others.filter((t) => !hidden(t.id));
+  if (shown.length === others.length) return index;
+  return index < shown.length ? others.indexOf(shown[index]!) : others.length;
+}
+
 // applyMove: the board after moving a gig to `index` of a status, or null when nothing changes.
 export function applyMove(board: Board, gigId: number, statusId: number, index: number): { board: Board; body: MoveBody } | null {
   const target = board.statuses.find((s) => s.id === statusId);

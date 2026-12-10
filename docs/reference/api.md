@@ -434,6 +434,9 @@ in [access.md](access.md).
 | GET | `/gigs/{id}/follow` | Whether you follow a gig (`following`) and who does (`followers`). |
 | PUT | `/gigs/{id}/follow` | Follow a gig yourself (anyone who sees it may; `gigs:read` is enough). Its bells come to you as your bell preferences allow. |
 | DELETE | `/gigs/{id}/follow` | Stop following a gig. Setting other people's follows is an edit: `followers` on create or `PATCH`. |
+| PUT | `/gigs/{id}/snooze` | `{"until": ms}` (in the future, at most a year ahead), or `{}` for "until something changes": snoozes a gig for you alone (anyone who sees it may; `gigs:read` is enough; 409 in the trash). It changes only what the web board and table show you: claims, notifications, the Inbox and the gig lists don't read it. A comment, a status change or a run starting or ending ends every snooze on the gig. |
+| DELETE | `/gigs/{id}/snooze` | End your snooze on a gig. |
+| GET | `/me/snoozes` | Your snoozes still in force (`gig_id`, `workspace_id`, `project_id`, `until`, `snoozed_at`), on gigs you can still view. |
 | POST | `/projects/{p}/archive-done` | Archive done and cancelled gigs finished more than N days ago (`older_than_days`); `category` (`done` or `cancelled`) limits it to one. |
 | PUT | `/gigs/{id}/summary` | Replace the gig's summary: `{"summary_md": "..."}`, Markdown, at most 1500 characters (more is a 422); empty clears it. Needs `work_gigs` and `gigs:work`, like a checklist tick. The gig then carries `summary_md`, `summary_at` and `summary_by` (null when there is none). Setting the same text again only stamps the time. The text's changes are in the gig's activity; no notification, and the version doesn't change. |
 | POST | `/gigs/{id}/resume` | Ask for the gig's agent session to be resumed (records the request, moves the gig to todo). |
@@ -454,6 +457,7 @@ Gig list filters: `project` (workspace list only), `status`, `category`, `label`
 `recurring` (`hide` leaves out the gigs a recurring gig made, `only` keeps just those; default all),
 `always_run` (`hide` leaves out the always-run gigs, `only` keeps just those; default all),
 `epic` (`hide` leaves out the epics, `only` keeps just those; default all),
+`snoozed` (`hide` leaves out the gigs you snoozed, `only` keeps just those; default and `include`: all),
 `field` (`<field id>:<value>`, repeatable up to 20, all must hold: a select field equals the option, a
 checkbox is `true` or `false`, a number is `8` or a comparison `>=3`, `<=3`, `>3`, `<3`, `=3`, a text or URL
 field contains the value, case-insensitive; an empty value matches gigs without a value; a date field or a

@@ -81,6 +81,9 @@
 .vw-title-link:not([style]) { padding-left: 0; margin-left: 0; }
 .vw-title-link:hover { text-decoration: underline; }
 .vw-marks { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: 0.5rem; vertical-align: middle; }
+.vw-snooze { display: inline-flex; color: var(--muted); }
+/* a snoozed gig (snoozed gigs shown): dimmed, like on the board */
+.vw-table tbody tr.vw-snoozed > td:not(:first-child) { opacity: 0.6; }
 .vw-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
 .vw-people { display: inline-flex; align-items: center; }
 .vw-people .avatar + .avatar { margin-left: -0.3rem; }

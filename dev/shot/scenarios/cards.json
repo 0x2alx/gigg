@@ -72,7 +72,7 @@
    "expect": true
   },
   {
-   "eval": "(cs => cs.length > 0 && cs.every(c => { const g = c.querySelector('.card-tools .card-menu > .icon-button'); if (!g) return false; const r = c.getBoundingClientRect(), gb = g.getBoundingClientRect(), fb = c.querySelector('.card-foot-row').getBoundingClientRect(), mid = (fb.top + fb.bottom) / 2, a = c.querySelector('.card-tools .card-archive'); const ok = getComputedStyle(g.parentElement).opacity === '1' && gb.left - r.left <= 14 && Math.abs((gb.top + gb.height / 2) - mid) <= 1; if (!a) return ok; const ab = a.getBoundingClientRect(); return ok && ab.left >= gb.right - 0.5 && Math.abs((ab.top + ab.height / 2) - mid) <= 1; }))([...document.querySelectorAll('.gig-card')].filter(c => c.offsetParent))",
+   "eval": "(cs => cs.length > 0 && cs.every(c => { const g = c.querySelector('.card-tools .card-menu > .icon-button'); if (!g) return false; const r = c.getBoundingClientRect(), gb = g.getBoundingClientRect(), fb = c.querySelector('.card-foot-row').getBoundingClientRect(), tb = c.querySelector('.card-tools').getBoundingClientRect(), mid = fb.height > tb.height + 6 ? (tb.top + tb.bottom) / 2 : (fb.top + fb.bottom) / 2, a = c.querySelector('.card-tools .card-archive'); const ok = getComputedStyle(g.parentElement).opacity === '1' && gb.left - r.left <= 14 && Math.abs((gb.top + gb.height / 2) - mid) <= 1; if (!a) return ok; const ab = a.getBoundingClientRect(); return ok && ab.left >= gb.right - 0.5 && Math.abs((ab.top + ab.height / 2) - mid) <= 1; }))([...document.querySelectorAll('.gig-card')].filter(c => c.offsetParent))",
    "expect": true
   },
   {
@@ -228,7 +228,7 @@
    "expect": true
   },
   {
-   "eval": "(cs => cs.length > 0 && cs.every(c => { const g = c.querySelector('.card-tools .card-menu > .icon-button'); if (!g) return false; const r = c.getBoundingClientRect(), gb = g.getBoundingClientRect(), fb = c.querySelector('.card-foot-row').getBoundingClientRect(), mid = (fb.top + fb.bottom) / 2, a = c.querySelector('.card-tools .card-archive'); const ok = getComputedStyle(g.parentElement).opacity === '1' && gb.left - r.left <= 14 && Math.abs((gb.top + gb.height / 2) - mid) <= 1; if (!a) return ok; const ab = a.getBoundingClientRect(); return ok && ab.left >= gb.right - 0.5 && Math.abs((ab.top + ab.height / 2) - mid) <= 1; }))([...document.querySelectorAll('.gig-card')].filter(c => c.offsetParent))",
+   "eval": "(cs => cs.length > 0 && cs.every(c => { const g = c.querySelector('.card-tools .card-menu > .icon-button'); if (!g) return false; const r = c.getBoundingClientRect(), gb = g.getBoundingClientRect(), fb = c.querySelector('.card-foot-row').getBoundingClientRect(), tb = c.querySelector('.card-tools').getBoundingClientRect(), mid = fb.height > tb.height + 6 ? (tb.top + tb.bottom) / 2 : (fb.top + fb.bottom) / 2, a = c.querySelector('.card-tools .card-archive'); const ok = getComputedStyle(g.parentElement).opacity === '1' && gb.left - r.left <= 14 && Math.abs((gb.top + gb.height / 2) - mid) <= 1; if (!a) return ok; const ab = a.getBoundingClientRect(); return ok && ab.left >= gb.right - 0.5 && Math.abs((ab.top + ab.height / 2) - mid) <= 1; }))([...document.querySelectorAll('.gig-card')].filter(c => c.offsetParent))",
    "expect": true
   },
   {
@@ -313,7 +313,7 @@
    "wait": ".mf-panel"
   },
   {
-   "eval": "document.querySelectorAll('.mf-panel select').length === 5 && !!document.querySelector('.mf-panel input[type=checkbox]')",
+   "eval": "document.querySelectorAll('.mf-panel select').length === 6 && !!document.querySelector('.mf-panel input[type=checkbox]')",
    "expect": true
   },
   {
@@ -403,7 +403,7 @@
    "wait": ".mf-panel"
   },
   {
-   "eval": "document.querySelectorAll('.mf-panel select').length === 6 && document.querySelector('.mf-button .count')?.textContent === '1' && ![...document.querySelectorAll('.vw-table tbody tr')].some(r => r.textContent.includes('Nightly backup'))",
+   "eval": "document.querySelectorAll('.mf-panel select').length === 7 && document.querySelector('.mf-button .count')?.textContent === '1' && ![...document.querySelectorAll('.vw-table tbody tr')].some(r => r.textContent.includes('Nightly backup'))",
    "expect": true
   },
   {
@@ -483,7 +483,7 @@
    "expect": true
   },
   {
-   "eval": "(cs => cs.length > 0 && cs.every(c => { const g = c.querySelector('.card-tools .card-menu > .icon-button'); if (!g) return false; const r = c.getBoundingClientRect(), gb = g.getBoundingClientRect(), fb = c.querySelector('.card-foot-row').getBoundingClientRect(), mid = (fb.top + fb.bottom) / 2, a = c.querySelector('.card-tools .card-archive'); const ok = getComputedStyle(g.parentElement).opacity === '1' && gb.left - r.left <= 14 && Math.abs((gb.top + gb.height / 2) - mid) <= 1; if (!a) return ok; const ab = a.getBoundingClientRect(); return ok && ab.left >= gb.right - 0.5 && Math.abs((ab.top + ab.height / 2) - mid) <= 1; }))([...document.querySelectorAll('.gig-card')].filter(c => c.offsetParent))",
+   "eval": "(cs => cs.length > 0 && cs.every(c => { const g = c.querySelector('.card-tools .card-menu > .icon-button'); if (!g) return false; const r = c.getBoundingClientRect(), gb = g.getBoundingClientRect(), fb = c.querySelector('.card-foot-row').getBoundingClientRect(), tb = c.querySelector('.card-tools').getBoundingClientRect(), mid = fb.height > tb.height + 6 ? (tb.top + tb.bottom) / 2 : (fb.top + fb.bottom) / 2, a = c.querySelector('.card-tools .card-archive'); const ok = getComputedStyle(g.parentElement).opacity === '1' && gb.left - r.left <= 14 && Math.abs((gb.top + gb.height / 2) - mid) <= 1; if (!a) return ok; const ab = a.getBoundingClientRect(); return ok && ab.left >= gb.right - 0.5 && Math.abs((ab.top + ab.height / 2) - mid) <= 1; }))([...document.querySelectorAll('.gig-card')].filter(c => c.offsetParent))",
    "expect": true
   },
   {
@@ -563,7 +563,7 @@
    "expect": true
   },
   {
-   "eval": "(cs => cs.length > 0 && cs.every(c => { const g = c.querySelector('.card-tools .card-menu > .icon-button'); if (!g) return false; const r = c.getBoundingClientRect(), gb = g.getBoundingClientRect(), fb = c.querySelector('.card-foot-row').getBoundingClientRect(), mid = (fb.top + fb.bottom) / 2, a = c.querySelector('.card-tools .card-archive'); const ok = getComputedStyle(g.parentElement).opacity === '1' && gb.left - r.left <= 14 && Math.abs((gb.top + gb.height / 2) - mid) <= 1; if (!a) return ok; const ab = a.getBoundingClientRect(); return ok && ab.left >= gb.right - 0.5 && Math.abs((ab.top + ab.height / 2) - mid) <= 1; }))([...document.querySelectorAll('.gig-card')].filter(c => c.offsetParent))",
+   "eval": "(cs => cs.length > 0 && cs.every(c => { const g = c.querySelector('.card-tools .card-menu > .icon-button'); if (!g) return false; const r = c.getBoundingClientRect(), gb = g.getBoundingClientRect(), fb = c.querySelector('.card-foot-row').getBoundingClientRect(), tb = c.querySelector('.card-tools').getBoundingClientRect(), mid = fb.height > tb.height + 6 ? (tb.top + tb.bottom) / 2 : (fb.top + fb.bottom) / 2, a = c.querySelector('.card-tools .card-archive'); const ok = getComputedStyle(g.parentElement).opacity === '1' && gb.left - r.left <= 14 && Math.abs((gb.top + gb.height / 2) - mid) <= 1; if (!a) return ok; const ab = a.getBoundingClientRect(); return ok && ab.left >= gb.right - 0.5 && Math.abs((ab.top + ab.height / 2) - mid) <= 1; }))([...document.querySelectorAll('.gig-card')].filter(c => c.offsetParent))",
    "expect": true
   },
   {

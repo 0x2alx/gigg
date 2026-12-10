@@ -145,6 +145,7 @@ type (
 		Recurring   string   `json:"recurring,omitempty" jsonschema:"Gigs a recurring gig made: hide or only (default: all)"`
 		AlwaysRun   string   `json:"always_run,omitempty" jsonschema:"Always-run gigs: hide or only (default: all)"`
 		Epic        string   `json:"epic,omitempty" jsonschema:"Epics: hide or only (default: all)"`
+		Snoozed     string   `json:"snoozed,omitempty" jsonschema:"Gigs you snoozed: hide, only or include (default: include)"`
 		Field       []string `json:"field,omitempty" jsonschema:"Custom field filters, each <field id>:<value>, all must match (at most 20): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone means no value set. Field ids: list_fields"`
 	}
 	gigArg struct {
@@ -422,7 +423,7 @@ func (a *API) mcpServer(r *http.Request) *mcp.Server {
 				if in.Blocked {
 					q.Set("blocked", "true")
 				}
-				for k, v := range map[string]string{"category": in.Category, "label": in.Label, "q": in.Q, "sort": in.Sort, "cursor": in.Cursor, "archived": in.Archived, "recurring": in.Recurring, "always_run": in.AlwaysRun, "epic": in.Epic} {
+				for k, v := range map[string]string{"category": in.Category, "label": in.Label, "q": in.Q, "sort": in.Sort, "cursor": in.Cursor, "archived": in.Archived, "recurring": in.Recurring, "always_run": in.AlwaysRun, "epic": in.Epic, "snoozed": in.Snoozed} {
 					if v != "" {
 						q.Set(k, v)
 					}

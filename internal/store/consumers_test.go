@@ -36,7 +36,8 @@ func TestConsumersMigration(t *testing.T) {
 		`ALTER TABLE gigs ADD COLUMN summary_at INTEGER`,
 		`ALTER TABLE gigs ADD COLUMN summary_by INTEGER`,
 		`ALTER TABLE gig_templates ADD COLUMN start_category TEXT NOT NULL DEFAULT ''`,
-		`CREATE TABLE inbox_reads (gig_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at INTEGER NOT NULL, PRIMARY KEY (gig_id, user_id)) STRICT`} {
+		`CREATE TABLE inbox_reads (gig_id INTEGER NOT NULL, user_id INTEGER NOT NULL, read_at INTEGER NOT NULL, PRIMARY KEY (gig_id, user_id)) STRICT`,
+		`CREATE TABLE gig_snoozes (gig_id INTEGER NOT NULL, user_id INTEGER NOT NULL, until INTEGER, snoozed_at INTEGER NOT NULL, PRIMARY KEY (gig_id, user_id)) STRICT`} {
 		if _, err := s.W.ExecContext(ctx, q); err != nil {
 			t.Fatal(err)
 		}
@@ -138,6 +139,7 @@ func TestConsumersMigration(t *testing.T) {
 		`ALTER TABLE gigs DROP COLUMN summary_by`,
 		`ALTER TABLE gig_templates DROP COLUMN start_category`,
 		`DROP TABLE inbox_reads`,
+		`DROP TABLE gig_snoozes`,
 		`INSERT INTO access_rules (group_id, workspace_id, preset, overrides, created_at) VALUES (90, ?4, 'commenter', '{}', 1)`,
 		`INSERT INTO access_rules (group_id, workspace_id, preset, overrides, created_at) VALUES (90, ?2, 'member', '{"schedules":true,"checklists":false,"relations":true}', 1)`,
 		`INSERT INTO access_rules (group_id, workspace_id, preset, overrides, created_at) VALUES (90, NULL, 'manager', '{"schedules":false}', 1)`,

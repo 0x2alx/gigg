@@ -19,6 +19,7 @@ import { Avatar, EXIT_MS, Pill, PriorityBadge, StatusBadge, GigBadges, UserBadge
 import { WorkspaceBadge } from "./WorkspaceBadge";
 import { Icon } from "./icons";
 import { unarchiveUndo } from "./toast";
+import { SnoozeAction, useSnoozes } from "./SnoozeUI";
 import { onActivity } from "./live";
 
 const kindBadge: Record<Comment["kind"], [string, string] | null> = {
@@ -54,6 +55,10 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
   const { users, members, me, tree } = useApp();
   setMentionUsers(users);
   const [gig, setGig] = useState<Gig | null>(null);
+  // your snoozes, re-read when the gig changes (a comment, a move or a run wakes its snooze)
+  const snoozes = useSnoozes();
+  const reloadSnoozes = snoozes.reload;
+  useEffect(reloadSnoozes, [reloadSnoozes, gig?.updated_at, gig?.status_id, gig?.last_run_id]);
   const [fields, setFields] = useState<CustomField[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
@@ -336,6 +341,16 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
           {!!gig.archived_at && <span className="pill pill-muted"><Icon name="archive" /> archived</span>}
           {gig.deleted && <span className="pill pill-danger">in trash</span>}
         </div>
+        {!gig.deleted && (
+          <SnoozeAction
+            gig={gig}
+            snooze={snoozes.snoozed(gig.id)}
+            report={(m, undo) => {
+              reloadSnoozes();
+              onChanged(m, undo);
+            }}
+          />
+        )}
         <FollowToggle following={liveFollowers.includes(me.user.id)} onToggle={(on) => act(api.followGig(gig.id, on))} />
         <CopyLinkButton gig={gig} copied={linkCopied} copy={copyLink} />
         <button

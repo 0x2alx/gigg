@@ -574,6 +574,14 @@ export interface Board {
   truncated?: boolean; // more unarchived gigs than a board shows: the rest are only in Table and search
 }
 
+export interface Snooze {
+  gig_id: number;
+  workspace_id: number;
+  project_id: number;
+  until: number | null; // null: until something changes
+  snoozed_at: number;
+}
+
 export interface InboxItem {
   gig: Gig;
   question: Comment | null;
@@ -726,6 +734,9 @@ export const api = {
     call<Gig | undefined>("DELETE", `/gigs/${id}/checklist/${item}`).then((t) => t ?? call<Gig>("GET", `/gigs/${id}`)),
   archiveGig: (id: number) => call<Gig>("POST", `/gigs/${id}/archive`),
   followGig: (id: number, on: boolean) => call<Gig>(on ? "PUT" : "DELETE", `/gigs/${id}/follow`),
+  snooze: (id: number, until: number | null) => call<Snooze>("PUT", `/gigs/${id}/snooze`, until === null ? {} : { until }),
+  unsnooze: (id: number) => call<void>("DELETE", `/gigs/${id}/snooze`),
+  snoozes: () => call<{ items: Snooze[] }>("GET", "/me/snoozes"),
   unarchiveGig: (id: number) => call<Gig>("POST", `/gigs/${id}/unarchive`),
   archiveDone: (p: number, older_than_days: number, category?: "done" | "cancelled") =>
     call<{ archived: number }>("POST", `/projects/${p}/archive-done`, category ? { older_than_days, category } : { older_than_days }),

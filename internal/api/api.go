@@ -77,6 +77,7 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger) *API {
 	a.registerWorkspaces()
 	a.registerGigs()
 	a.registerRuns()
+	a.registerSnooze()
 	a.registerProfile()
 	a.registerRecurrence()
 	a.registerSchedules()

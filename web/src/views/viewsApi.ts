@@ -24,6 +24,7 @@ export interface GigQuery {
   recurring?: "" | "hide" | "only";
   always_run?: "" | "hide" | "only";
   epic?: "" | "hide" | "only";
+  snoozed?: "" | "hide" | "only" | "include"; // the caller's own snoozes
   assignee?: number;
   created_by?: number;
   q?: string;

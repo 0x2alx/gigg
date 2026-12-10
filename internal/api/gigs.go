@@ -80,13 +80,14 @@ type gigListIn struct {
 	Recurring      string `query:"recurring" enum:"hide,only," doc:"Gigs a recurring gig made: hide hides them, only shows only them (default: all)"`
 	AlwaysRun      string `query:"always_run" enum:"hide,only," doc:"Always-run gigs: hide hides them, only shows only them (default: all)"`
 	Epic           string `query:"epic" enum:"hide,only," doc:"Epics: hide hides them, only shows only them (default: all)"`
+	Snoozed        string `query:"snoozed" enum:"hide,only,include," doc:"Gigs you snoozed: hide hides them, only shows only them (default: include, as if nothing were snoozed)"`
 
 	Field []string `query:"field,explode" maxItems:"20" doc:"Custom field filter <field id>:<value>, repeatable (all must match): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone, no value set"`
 }
 
 func (in *gigListIn) filter(ws int64) (store.GigFilter, error) {
 	f := store.GigFilter{WorkspaceID: ws, Category: in.Category, Label: in.Label, Q: in.Q, IncludeDeleted: in.IncludeDeleted,
-		OnlyDeleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Archived: in.Archived, BlockedOnly: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Fields: in.Field}
+		OnlyDeleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Archived: in.Archived, BlockedOnly: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Snoozed: in.Snoozed, Fields: in.Field}
 	if in.Parent != 0 {
 		f.ParentID = &in.Parent
 	}
@@ -155,6 +156,7 @@ type wsGigsIn struct {
 	Recurring      string `query:"recurring" enum:"hide,only," doc:"Gigs a recurring gig made: hide hides them, only shows only them (default: all)"`
 	AlwaysRun      string `query:"always_run" enum:"hide,only," doc:"Always-run gigs: hide hides them, only shows only them (default: all)"`
 	Epic           string `query:"epic" enum:"hide,only," doc:"Epics: hide hides them, only shows only them (default: all)"`
+	Snoozed        string `query:"snoozed" enum:"hide,only,include," doc:"Gigs you snoozed: hide hides them, only shows only them (default: include, as if nothing were snoozed)"`
 
 	Field []string `query:"field,explode" maxItems:"20" doc:"Custom field filter <field id>:<value>, repeatable (all must match): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone, no value set"`
 }
@@ -181,16 +183,17 @@ type projectGigsIn struct {
 	Recurring      string `query:"recurring" enum:"hide,only," doc:"Gigs a recurring gig made: hide hides them, only shows only them (default: all)"`
 	AlwaysRun      string `query:"always_run" enum:"hide,only," doc:"Always-run gigs: hide hides them, only shows only them (default: all)"`
 	Epic           string `query:"epic" enum:"hide,only," doc:"Epics: hide hides them, only shows only them (default: all)"`
+	Snoozed        string `query:"snoozed" enum:"hide,only,include," doc:"Gigs you snoozed: hide hides them, only shows only them (default: include, as if nothing were snoozed)"`
 
 	Field []string `query:"field,explode" maxItems:"20" doc:"Custom field filter <field id>:<value>, repeatable (all must match): a choice matches exactly; a checkbox takes true or false; a number 5, >=5, <=5, >5 or <5; text and links contain the value; <field id>: alone, no value set"`
 }
 
 func (in *wsGigsIn) list() *gigListIn {
-	return &gigListIn{Status: in.Status, Category: in.Category, Label: in.Label, PriorityMin: in.PriorityMin, Assignee: in.Assignee, CreatedBy: in.CreatedBy, Q: in.Q, DueBefore: in.DueBefore, UpdatedSince: in.UpdatedSince, IncludeDeleted: in.IncludeDeleted, Deleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor, Archived: in.Archived, Parent: in.Parent, Blocked: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Field: in.Field}
+	return &gigListIn{Status: in.Status, Category: in.Category, Label: in.Label, PriorityMin: in.PriorityMin, Assignee: in.Assignee, CreatedBy: in.CreatedBy, Q: in.Q, DueBefore: in.DueBefore, UpdatedSince: in.UpdatedSince, IncludeDeleted: in.IncludeDeleted, Deleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor, Archived: in.Archived, Parent: in.Parent, Blocked: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Snoozed: in.Snoozed, Field: in.Field}
 }
 
 func (in *projectGigsIn) list() *gigListIn {
-	return &gigListIn{Status: in.Status, Category: in.Category, Label: in.Label, PriorityMin: in.PriorityMin, Assignee: in.Assignee, CreatedBy: in.CreatedBy, Q: in.Q, DueBefore: in.DueBefore, UpdatedSince: in.UpdatedSince, IncludeDeleted: in.IncludeDeleted, Deleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor, Archived: in.Archived, Parent: in.Parent, Blocked: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Field: in.Field}
+	return &gigListIn{Status: in.Status, Category: in.Category, Label: in.Label, PriorityMin: in.PriorityMin, Assignee: in.Assignee, CreatedBy: in.CreatedBy, Q: in.Q, DueBefore: in.DueBefore, UpdatedSince: in.UpdatedSince, IncludeDeleted: in.IncludeDeleted, Deleted: in.Deleted, Sort: in.Sort, Limit: in.Limit, Cursor: in.Cursor, Archived: in.Archived, Parent: in.Parent, Blocked: in.Blocked, Recurring: in.Recurring, AlwaysRun: in.AlwaysRun, Epic: in.Epic, Snoozed: in.Snoozed, Field: in.Field}
 }
 
 // RelationIn is a dependency a new gig starts with.
@@ -375,6 +378,7 @@ func (a *API) registerGigs() {
 		}
 		f.Projects = p.ProjectFilter(w.ID)
 		f.SearchComments = p.HasScope("comments:read")
+		f.SnoozeUser = p.User.ID
 		if in.Project != 0 {
 			if !p.SeesProject(w.ID, in.Project) {
 				return nil, errNotFound()
@@ -409,6 +413,7 @@ func (a *API) registerGigs() {
 		}
 		f.Projects = []int64{pr.ID}
 		f.SearchComments = p.HasScope("comments:read")
+		f.SnoozeUser = p.User.ID
 		ts, more, err := store.ListGigs(ctx, a.st.R, f)
 		if err == nil && p.HasScope("comments:read") {
 			err = store.AttachQuestions(ctx, a.st.R, ts)

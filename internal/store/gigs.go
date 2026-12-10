@@ -355,6 +355,8 @@ type GigFilter struct {
 	Recurring      string   // "" = all, "hide" = no gig a recurring gig made, "only" = only those
 	AlwaysRun      string   // "" = all, "hide" = no always-run gig, "only" = only those
 	Epic           string   // "" = all, "hide" = no epic, "only" = only epics
+	Snoozed        string   // "" or "include" = all, "hide" = none SnoozeUser snoozed, "only" = only those
+	SnoozeUser     int64    // whose snoozes Snoozed reads
 	Fields         []string // custom field filters, each "<field id>:<value>" (see fieldCond); all must match
 	SearchComments bool     // q also matches comment text (only for callers who may read comments)
 	Sort           string   // board (default), -priority, due, created, -updated, ...
@@ -527,6 +529,12 @@ func ListGigs(ctx context.Context, q Q, f GigFilter) ([]*Gig, bool, error) {
 		where = append(where, "t.epic = 0")
 	case "only":
 		where = append(where, "t.epic = 1")
+	}
+	switch f.Snoozed {
+	case "hide":
+		where, args = append(where, "NOT EXISTS (SELECT 1 FROM gig_snoozes s WHERE s.gig_id = t.id AND s.user_id = ? AND "+activeSnooze+")"), append(args, f.SnoozeUser, Now())
+	case "only":
+		where, args = append(where, "EXISTS (SELECT 1 FROM gig_snoozes s WHERE s.gig_id = t.id AND s.user_id = ? AND "+activeSnooze+")"), append(args, f.SnoozeUser, Now())
 	}
 	if f.StatusID != nil {
 		where, args = append(where, "t.status_id = ?"), append(args, *f.StatusID)
@@ -1291,6 +1299,11 @@ func MoveGig(ctx context.Context, q Q, a Actor, t *Gig, expect int64, m Move) (*
 	}
 	if _, err := Activity(ctx, q, a, &t.WorkspaceID, &tp.ID, "gig.moved", "gig", t.ID, data); err != nil {
 		return nil, err
+	}
+	if st.ID != t.StatusID {
+		if err := WakeSnoozes(ctx, q, t.ID); err != nil { // a status change wakes it
+			return nil, err
+		}
 	}
 	if st.Category == "waiting" && t.StatusCategory != "waiting" {
 		if err := ResetInboxReads(ctx, q, t.ID); err != nil { // a new wait: unread for everyone

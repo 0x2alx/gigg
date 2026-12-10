@@ -1126,6 +1126,9 @@ func closeStaleRuns(ctx context.Context, s *Store, now int64) (int, error) {
 				WHERE id = ? AND status = 'running'`, now, now-x.started, reason, x.id); err != nil {
 				return err
 			}
+			if err := WakeSnoozes(ctx, tx, x.gig); err != nil { // the run ended
+				return err
+			}
 			if _, err := Activity(ctx, tx, Actor{Listener: "scheduler"}, &x.ws, &x.project, "run.stale", "run", x.id, map[string]any{"gig_id": x.gig, "reason": reason}); err != nil {
 				return err
 			}

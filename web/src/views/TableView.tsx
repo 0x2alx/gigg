@@ -12,7 +12,9 @@ import { FILTER_KINDS, fieldParams } from "./fieldFilters";
 import { GigPanel } from "../GigPanel";
 import { RecurringModal } from "../Recurring";
 import { useApp, type WorkspaceTree } from "../App";
-import { assignable } from "../fields";
+import { assignable, DateTimeInput } from "../fields";
+import { useSnoozes } from "../SnoozeUI";
+import { SNOOZE_CHOICES, snoozeWhen, untilFor, type SnoozeChoice } from "../snooze";
 import { CATEGORY_COLOR, colorFor } from "../theme";
 import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, BlockedMark, ParentMark, PriorityIcon, PrioritySelect, StatusDot } from "../ui";
 import { WorkspaceBadge } from "../WorkspaceBadge";
@@ -64,7 +66,10 @@ export function TableView({ ws: wsSlug, pid }: { ws?: string; pid?: number }) {
 }
 
 function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number; users: ReturnType<typeof useApp>["users"]; memberIds: number[] }) {
-  const { tree, refresh, me, savedViews, reloadSavedViews, members } = useApp();
+  const { tree, refresh, me, savedViews, reloadSavedViews, members, prefs, setPref } = useApp();
+  // your snoozes: the server leaves snoozed gigs out unless "N snoozed" is on (the board's preference)
+  const snoozes = useSnoozes();
+  const showSnoozed = prefs.board_snoozed === "show";
   const [loc, navigate] = useLocation();
   const search = useSearch();
   const narrow = useNarrow();
@@ -221,17 +226,19 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
       recurring: recFilter,
       always_run: runFilter,
       epic: epicFilter,
+      snoozed: showSnoozed ? "include" : "hide",
       q,
       sort: (sort.desc ? "-" : "") + sort.key,
       limit: PAGE,
     }),
-    [pid, category, label, assignee, prioMin, recFilter, runFilter, epicFilter, q, sort, extra],
+    [pid, category, label, assignee, prioMin, recFilter, runFilter, epicFilter, showSnoozed, q, sort, extra],
   );
 
   const loadSeq = useRef(0);
   const load = useCallback(() => {
     setError("");
     const seq = ++loadSeq.current;
+    snoozes.reload(); // a change may have woken a snooze
     const done = (items: Gig[], next: string | undefined) => {
       if (seq !== loadSeq.current) return; // a newer load (other filters) is on its way
       setRows(items);
@@ -310,6 +317,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
     return undefined;
   };
   const candidates = assignable(users, memberIds);
+  const snoozedN = snoozes.inProjects(new Set(pid ? [pid] : scope.flatMap((w) => w.projects.map((p) => p.id))));
 
   const selectable = visible.filter(canWriteGig);
   const allOn = selectable.length > 0 && selectable.every((t) => selected.has(t.id));
@@ -464,6 +472,17 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
           </span>
         ))}
         <ClearFilters active={filtered || place !== ""} onClear={clearAll} />
+        {(snoozedN > 0 || showSnoozed) && (
+          <button
+            type="button"
+            className="button secondary small snooze-toggle"
+            aria-pressed={showSnoozed}
+            data-tip={showSnoozed ? "Hide your snoozed gigs again" : "Show your snoozed gigs, dimmed"}
+            onClick={() => setPref("board_snoozed", showSnoozed ? null : "show")}
+          >
+            <Icon name="clock" /> {snoozedN} snoozed
+          </button>
+        )}
         {canSave && (
           <button type="button" className="button secondary small vw-save" onClick={() => setSaving(true)}>
             <Icon name="star" /> Save view
@@ -579,10 +598,16 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
                 </Link>
               );
               // the marks a card has: blocked (with its open blockers) and a subgig's parent
-              const marks = (!!t.blocked_by || !!t.parent_key) && (
+              const snooze = snoozes.snoozed(t.id);
+              const marks = (!!t.blocked_by || !!t.parent_key || !!snooze) && (
                 <span className="vw-marks">
                   <BlockedMark gig={t} />
                   <ParentMark gig={t} />
+                  {snooze && (
+                    <span className="vw-snooze" role="img" aria-label="Snoozed" data-tip={`Snoozed ${snoozeWhen(snooze.until, Date.now())}`}>
+                      <Icon name="clock" />
+                    </span>
+                  )}
                 </span>
               );
               const epicMark = !!t.epic && (
@@ -631,7 +656,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
                 </span>
               );
               const rowProps = {
-                className: on ? "vw-on" : undefined,
+                className: [on && "vw-on", snooze && "vw-snoozed"].filter(Boolean).join(" ") || undefined,
                 "data-opens-gig": "",
                 onClick: (e: { target: EventTarget }) => !(e.target as HTMLElement).closest("a, button, input, label") && open(t),
               };
@@ -639,7 +664,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
               // labels, due; then the place and when it changed, the assignees in the bottom-right corner
               if (narrow) {
                 return (
-                  <tr key={t.id} {...rowProps} className={"vw-card-row" + (on ? " vw-on" : "")}>
+                  <tr key={t.id} {...rowProps} className={"vw-card-row" + (on ? " vw-on" : "") + (snooze ? " vw-snoozed" : "")}>
                     {check}
                     <td className="vw-card">
                       <div className="vw-card-top">
@@ -873,7 +898,9 @@ type Op =
   | { kind: "label"; name: string }
   | { kind: "assign"; user: number }
   | { kind: "unassign"; user: number }
-  | { kind: "delete" };
+  | { kind: "delete" }
+  | { kind: "snooze"; until: number | null }
+  | { kind: "unsnooze" };
 
 interface Progress {
   title: string;
@@ -891,6 +918,7 @@ function BulkBar({ gigs, labels, candidates, onClear, onDone }: {
   const [labelText, setLabelText] = useState("");
   const [user, setUser] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [snoozeAt, setSnoozeAt] = useState<number | null | undefined>(undefined); // "Until a date and time…": its dialog
   const busy = progress?.running ?? false;
 
   const run = (op: Op, title: string) => {
@@ -902,6 +930,7 @@ function BulkBar({ gigs, labels, candidates, onClear, onDone }: {
     ).then(() => {
       setProgress((p) => p && { ...p, running: false });
       if (op.kind === "move" && changed.length > 0) onDone(`${gigCount(changed.length)} moved to ${CATEGORY_LABEL[op.category]}`, moveBack(changed, onDone));
+      else if (op.kind === "snooze" && changed.length > 0) onDone(`${gigCount(changed.length)} snoozed ${snoozeWhen(op.until, Date.now())}`);
       else onDone();
     });
   };
@@ -967,6 +996,27 @@ function BulkBar({ gigs, labels, candidates, onClear, onDone }: {
           Unassign
         </button>
       </span>
+      <Act label="Snooze">
+        <select
+          value=""
+          disabled={busy}
+          aria-label="Snooze selected (for you)"
+          onChange={(e) => {
+            const v = e.target.value as SnoozeChoice | "unsnooze" | "";
+            if (v === "unsnooze") run({ kind: "unsnooze" }, "Unsnoozing");
+            else if (v === "date") setSnoozeAt(null);
+            else if (v) run({ kind: "snooze", until: untilFor(v, Date.now()) }, "Snoozing");
+          }}
+        >
+          <option value="">Snooze…</option>
+          {SNOOZE_CHOICES.map((c) => (
+            <option key={c.key} value={c.key}>
+              {c.label}
+            </option>
+          ))}
+          <option value="unsnooze">Unsnooze</option>
+        </select>
+      </Act>
       <button type="button" className="button danger-button small" disabled={busy} onClick={() => setConfirmDelete(true)}>
         🗑 Delete
       </button>
@@ -976,6 +1026,29 @@ function BulkBar({ gigs, labels, candidates, onClear, onDone }: {
 
       {progress && <ProgressLine p={progress} onDismiss={() => setProgress(null)} />}
 
+      {snoozeAt !== undefined && (
+        <Modal title={`Snooze ${gigCount(n)} until`} onClose={() => setSnoozeAt(undefined)}>
+          <p className="muted small">They leave your own board and table until then, or until something happens to them.</p>
+          <DateTimeInput value={snoozeAt} onChange={setSnoozeAt} defaultTime="09:00" label="Snooze until" live />
+          <div className="row end">
+            <button type="button" className="button secondary" onClick={() => setSnoozeAt(undefined)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={snoozeAt === null || snoozeAt <= Date.now()}
+              onClick={() => {
+                const until = snoozeAt ?? null;
+                setSnoozeAt(undefined);
+                if (until !== null) run({ kind: "snooze", until }, "Snoozing");
+              }}
+            >
+              Snooze
+            </button>
+          </div>
+        </Modal>
+      )}
       {confirmDelete && (
         <Modal title={`Delete ${n} gig${n === 1 ? "" : "s"}?`} onClose={() => setConfirmDelete(false)}>
           <p>They move to the trash and can be restored from there.</p>
@@ -1070,6 +1143,10 @@ async function apply(t: Gig, op: Op): Promise<unknown> {
       return t.priority === op.priority ? undefined : api.patchGig(t.id, { priority: op.priority });
     case "delete":
       return api.deleteGig(t.id);
+    case "snooze":
+      return api.snooze(t.id, op.until);
+    case "unsnooze":
+      return api.unsnooze(t.id).then(() => undefined);
     case "label": {
       const cur = await api.gig(t.id);
       const names = cur.labels.map((l) => l.name);
