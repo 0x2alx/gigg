@@ -1140,7 +1140,7 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
               <button
                 key={pr.id}
                 type="button"
-                className={"bf-chip bf-ws" + (on ? " on" : "")}
+                className={"bf-chip bf-ws bf-proj" + (on ? " on" : "")}
                 aria-pressed={on}
                 disabled={implied}
                 style={{ "--c": c } as CSSProperties}
@@ -1158,7 +1158,7 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
               <button
                 key={x.key}
                 type="button"
-                className="bf-chip bf-ws on"
+                className={"bf-chip bf-ws on" + (x.kind === "ws" ? "" : " bf-proj")}
                 style={{ "--c": c } as CSSProperties}
                 aria-label={`Remove ${x.label}`}
                 data-tip={`Showing ${x.label}: click to remove`}

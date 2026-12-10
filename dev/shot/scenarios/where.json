@@ -70,6 +70,13 @@
    ]
   },
   {
+   "eval": "(t => [getComputedStyle(document.querySelector('.bf-shortcuts .bf-proj')).backgroundColor !== t, getComputedStyle(document.querySelector('.bf-shortcuts .bf-wsall:not(.on)')).backgroundColor === t])('rgba(0, 0, 0, 0)')",
+   "expect": [
+    true,
+    true
+   ]
+  },
+  {
    "eval": "(c => [c.length > 1, c.filter(e => e.getAttribute('aria-pressed') === 'true').length, c[0].compareDocumentPosition(document.querySelector('.bf-shortcuts .bf-chip:not(.bf-wsall)')) === Node.DOCUMENT_POSITION_FOLLOWING])([...document.querySelectorAll('.bf-shortcuts .bf-wsall')])",
    "expect": [
     true,
@@ -399,6 +406,13 @@
     "Billing",
     "Scripts",
     "gigg"
+   ]
+  },
+  {
+   "eval": "(t => [getComputedStyle(document.querySelector('.bf-shortcuts .bf-proj')).backgroundColor !== t, getComputedStyle(document.querySelector('.bf-shortcuts .bf-wsall:not(.on)')).backgroundColor === t])('rgba(0, 0, 0, 0)')",
+   "expect": [
+    true,
+    true
    ]
   },
   {

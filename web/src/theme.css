@@ -1819,6 +1819,11 @@ label.vw-toggle { display: inline-flex; flex-direction: row; align-items: center
 .bf-ws { --c: var(--muted); }
 .bf-ws:hover { border-color: var(--c); box-shadow: 0 0 0.6rem color-mix(in srgb, var(--c) 60%, transparent); }
 .bf-ws.on { background: color-mix(in srgb, var(--c) 20%, var(--surface)); border-color: var(--c); box-shadow: 0 0 0.6rem color-mix(in srgb, var(--c) 65%, transparent); }
+/* a project chip is filled with its workspace colour (soft when off, stronger when on), a workspace chip stays outlined,
+   so the two kinds read apart at a glance; text stays the theme's own text colour on the fill */
+.bf-proj { background: color-mix(in srgb, var(--c) 14%, var(--surface)); color: var(--text); }
+.bf-proj.on { background: color-mix(in srgb, var(--c) 34%, var(--surface)); }
+.bf-proj:disabled { cursor: default; background: color-mix(in srgb, var(--c) 24%, var(--surface)); border-style: dashed; }
 /* a workspace's chip (all its projects) leads the row: its stack icon in the workspace colour, the name a step bolder */
 .bf-wsall { font-weight: var(--weight-strong); }
 .bf-chip.bf-wsall .ico { color: var(--c); }
