@@ -374,13 +374,7 @@ label { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(
 .collapsed-chip:hover, .collapsed-chip:focus-visible { background: var(--hover); border-style: solid; }
 .collapsed-chip.drag-over { border-color: var(--accent); border-style: solid; background: var(--high); }
 .collapsed-chip-name { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the agent side of the board in one line: running, waiting for an answer, failed */
-.board-pulse { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-5); margin: calc(-1 * var(--sp-3)) 0 var(--sp-4); font-size: var(--fs-sm); color: var(--muted); }
-.pulse-item { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); text-decoration: none; }
-a.pulse-item:hover { color: var(--text); }
-.pulse-running { color: var(--text); }
-.pulse-answer .ico { color: var(--waiting); }
-.pulse-failed { color: var(--danger); }
+/* a running agent: the dot on its card */
 .pulse-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ok); flex: none; animation: gigg-pulse 1.6s ease-in-out infinite; }
 @keyframes gigg-pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .pulse-dot { animation: none; } }
@@ -1239,7 +1233,6 @@ label.check:has(> span) > input { margin-top: 0.2rem; }
   .card-snooze { opacity: 0; }
   .gig-card:hover .card-snooze, .card-snooze:focus-within, .card-snooze.open { opacity: 1; }
 }
-.snooze-toggle[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
 .snooze-date { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.35rem 0.6rem 0.5rem; }
 .snooze-state { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; }
 .snooze-action { flex: none; }

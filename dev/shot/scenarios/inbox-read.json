@@ -34,7 +34,7 @@
    "wait": ".board"
   },
   {
-   "eval": "(async () => { const out = []; for (const t of ['Inbox read: siren or chime', 'Inbox read: which colour']) { const r = await fetch('/api/v1/projects/1/gigs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({title: t})}); const g = await r.json(); await fetch('/api/v1/gigs/' + g.id + '/move', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({category: 'waiting'})}); out.push([g.id, g.key]); } localStorage.setItem('irIds', JSON.stringify(out)); return out.length; })()",
+   "eval": "(async () => { const out = []; for (const t of ['Inbox read: siren or chime', 'Inbox read: which colour']) { const r = await fetch('/api/v1/projects/1/gigs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({title: t})}); const g = await r.json(); await fetch('/api/v1/gigs/' + g.id + '/move', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({category: 'waiting'})}); await fetch('/api/v1/gigs/' + g.id + '/comments', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Gigg-CSRF': '1'}, body: JSON.stringify({body_md: 'Siren or chime?', kind: out.length ? 'report' : 'question'})}); out.push([g.id, g.key]); } localStorage.setItem('irIds', JSON.stringify(out)); return out.length; })()",
    "expect": 2
   },
   {
@@ -59,6 +59,10 @@
   },
   {
    "wait": 800
+  },
+  {
+   "eval": "(() => { const ids = JSON.parse(localStorage.getItem('irIds')); const row = (k) => [...document.querySelectorAll('.inbox-item')].find((r) => r.querySelector('.inbox-title') && r.querySelector('.inbox-title').textContent.includes(k)); const a = row(ids[0][1]), b = row(ids[1][1]); if (!a || !b) return 'rows missing'; const verb = (r) => (r.querySelector('.question .comment-head .muted') || {}).textContent; return [!!a.querySelector('.chips .run-badge.run-answer'), a.querySelector('.chips .run-badge') && a.querySelector('.chips .run-badge').textContent.trim(), verb(a), !!b.querySelector('.chips .run-badge.run-answer'), verb(b)].join('|'); })()",
+   "expect": "true|Needs answer|asks|true|reports"
   },
   {
    "eval": "(() => { const [a, h, u] = (() => { const a = document.querySelector('a[href=\"/inbox\"] .count'); const h = document.querySelector('.inbox h1 .count'); return [a ? Number(a.textContent) : 0, h ? Number(h.textContent) : 0, document.querySelectorAll('.inbox-item.unread').length]; })(); localStorage.setItem('irN', String(u)); return u >= 2 && a === u && h === u; })()",

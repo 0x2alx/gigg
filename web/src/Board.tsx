@@ -40,12 +40,12 @@ import { GigModal, lastProject } from "./GigModal";
 import { GigPanel } from "./GigPanel";
 import { backTo, relTime, viewsApi } from "./views/viewsApi";
 import { ALWAYS_RUN_COLOR, CATEGORY_COLOR, colorFor, readableOn } from "./theme";
-import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, MoreMenu, ParentMark, PriorityIcon, PrioritySelect, GigBadges, StageIcon, ALWAYS_RUN_TIP, Pill, WorkspaceChip, reducedMotion, useCopyLink } from "./ui";
+import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, MoreMenu, ParentMark, PriorityIcon, PrioritySelect, GigBadges, SnoozedFilter, StageIcon, ALWAYS_RUN_TIP, Pill, WorkspaceChip, reducedMotion, useCopyLink } from "./ui";
 import { WorkspaceBadge } from "./WorkspaceBadge";
 import { WherePicker } from "./WherePicker";
 import { HelpButton } from "./help";
 import { Icon } from "./icons";
-import { cardState, elapsed, runWorkedTip, plainText } from "./cardState";
+import { STATE_ICON, askLabel, cardState, elapsed, runWorkedTip, plainText } from "./cardState";
 import { blockedWords } from "./items";
 import { boardReload, onActivity, throttle } from "./live";
 
@@ -542,16 +542,6 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
   // collapsed columns leave the grid and become small chips above it (wide screens; a phone shows one column)
   const openCols = narrow ? shown : shown.filter((c) => !collapsed.includes(c.id));
   const closedCols = narrow ? [] : shown.filter((c) => collapsed.includes(c.id));
-  // the agent side of the gigs in view, in one line above the columns
-  const pulse = { running: 0, answer: 0, failed: 0, queued: 0, total: 0 };
-  for (const c of columns)
-    for (const t of c.gigs) {
-      const st = cardState(t);
-      if (st) {
-        pulse[st.kind]++;
-        pulse.total++;
-      }
-    }
   const archivedIn = (c: BoardColumn) =>
     archived
       .filter((t) => (c.statusId !== undefined ? t.status_id === c.statusId : t.status_category === c.category))
@@ -707,17 +697,6 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
       <span className="muted bf-count">
         {gigFiltered ? `${open} of ${allOpen} open` : `${open} open gig${open === 1 ? "" : "s"}`}
       </span>
-      {(snoozedN > 0 || showSnoozed) && (
-        <button
-          type="button"
-          className="button secondary small snooze-toggle"
-          aria-pressed={showSnoozed}
-          data-tip={showSnoozed ? "Hide your snoozed gigs again" : "Show your snoozed gigs, dimmed"}
-          onClick={() => setPref("board_snoozed", showSnoozed ? null : "show")}
-        >
-          <Icon name="clock" /> {snoozedN} snoozed
-        </button>
-      )}
       <HelpButton topic="board" label="Help: the board" />
       <div className="view-switch" role="group" aria-label="View">
         <span className="vs-item on" aria-current="page">
@@ -745,7 +724,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
   return (
     <div className="board-page">
       <h1 className="sr-only">{single ? single.project.name : "Gigs"}</h1>
-      <BoardFilters filter={filter} setFilter={setFilter} tree={tree} labelNames={labelNames} people={people} narrow={narrow} end={viewTools} />
+      <BoardFilters filter={filter} setFilter={setFilter} tree={tree} labelNames={labelNames} people={people} narrow={narrow} snoozedN={snoozedN} end={viewTools} />
       {failed.length > 0 && (
         <p className="danger small" role="alert">
           Couldn't load {failed.join(", ")}.
@@ -792,29 +771,6 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
               <span className="count">{c.gigs.length}</span>
             </button>
           ))}
-        </div>
-      )}
-      {pulse.total > 0 && (
-        <div className="board-pulse" role="status" aria-label="Agent activity on this board">
-          {pulse.running > 0 && (
-            <span className="pulse-item pulse-running">
-              <span className="pulse-dot" aria-hidden="true" />
-              {pulse.running} running
-            </span>
-          )}
-          {pulse.answer > 0 && (
-            <Link href="/inbox" className="pulse-item pulse-answer" data-tip="Gigs whose agent asked a question: answer them from the Inbox or the gig">
-              <Icon name="question" />
-              {pulse.answer} need{pulse.answer === 1 ? "s" : ""} an answer
-            </Link>
-          )}
-          {pulse.failed > 0 && (
-            <span className="pulse-item pulse-failed" tabIndex={0} data-tip="Gigs whose agent's last run failed, timed out or was interrupted: Retry on the card resumes it">
-              <Icon name="alert" />
-              {pulse.failed} failed
-            </span>
-          )}
-          {pulse.queued > 0 && <span className="pulse-item">{pulse.queued} resume queued</span>}
         </div>
       )}
       {!narrow && closedCols.length > 0 && (
@@ -1005,13 +961,14 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
 // priority, recurring, always run and archived; Clear filters) and under it a row of shortcuts: a chip per
 // workspace (when there are several), a chip per project not named "Main", and a removable chip for each
 // other thing picked.
-function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end }: {
+function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, snoozedN, end }: {
   filter: BoardFilter;
   setFilter: (f: BoardFilter) => void;
   tree: WorkspaceTree[];
   labelNames: string[];
   people: { id: number; username: string; display_name: string }[];
   narrow: boolean;
+  snoozedN: number; // your snoozed gigs among those the filters match
   end?: ReactNode; // the row's far end (counts and view switches)
 }) {
   const { users, prefs, setPref } = useApp();
@@ -1019,6 +976,7 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
   // folded; on wide screens opening it is saved, on a phone it starts folded each time.
   const [narrowOpen, setNarrowOpen] = useState(false);
   const shut = narrow ? !narrowOpen : prefs.board_filters !== "open";
+  const showSnoozed = prefs.board_snoozed === "show";
   const fold = (v: boolean) => (narrow ? setNarrowOpen(!v) : setPref("board_filters", v ? "folded" : "open"));
   const [text, setText] = useState(filter.q);
   useEffect(() => setText(filter.q), [filter.q]);
@@ -1107,7 +1065,7 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
           <input type="search" aria-label="Search gigs" aria-keyshortcuts="/" placeholder="Search key, title, description" value={text} onChange={(e) => setText(e.target.value)} />
         </span>
         {choose && <WherePicker tree={tree} filter={filter} users={users} onWs={toggleWs} onProject={toggleP} onAll={() => setFilter({ ...filter, ws: [], p: [] })} />}
-        <MoreFilters count={[filter.a, filter.l, filter.pr, filter.rec, filter.run, filter.ep, filter.arch].filter(Boolean).length}>
+        <MoreFilters count={[filter.a, filter.l, filter.pr, filter.rec, filter.run, filter.ep, filter.arch, showSnoozed].filter(Boolean).length}>
           <FilterField label="Assignee">
             <AssigneeSelect special people={people} className={sel(filter.a)} value={filter.a} onChange={(a) => setFilter({ ...filter, a })} />
           </FilterField>
@@ -1132,6 +1090,7 @@ function BoardFilters({ filter, setFilter, tree, labelNames, people, narrow, end
               Show archived gigs
             </span>
           </FilterField>
+          <SnoozedFilter count={snoozedN} on={showSnoozed} onChange={(on) => setPref("board_snoozed", on ? "show" : null)} />
         </MoreFilters>
         <ClearFilters className="bf-clear" active={isFiltered(filter)} onClear={() => setFilter(EMPTY_FILTER)} />
         {end && !shortcutRow && <div className="bf-end">{end}</div>}
@@ -1368,7 +1327,6 @@ function ArchiveDoneModal({ options, initial, category, onClose, onDone }: {
 }
 
 // the icon of a card's agent state (running has its pulsing dot): a cue that doesn't depend on colour
-const STATE_ICON = { running: "play", queued: "refresh", answer: "question", failed: "alert" } as const;
 
 // useNow: the time, re-read every `every` ms while it is non-zero (a running card's clock).
 function useNow(every: number): number {
@@ -1866,7 +1824,7 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
         {state?.kind === "answer" && gig.question && (
           <div className="card-ask">
             <span className="card-ask-label">
-              <Icon name="question" /> {gig.question.kind === "question" ? (asker ? `${nameOf(asker)} asks` : "Question") : asker ? `${nameOf(asker)} reports` : "Report"}
+              <Icon name="question" /> {askLabel(gig.question.kind, asker && nameOf(asker))}
             </span>
             <p>{plainText(gig.question.text)}</p>
           </div>

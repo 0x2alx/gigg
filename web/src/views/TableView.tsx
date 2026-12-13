@@ -16,7 +16,7 @@ import { assignable, DateTimeInput } from "../fields";
 import { useSnoozes } from "../SnoozeUI";
 import { SNOOZE_CHOICES, snoozeWhen, untilFor, type SnoozeChoice } from "../snooze";
 import { CATEGORY_COLOR, colorFor } from "../theme";
-import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, BlockedMark, ParentMark, PriorityIcon, PrioritySelect, StatusDot } from "../ui";
+import { ClearFilters, Avatar, AssigneeSelect, FilterField, FlagSelect, LabelChip, LabelSelect, Modal, MoreFilters, SnoozedFilter, BlockedMark, ParentMark, PriorityIcon, PrioritySelect, StatusDot } from "../ui";
 import { WorkspaceBadge } from "../WorkspaceBadge";
 import { Icon } from "../icons";
 import { CATEGORY_LABEL, FLAG_FILTERS } from "../boardModel";
@@ -398,7 +398,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
       <div className="vw-filters" role="search" aria-label="Filter gigs">
         <input type="search" className="vw-search" placeholder="Search titles, descriptions, comments…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search" aria-keyshortcuts="/" />
         <PlaceFilter value={place} onChange={goPlace} tree={tree} plain />
-        <MoreFilters count={[category, label, assignee, prioMin, recFilter, runFilter, epicFilter].filter(Boolean).length + Object.keys(fieldFilters).length}>
+        <MoreFilters count={[category, label, assignee, prioMin, recFilter, runFilter, epicFilter, showSnoozed].filter(Boolean).length + Object.keys(fieldFilters).length}>
           <FilterField label="Status">
             <select className={on(category)} value={category} onChange={(e) => setCategory(e.target.value as Category | "")}>
               <option value="">Any status</option>
@@ -448,6 +448,7 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
               Include done
             </span>
           </FilterField>
+          <SnoozedFilter count={snoozedN} on={showSnoozed} onChange={(on) => setPref("board_snoozed", on ? "show" : null)} />
           <div className="mf-field" role="group" aria-label="Optional columns">
             <span className="mf-label">Columns</span>
             <span className="mf-cols">
@@ -472,17 +473,6 @@ function Table({ ws, pid, users, memberIds }: { ws?: WorkspaceTree; pid?: number
           </span>
         ))}
         <ClearFilters active={filtered || place !== ""} onClear={clearAll} />
-        {(snoozedN > 0 || showSnoozed) && (
-          <button
-            type="button"
-            className="button secondary small snooze-toggle"
-            aria-pressed={showSnoozed}
-            data-tip={showSnoozed ? "Hide your snoozed gigs again" : "Show your snoozed gigs, dimmed"}
-            onClick={() => setPref("board_snoozed", showSnoozed ? null : "show")}
-          >
-            <Icon name="clock" /> {snoozedN} snoozed
-          </button>
-        )}
         {canSave && (
           <button type="button" className="button secondary small vw-save" onClick={() => setSaving(true)}>
             <Icon name="star" /> Save view

@@ -65,7 +65,7 @@
    "wait": 1000
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !document.querySelector('.snooze-toggle')",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -82,7 +82,7 @@
    "wait": 1500
   },
   {
-   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !!document.querySelector('.snooze-toggle') && /^\\d+ snoozed$/.test(document.querySelector('.snooze-toggle').textContent.trim()) && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Snoozed ' + JSON.parse(localStorage.getItem('szGig'))[1] + ' until tomorrow') && t.textContent.includes('Undo'))",
+   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Snoozed ' + JSON.parse(localStorage.getItem('szGig'))[1] + ' until tomorrow') && t.textContent.includes('Undo'))",
    "expect": true
   },
   {
@@ -116,13 +116,14 @@
    "expect": true
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 1200
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').classList.contains('snoozed') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').querySelector('.snooze-badge') && document.querySelector('.snooze-toggle').getAttribute('aria-pressed') === 'true'",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').classList.contains('snoozed') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').querySelector('.snooze-badge') && !!document.querySelector('.mf-button .count')",
    "expect": true
   },
   {
@@ -154,13 +155,14 @@
    "expect": true
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 1000
   },
   {
-   "eval": "!document.querySelector('.snooze-toggle') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -204,7 +206,7 @@
    "wait": 1500
   },
   {
-   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !!document.querySelector('.snooze-toggle')",
+   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -215,7 +217,7 @@
    "wait": 4000
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !document.querySelector('.snooze-toggle')",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -317,11 +319,12 @@
    "wait": 1500
   },
   {
-   "eval": "![...document.querySelectorAll('tbody tr')].some((r) => r.textContent.includes(JSON.parse(localStorage.getItem('szGig'))[1])) && !!document.querySelector('.snooze-toggle')",
+   "eval": "![...document.querySelectorAll('tbody tr')].some((r) => r.textContent.includes(JSON.parse(localStorage.getItem('szGig'))[1]))",
    "expect": true
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 1500
@@ -335,7 +338,8 @@
    "full": false
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 800
@@ -368,7 +372,7 @@
    "wait": 1000
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !document.querySelector('.snooze-toggle')",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -385,7 +389,7 @@
    "wait": 1500
   },
   {
-   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !!document.querySelector('.snooze-toggle') && /^\\d+ snoozed$/.test(document.querySelector('.snooze-toggle').textContent.trim()) && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Snoozed ' + JSON.parse(localStorage.getItem('szGig'))[1] + ' until tomorrow') && t.textContent.includes('Undo'))",
+   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Snoozed ' + JSON.parse(localStorage.getItem('szGig'))[1] + ' until tomorrow') && t.textContent.includes('Undo'))",
    "expect": true
   },
   {
@@ -419,13 +423,14 @@
    "expect": true
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 1200
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').classList.contains('snoozed') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').querySelector('.snooze-badge') && document.querySelector('.snooze-toggle').getAttribute('aria-pressed') === 'true'",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').classList.contains('snoozed') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').querySelector('.snooze-badge') && !!document.querySelector('.mf-button .count')",
    "expect": true
   },
   {
@@ -457,13 +462,14 @@
    "expect": true
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 1000
   },
   {
-   "eval": "!document.querySelector('.snooze-toggle') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -507,7 +513,7 @@
    "wait": 1500
   },
   {
-   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !!document.querySelector('.snooze-toggle')",
+   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -518,7 +524,7 @@
    "wait": 4000
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !document.querySelector('.snooze-toggle')",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -620,11 +626,12 @@
    "wait": 1500
   },
   {
-   "eval": "![...document.querySelectorAll('tbody tr')].some((r) => r.textContent.includes(JSON.parse(localStorage.getItem('szGig'))[1])) && !!document.querySelector('.snooze-toggle')",
+   "eval": "![...document.querySelectorAll('tbody tr')].some((r) => r.textContent.includes(JSON.parse(localStorage.getItem('szGig'))[1]))",
    "expect": true
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 1500
@@ -638,7 +645,8 @@
    "full": false
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 800
@@ -671,7 +679,7 @@
    "wait": 1000
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !document.querySelector('.snooze-toggle')",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -688,7 +696,7 @@
    "wait": 1500
   },
   {
-   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !!document.querySelector('.snooze-toggle') && /^\\d+ snoozed$/.test(document.querySelector('.snooze-toggle').textContent.trim()) && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Snoozed ' + JSON.parse(localStorage.getItem('szGig'))[1] + ' until tomorrow') && t.textContent.includes('Undo'))",
+   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Snoozed ' + JSON.parse(localStorage.getItem('szGig'))[1] + ' until tomorrow') && t.textContent.includes('Undo'))",
    "expect": true
   },
   {
@@ -700,13 +708,14 @@
    "full": false
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 1200
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').classList.contains('snoozed') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').querySelector('.snooze-badge') && document.querySelector('.snooze-toggle').getAttribute('aria-pressed') === 'true'",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').classList.contains('snoozed') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').querySelector('.snooze-badge') && !!document.querySelector('.mf-button .count')",
    "expect": true
   },
   {
@@ -741,7 +750,7 @@
    "wait": 1000
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !document.querySelector('.snooze-toggle')",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]')",
    "expect": true
   },
   {
@@ -758,7 +767,7 @@
    "wait": 1500
   },
   {
-   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && !!document.querySelector('.snooze-toggle') && /^\\d+ snoozed$/.test(document.querySelector('.snooze-toggle').textContent.trim()) && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Snoozed ' + JSON.parse(localStorage.getItem('szGig'))[1] + ' until tomorrow') && t.textContent.includes('Undo'))",
+   "eval": "!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Snoozed ' + JSON.parse(localStorage.getItem('szGig'))[1] + ' until tomorrow') && t.textContent.includes('Undo'))",
    "expect": true
   },
   {
@@ -770,13 +779,14 @@
    "full": false
   },
   {
-   "click": ".snooze-toggle"
+   "eval": "(async () => { const w = () => new Promise((r) => setTimeout(r, 200)); const f = document.querySelector('.bf-fold[aria-expanded=\"false\"]'); if (f) { f.click(); await w(); } const m = document.querySelector('.mf-button'); if (!m) return 'no More filters'; if (m.getAttribute('aria-expanded') !== 'true') { m.click(); await w(); } const c = document.querySelector('input.snooze-filter'); if (!c) return 'no snoozed box'; const label = c.parentElement.textContent.trim(); if (!/^Show snoozed gigs( \\(\\d+\\))?$/.test(label)) return label; c.click(); await w(); document.querySelector('.mf-button').click(); await w(); return true; })()",
+   "expect": true
   },
   {
    "wait": 1200
   },
   {
-   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').classList.contains('snoozed') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').querySelector('.snooze-badge') && document.querySelector('.snooze-toggle').getAttribute('aria-pressed') === 'true'",
+   "eval": "!!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]') && document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').classList.contains('snoozed') && !!document.querySelector('[data-gig-id=\"' + JSON.parse(localStorage.getItem('szGig'))[0] + '\"]').querySelector('.snooze-badge') && !!document.querySelector('.mf-button .count')",
    "expect": true
   },
   {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardState, elapsed, plainText, runWorkedTip } from "./cardState";
+import { askLabel, cardState, elapsed, plainText, runWorkedTip } from "./cardState";
 import type { RunBrief } from "./api";
 
 const run = (status: RunBrief["status"]): RunBrief => ({
@@ -54,5 +54,18 @@ describe("runWorkedTip", () => {
   });
   it("falls back to the start time and omits an unknown worker", () => {
     expect(runWorkedTip({ ...run("timeout"), started_at: 0 }, "", 5_000_000)).toBe("Last run: timed out, 1 h ago");
+  });
+});
+
+describe("askLabel", () => {
+  it("says who asked or reported, the same on the card and in the Inbox", () => {
+    expect(askLabel("question", "Ada")).toBe("Ada asks");
+    expect(askLabel("report", "Ada")).toBe("Ada reports");
+    expect(askLabel("question")).toBe("Question");
+    expect(askLabel("report")).toBe("Report");
+  });
+  it("the Inbox's full comment counts as a question for the badge", () => {
+    expect(cardState({ status_category: "waiting", resume_requested_at: null, question: { kind: "report" } })?.kind).toBe("answer");
+    expect(cardState({ status_category: "waiting", resume_requested_at: null, question: null })).toBeNull();
   });
 });

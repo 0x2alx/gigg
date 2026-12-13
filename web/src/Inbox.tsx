@@ -5,6 +5,8 @@ import { useApp } from "./App";
 import { Markdown } from "./markdown";
 import { Avatar, PriorityBadge, StatusBadge } from "./ui";
 import { HelpButton } from "./help";
+import { Icon } from "./icons";
+import { STATE_ICON, askVerb, cardState } from "./cardState";
 import { fromHere } from "./views/viewsApi";
 
 // INBOX_REFRESH: the page marked items read or unread; the app bar's envelope reloads its count.
@@ -65,6 +67,7 @@ export function InboxPage() {
       {items && items.length === 0 && <p className="muted">Nothing is waiting for you.</p>}
       {items?.map((it) => {
         const asker = it.question ? users.get(it.question.author_id) : undefined;
+        const state = cardState({ ...it.gig, question: it.question }); // the badge its board card has
         return (
           <article key={it.gig.id} className={"card inbox-item" + (it.read ? " read" : " unread")}>
             <div className="inbox-head">
@@ -94,6 +97,12 @@ export function InboxPage() {
                 <span className="pill pill-ws">{it.workspace}</span>
                 <span className="pill pill-muted">{it.project}</span>
                 <StatusBadge name={it.gig.status_name} category={it.gig.status_category} />
+                {state && (
+                  <span className={"run-badge run-" + state.kind} data-tip={state.tip}>
+                    <Icon name={STATE_ICON[state.kind]} />
+                    {state.label}
+                  </span>
+                )}
                 <PriorityBadge priority={it.gig.priority} />
                 <span className="muted small">{fmtTime(it.gig.updated_at)}</span>
               </div>
@@ -108,7 +117,7 @@ export function InboxPage() {
               <div className="question">
                 <div className="comment-head">
                   {asker && <Avatar user={asker} />}
-                  <strong>{it.question.author_username}</strong> <span className="muted small">asks</span>
+                  <strong>{asker ? asker.display_name || asker.username : it.question.author_username}</strong> <span className="muted small">{askVerb(it.question.kind)}</span>
                 </div>
                 <Markdown source={it.question.body_md} />
               </div>

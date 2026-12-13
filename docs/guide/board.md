@@ -28,10 +28,6 @@ Each column header shows the column's name on a label filled with its colour (wi
 
 A done card has an archive button at its bottom left, right of the gear: one click archives that gig, and the message that follows has **Undo**. Each column ends with **+ New gig**, after its last card. Done has none; its header has a small **Archive all** with a count, left of the sort button: one click archives the done gigs the column shows, under the filters in use, and the message has **Undo**. To archive whole projects, or only gigs finished some time ago, use **Archive done** in the account menu (below). With **Show archived gigs** on (in **More filters**), archived gigs show in their column, dimmed: first in board order, and in their place when the column is sorted (by done date, name and so on). Cancelled gigs never show on the board; **Archive done** in the account menu archives them too. On a phone, the columns are tabs above the cards.
 
-### Agent activity
-
-When agents are at work on the gigs in view, a line under the filters sums it up: how many gigs are **running**, how many **need an answer** (the agent asked a question or left a report and waits; the link opens the [Inbox](inbox.md)), how many **failed**, and how many have a resume queued.
-
 ![The board on a phone (Daywalker theme)](../images/board-mobile-day.png)
 
 ## Cards
@@ -90,7 +86,7 @@ Snoozing a gig hides it from **your own** board and table for a while, without c
 
 - **Choices:** 1 day, 3 days, 1 week, until a date and time, or until something changes. The card's clock snoozes for a day in one click; its caret, the gear's **Snooze…**, the gig panel's **Snooze** button and the table's bulk **Snooze** offer all five.
 - **It wakes on its own:** anything new on the gig ends the snooze early: a comment, a status change, or an agent's run starting or ending. A timed snooze also ends at its time. Waking sends no notification; the gig is simply back.
-- **Seeing them:** when gigs in view are snoozed, the toolbar shows **N snoozed** after the count. Click it to show them, dimmed with a dotted border and a small **snoozed** badge (hover for until when), each with an **Unsnooze** button where the clock was; click again to hide them. The board and the table share this setting, and it is remembered.
+- **Seeing them:** tick **Show snoozed gigs** in **More filters** (it counts your snoozed gigs in view, and the **More filters** button counts it as on) to show them, dimmed with a dotted border and a small **snoozed** badge (hover for until when), each with an **Unsnooze** button where the clock was; untick it to hide them. The board and the table share this setting, and it is remembered; **Clear filters** leaves it as it is.
 - **In the gig panel:** a snoozed gig says **Snoozed until …** in its header, with **Unsnooze** (on a phone just **Unsnooze**, to leave room).
 
 ## Filters

@@ -685,6 +685,19 @@ export function MoreFilters({ count, children }: { count: number; children: Reac
 }
 
 // FilterField: one row of the More filters panel, a label and its picker side by side.
+// SnoozedFilter: "Show snoozed gigs" in a filter bar's More filters (the board and the table share the
+// setting, a preference rather than a filter: Clear filters leaves it). count = your snoozed gigs in view.
+export function SnoozedFilter({ count, on, onChange }: { count: number; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <FilterField label="Snoozed">
+      <span className="mf-check" data-tip="Show the gigs you snoozed too, dimmed">
+        <input type="checkbox" className="snooze-filter" checked={on} onChange={(e) => onChange(e.target.checked)} />
+        Show snoozed gigs{count > 0 ? ` (${count})` : ""}
+      </span>
+    </FilterField>
+  );
+}
+
 export function FilterField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="mf-field">

@@ -13,7 +13,18 @@ export interface CardState {
 
 const FAILED: Record<string, string> = { error: "Failed", timeout: "Timed out", interrupted: "Interrupted" };
 
-type CardGig = Pick<Gig, "status_category" | "resume_requested_at" | "last_run" | "question" | "archived_at">;
+// question: the gig's brief on the board and in lists, or the Inbox's full comment; only its presence counts
+type CardGig = Pick<Gig, "status_category" | "resume_requested_at" | "last_run" | "archived_at"> & { question?: { kind: string } | null };
+
+// the icon of each state's badge (a running card shows its pulsing dot instead)
+export const STATE_ICON = { running: "play", queued: "refresh", answer: "question", failed: "alert" } as const;
+
+// askLabel: who left the waiting gig's question or report, as the card and the Inbox say it
+export const askVerb = (kind: string) => (kind === "question" ? "asks" : "reports");
+export function askLabel(kind: string, name?: string): string {
+  if (name) return `${name} ${askVerb(kind)}`;
+  return kind === "question" ? "Question" : "Report";
+}
 
 export function cardState(t: CardGig): CardState | null {
   if (t.archived_at) return null; // archived: out of the agents' way, nothing to act on
