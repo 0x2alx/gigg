@@ -1464,7 +1464,7 @@ p.tp-desc-empty { cursor: default; border: 0; padding: 0; }
 .tp-fold-sum { flex: 1; min-width: 0; text-transform: none; letter-spacing: 0; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-fold-head .tsec-caret { margin-left: auto; }
 .tp-fold .tp-grid[hidden] { display: none; }
-.tp-meta { margin: 0; padding: var(--sp-3) var(--sp-6); border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.tp-meta { margin: var(--sp-3) 0 0; font-size: var(--fs-xs); color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
 .tp-meta .user-badge { margin-right: 0; color: var(--text); }
 .tp-meta .user-badge .avatar { width: 1.15rem; height: 1.15rem; font-size: 0.5rem; }
 .tp-actions .button.small { font-size: var(--fs-sm); }

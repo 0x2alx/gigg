@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Created by at the top of the gig panel**: the quiet "Created by … · updated …" line now sits right under the panel's top row (workspace, key, status and badges) instead of under the properties.
 - **No agent-activity line on the board**: the line above the columns ("N running · N need an answer · N failed · N resume queued") is gone, so the board starts higher. The same facts stay on the cards' badges, questions and failed runs still ring the bell of the gig's assignees and followers, and every gig waiting for an answer is in the Inbox.
 - **Inbox rows show the card's badge**: an Inbox row carries the same badge as the gig's board card (such as **Needs answer**), and its comment says "asks" for a question and "reports" for a report, with the author's display name, as the card does; before, every row said "asks", with the username.
 - **Snooze a gig**: hide a gig from your own board and table for a day, 3 days, a week, until a date and time, or until something changes, from the card (a clock: one click for a day, its caret for the rest), the card's gear, the gig panel or the table's bulk actions. Anything new on the gig (a comment, a status change, a run starting or ending) wakes it. **Show snoozed gigs** in **More filters** shows them, dimmed. Nothing else changes: other people, agents, the runner, notifications and the Inbox see the gig as before. API: `PUT`/`DELETE /gigs/{id}/snooze`, `GET /me/snoozes` and a `snoozed` filter on the gig lists; MCP: `snooze_gig`, `unsnooze_gig` and `snoozed` on `list_gigs`.

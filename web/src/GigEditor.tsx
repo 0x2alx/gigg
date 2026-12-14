@@ -89,7 +89,6 @@ export function GigEditor(p: {
   mainEnd?: ReactNode; // the panel's comments
   whenEnd?: ReactNode; // more When rows (missed, repeats; Repeat in a form)
   detailsEnd?: ReactNode; // more Details rows
-  meta?: ReactNode; // one quiet line under the properties (the panel: who created it, when it changed)
   sideMid?: ReactNode; // the panel's agent session
   rightSecs: ReactNode; // Dependencies, Fields (and the panel's History)
   sideEnd?: ReactNode; // the panel's actions
@@ -340,7 +339,6 @@ export function GigEditor(p: {
           </PropGroup>
 
           <AgentRunGroup fold value={v.run} canWrite={canWrite} alwaysLocked={p.alwaysLocked} timeoutLock={p.timeoutLock} canTools={p.canTools} onChange={p.setRun} onToolsError={p.onToolsError} />
-          {p.meta && <p className="tp-meta">{p.meta}</p>}
         </div>
         {p.sideMid}
         <div className="tsecs">{p.rightSecs}</div>

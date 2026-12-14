@@ -57,7 +57,7 @@
    "wait": 1200
   },
   {
-   "eval": "(() => { const p = document.querySelector('aside.panel'); const need = ['Project', 'Status', 'Priority', 'Effort', 'Run timeout', 'Auto-archive']; const miss = need.filter(n => !p.querySelector('[aria-label=\"' + n + '\"]')); const pr = p.getBoundingClientRect().right; const over = [...p.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().right > pr + 1).map(e => e.tagName + '.' + e.className).slice(0, 5); return miss.concat(over); })()",
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const need = ['Project', 'Status', 'Priority', 'Effort', 'Run timeout', 'Auto-archive']; const miss = need.filter(n => !p.querySelector('[aria-label=\"' + n + '\"]')); const pr = p.getBoundingClientRect().right; const over = [...p.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().right > pr + 1).map(e => e.tagName + '.' + e.className).slice(0, 5); const meta = p.querySelector('.tp-top + p.tp-meta'); return miss.concat(over, meta && meta.textContent.startsWith('Created by') ? [] : ['no Created by line under the top row']); })()",
    "expect": []
   },
   {
@@ -84,7 +84,7 @@
    "wait": 1200
   },
   {
-   "eval": "(() => { const p = document.querySelector('aside.panel'); const need = ['Project', 'Status', 'Priority', 'Effort', 'Run timeout', 'Auto-archive']; const miss = need.filter(n => !p.querySelector('[aria-label=\"' + n + '\"]')); const pr = p.getBoundingClientRect().right; const over = [...p.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().right > pr + 1).map(e => e.tagName + '.' + e.className).slice(0, 5); return miss.concat(over); })()",
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const need = ['Project', 'Status', 'Priority', 'Effort', 'Run timeout', 'Auto-archive']; const miss = need.filter(n => !p.querySelector('[aria-label=\"' + n + '\"]')); const pr = p.getBoundingClientRect().right; const over = [...p.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().right > pr + 1).map(e => e.tagName + '.' + e.className).slice(0, 5); const meta = p.querySelector('.tp-top + p.tp-meta'); return miss.concat(over, meta && meta.textContent.startsWith('Created by') ? [] : ['no Created by line under the top row']); })()",
    "expect": []
   },
   {
@@ -111,7 +111,7 @@
    "wait": 1200
   },
   {
-   "eval": "(() => { const p = document.querySelector('aside.panel'); const need = ['Project', 'Status', 'Priority', 'Effort', 'Run timeout', 'Auto-archive']; const miss = need.filter(n => !p.querySelector('[aria-label=\"' + n + '\"]')); const pr = p.getBoundingClientRect().right; const over = [...p.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().right > pr + 1).map(e => e.tagName + '.' + e.className).slice(0, 5); return miss.concat(over); })()",
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const need = ['Project', 'Status', 'Priority', 'Effort', 'Run timeout', 'Auto-archive']; const miss = need.filter(n => !p.querySelector('[aria-label=\"' + n + '\"]')); const pr = p.getBoundingClientRect().right; const over = [...p.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().right > pr + 1).map(e => e.tagName + '.' + e.className).slice(0, 5); const meta = p.querySelector('.tp-top + p.tp-meta'); return miss.concat(over, meta && meta.textContent.startsWith('Created by') ? [] : ['no Created by line under the top row']); })()",
    "expect": []
   },
   {
@@ -138,11 +138,40 @@
    "wait": 1200
   },
   {
-   "eval": "(() => { const p = document.querySelector('aside.panel'); const need = ['Project', 'Status', 'Priority', 'Effort', 'Run timeout', 'Auto-archive']; const miss = need.filter(n => !p.querySelector('[aria-label=\"' + n + '\"]')); const pr = p.getBoundingClientRect().right; const over = [...p.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().right > pr + 1).map(e => e.tagName + '.' + e.className).slice(0, 5); return miss.concat(over); })()",
+   "eval": "(() => { const p = document.querySelector('aside.panel'); const need = ['Project', 'Status', 'Priority', 'Effort', 'Run timeout', 'Auto-archive']; const miss = need.filter(n => !p.querySelector('[aria-label=\"' + n + '\"]')); const pr = p.getBoundingClientRect().right; const over = [...p.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().right > pr + 1).map(e => e.tagName + '.' + e.className).slice(0, 5); const meta = p.querySelector('.tp-top + p.tp-meta'); return miss.concat(over, meta && meta.textContent.startsWith('Created by') ? [] : ['no Created by line under the top row']); })()",
    "expect": []
   },
   {
    "shot": "panel-phone-day"
+  },
+  {
+   "viewport": [
+    1440,
+    2000
+   ]
+  },
+  {
+   "eval": "(() => { location.href = '/board/p/1/g/' + localStorage.getItem('panelGig'); return true; })()",
+   "expect": true
+  },
+  {
+   "wait": "aside.panel .tp-body"
+  },
+  {
+   "click": "aside.panel .tp-expand"
+  },
+  {
+   "wait": "aside.panel-full .tp-body"
+  },
+  {
+   "wait": 1200
+  },
+  {
+   "eval": "(() => { const p = document.querySelector('aside.panel-full'); const meta = p.querySelector('.tp-top + p.tp-meta'); return meta && meta.textContent.startsWith('Created by') ? [] : ['no Created by line under the top row']; })()",
+   "expect": []
+  },
+  {
+   "shot": "panel-full-day"
   }
  ]
 }

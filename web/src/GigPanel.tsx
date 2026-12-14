@@ -367,6 +367,10 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
           <Icon name="x" />
         </button>
       </div>
+      <p className="tp-meta">
+        Created by <UserBadge user={creator} /> {fmtTime(gig.created_at)}
+        <span aria-hidden="true"> · </span>updated {fmtTime(gig.updated_at)}
+      </p>
       {err && (
         <p className="danger" role="alert">
           {err}
@@ -544,12 +548,6 @@ export function GigPanel({ gigKey, ws, statuses, labels, canWrite, onClose, onCh
                   {!!gig.occurrence_at && <span className="pill pill-muted">occurrence {fmtTime(gig.occurrence_at)}</span>}
                 </Row>
               )}
-          </>
-        }
-        meta={
-          <>
-            Created by <UserBadge user={creator} /> {fmtTime(gig.created_at)}
-            <span aria-hidden="true"> · </span>updated {fmtTime(gig.updated_at)}
           </>
         }
         sideMid={
