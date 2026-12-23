@@ -212,7 +212,7 @@ type (
 		Category string `json:"category,omitempty" jsonschema:"Target status category (first status of it)"`
 		Status   int64  `json:"status,omitempty" jsonschema:"Target status id (alternative to category)"`
 		Project  int64  `json:"project,omitempty" jsonschema:"Another project of the same workspace (the gig gets a new key; the old one keeps working)"`
-		Position string `json:"position,omitempty" jsonschema:"top, bottom, before or after"`
+		Position string `json:"position,omitempty" jsonschema:"top, bottom, before or after (default in another status: after the last gig of the same epic there, else bottom)"`
 		Relative int64  `json:"relative_to,omitempty" jsonschema:"Gig id for before/after"`
 	}
 	cloneGigArgs struct {

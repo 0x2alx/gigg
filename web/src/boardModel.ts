@@ -1,7 +1,7 @@
 // The board as pure functions: the filter (kept in the URL), which projects it covers, and its columns.
 // One project in view: that project's own status columns in its manual order. Several: one column per
 // status category, gigs from every project merged and ordered by priority, then due date.
-import type { Board, Category, Project, Gig } from "./api";
+import type { Board, BoardEpic, Category, Project, Gig } from "./api";
 import type { WorkspaceTree } from "./App";
 
 export const BOARD_CATEGORIES: Category[] = ["backlog", "todo", "doing", "waiting", "done"];
@@ -293,6 +293,22 @@ export function categoryColumns(boards: Board[], f: BoardFilter, me: number): Bo
       gigs: statuses.flatMap((s) => s.gigs).filter((t) => matches(t, f, me)).sort(order),
     };
   });
+}
+
+// epicRuns: the runs of 2 or more adjacent gigs of one epic in a column, as each gig's place in its run.
+// The first carries the epic's strip; gigs outside a run aren't in the map.
+export function epicRuns(gigs: Pick<Gig, "id">[], epics: BoardEpic[]): Map<number, { epic: BoardEpic; first: boolean; last: boolean }> {
+  const epicOf = new Map(epics.flatMap((e) => e.gigs.map((id) => [id, e] as const)));
+  const at = (i: number) => (gigs[i] ? epicOf.get(gigs[i].id) : undefined);
+  const out = new Map<number, { epic: BoardEpic; first: boolean; last: boolean }>();
+  gigs.forEach((t, i) => {
+    const epic = at(i);
+    if (!epic) return;
+    const first = at(i - 1) !== epic;
+    const last = at(i + 1) !== epic;
+    if (!first || !last) out.set(t.id, { epic, first, last });
+  });
+  return out;
 }
 
 // pickColumn: the column a phone shows (one at a time, as tabs). A column the user picked under the

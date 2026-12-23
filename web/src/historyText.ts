@@ -25,8 +25,9 @@ function names(ids: unknown, users: Map<number, User>): string {
   return ids.map((id) => users.get(Number(id))?.display_name || users.get(Number(id))?.username || "someone").join(", ");
 }
 
-// Fields a gig.updated entry may carry that follow another change (a reopened window clears "missed").
-const QUIET = new Set(["missed_at"]);
+// Fields a gig.updated entry may carry that follow another change (a reopened window clears "missed",
+// a new parent can place it with its epic's gigs).
+const QUIET = new Set(["missed_at", "position"]);
 
 function labelNames(v: unknown): string[] {
   if (!Array.isArray(v)) return [];

@@ -440,6 +440,21 @@ label { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(
 .card-key { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.01em; }
 /* an epic: the mountain before the key (the icon carries it, not the colour alone) */
 .card-epic { display: inline-flex; color: var(--card-c, var(--accent)); font-size: 0.95rem; }
+/* the strip above adjacent cards of one epic (board order): its mountain and key in its colour on a tint */
+.epic-strip {
+  display: flex; align-items: center; gap: 0.35rem; min-width: 0; height: 1.5rem; margin: 0 0 var(--sp-2); padding: 0 0.5rem;
+  background: color-mix(in srgb, var(--epic-c) 16%, transparent); border-radius: var(--radius-s);
+  color: var(--text); font-size: var(--fs-xs); font-weight: var(--weight-strong); line-height: 1.5rem;
+}
+.epic-strip .ico { flex: none; color: var(--epic-c); font-size: 0.9rem; }
+.epic-strip-key { flex: none; font-family: var(--mono); }
+.epic-strip-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-body); }
+/* rows: one band over the whole run, across the gaps between its cards */
+.board-rows .epic-strip:not(.last) { margin-right: calc(-1 * var(--card-gap)); border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.board-rows .epic-strip:not(.first) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+/* a run has at least two cards, so a long title may run on over the second one's band */
+.board-rows .epic-strip.first { position: relative; z-index: 1; }
+.board-rows .epic-strip-title { margin-right: -100%; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 /* the agent state of a card: a small uppercase badge in the state's colour */
 .run-badge {

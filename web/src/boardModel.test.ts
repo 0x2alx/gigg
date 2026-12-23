@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Board, Category, Project, Gig } from "./api";
+import type { Board, BoardEpic, Category, Project, Gig } from "./api";
 import type { WorkspaceTree } from "./App";
 import { activeFilters, isFiltered, alwaysRunMatches,
-  epicMatches, categoryColumns, EMPTY_FILTER, filterQuery, isMainProject, matches, moveToCategory, parseFilter, pickColumn, placeName, recurringMatches, removablePlaces, scope, shortcutProjects, shortcutWorkspaces, statusColumns, whereLabel, whereTree, type BoardColumn } from "./boardModel";
+  epicMatches, categoryColumns, EMPTY_FILTER, epicRuns, filterQuery, isMainProject, matches, moveToCategory, parseFilter, pickColumn, placeName, recurringMatches, removablePlaces, scope, shortcutProjects, shortcutWorkspaces, statusColumns, whereLabel, whereTree, type BoardColumn } from "./boardModel";
 
 const gig = (id: number, x: Partial<Gig> = {}): Gig =>
   ({ id, key: `K-${id}`, title: `gig ${id}`, description_md: "", priority: 0, due_at: null, assignees: [], labels: [], status_id: 0, status_name: "", status_category: "todo", ...x }) as Gig;
@@ -59,6 +59,22 @@ describe("board filter", () => {
     expect(matches(t, { ...EMPTY_FILTER, a: "8" }, 7)).toBe(false);
     expect(matches(t, { ...EMPTY_FILTER, l: "ops", pr: 3, q: "BRIEF" }, 7)).toBe(true);
     expect(matches(t, { ...EMPTY_FILTER, pr: 4 }, 7)).toBe(false);
+  });
+});
+
+describe("epic runs", () => {
+  const epic = (id: number, gigs: number[]) => ({ id, key: `E-${id}`, project_id: 1, title: `epic ${id}`, color: null, gigs }) as BoardEpic;
+  const runs = (ids: number[], ...epics: BoardEpic[]) =>
+    [...epicRuns(ids.map((id) => ({ id })), epics)].map(([id, r]) => `${id}:${r.epic.key}${r.first ? " first" : ""}${r.last ? " last" : ""}`);
+  it("marks each run of two or more adjacent gigs of one epic", () => {
+    expect(runs([1, 2, 3, 9, 4, 5], epic(7, [1, 2, 3]), epic(8, [4, 5]))).toEqual(["1:E-7 first", "2:E-7", "3:E-7 last", "4:E-8 first", "5:E-8 last"]);
+    expect(runs([1, 2, 3, 4], epic(7, [1, 2]), epic(8, [3, 4]))).toEqual(["1:E-7 first", "2:E-7 last", "3:E-8 first", "4:E-8 last"]);
+  });
+  it("leaves out a gig alone, one dragged out of its run, and gigs of no epic", () => {
+    expect(runs([1, 9, 2, 3, 9, 4], epic(7, [1, 2, 3, 4]))).toEqual(["2:E-7 first", "3:E-7 last"]);
+    expect(runs([1, 9, 2], epic(7, [1, 2]))).toEqual([]);
+    expect(runs([1, 2])).toEqual([]);
+    expect(runs([], epic(7, [1]))).toEqual([]);
   });
 });
 

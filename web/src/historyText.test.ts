@@ -27,6 +27,7 @@ group("history lines", () => {
       "unassigned Bob, removed Bob from the followers",
     );
     expect(say("gig.updated", { not_after: { old: null, new: 9 }, missed_at: { old: 3, new: null } })).toMatch(/^set the window close to /);
+    expect(say("gig.updated", { parent_id: { old: null, new: 4 }, position: { old: 1024, new: 512 } })).toBe("set a parent gig");
     expect(say("gig.updated", { labels: ["bug"] })).toBe("set labels to bug");
   });
 

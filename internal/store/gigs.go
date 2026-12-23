@@ -71,7 +71,7 @@ type Gig struct {
 	Effort            string         `json:"effort" doc:"Effort level a runner should ask for ('' = the agent's default)"`
 	AlwaysRun         bool           `json:"always_run" doc:"Worked whatever the usage budget, day or night (within the gig cap and pauses)"`
 	AllowedTools      []string       `json:"allowed_tools" doc:"The only tools a runner should allow (permission rules); empty = the runner's usual mode"`
-	Epic              bool           `json:"epic" doc:"A bigger piece of work that stands out on the board; it changes nothing for runners, claims or blocking"`
+	Epic              bool           `json:"epic" doc:"A bigger piece of work that stands out on the board; its subgigs are placed together in a column. It changes nothing for runners, claims or blocking"`
 	SummaryMD         string         `json:"summary_md" doc:"A short, current \"where it's at\" (at most 1500 characters), replaced on each update; empty when none"`
 	SummaryAt         *int64         `json:"summary_at" doc:"Unix ms the summary was last set (null when there is none)"`
 	SummaryBy         *int64         `json:"summary_by" doc:"The user who last set it (null when there is none)"`
@@ -674,7 +674,7 @@ type NewGig struct {
 	AlwaysRun     bool
 	AllowedTools  []string
 	BlocksParent  bool   // a subgig that holds its parent back while open (needs ParentID)
-	Epic          bool   // stands out on the board; nothing else reads it
+	Epic          bool   // stands out on the board, and its subgigs are placed together
 	AutoArchive   *int64 // minutes after done/cancelled (nil: never)
 	RunTimeout    *int64 // minutes a runner lets one run go (nil: the agent's default)
 	Quiet         bool   // no "assigned" notification (subgigs made together with their parent)
@@ -711,7 +711,7 @@ func validGigText(title, desc string) error {
 	return nil
 }
 
-// CreateGig inserts a gig at the bottom of its status column.
+// CreateGig inserts a gig at the bottom of its status column, or right after the gigs of its epic there.
 func CreateGig(ctx context.Context, q Q, a Actor, n NewGig) (*Gig, error) {
 	if err := validGigText(n.Title, n.DescriptionMD); err != nil {
 		return nil, err
@@ -756,7 +756,15 @@ func CreateGig(ctx context.Context, q Q, a Actor, n NewGig) (*Gig, error) {
 	} else if n.BlocksParent {
 		return nil, Invalid("blocks_parent needs a parent gig")
 	}
-	pos, err := placePosition(ctx, q, st.ID, Place{Where: "bottom"})
+	epic, err := epicUnder(ctx, q, n.ParentID)
+	if err != nil {
+		return nil, err
+	}
+	place, err := epicPlace(ctx, q, st.ID, 0, epic, Place{Where: "bottom"})
+	if err != nil {
+		return nil, err
+	}
+	pos, err := placePosition(ctx, q, st.ID, place)
 	if err != nil {
 		return nil, err
 	}
@@ -1089,6 +1097,28 @@ func PatchGig(ctx context.Context, q Q, a Actor, t *Gig, expect int64, p GigPatc
 		}
 		touched = true
 	}
+	if p.ParentID != nil {
+		// joining an epic puts it with the epic's gigs in its column, if there are any
+		was, err := epicUnder(ctx, q, before.ParentID)
+		if err != nil {
+			return nil, err
+		}
+		epic, err := epicUnder(ctx, q, *p.ParentID)
+		if err != nil {
+			return nil, err
+		}
+		if epic != was {
+			place, err := epicPlace(ctx, q, before.StatusID, t.ID, epic, Place{Where: "keep"})
+			if err != nil {
+				return nil, err
+			}
+			if place.Where != "keep" {
+				if changed["position"], err = placePosition(ctx, q, before.StatusID, place); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
 	if len(changed) == 0 && !touched {
 		return t, nil
 	}
@@ -1198,7 +1228,8 @@ func renumberColumn(ctx context.Context, q Q, st int64) error {
 	return err
 }
 
-// Move is a change of status, project and/or position.
+// Move is a change of status, project and/or position. No Place: a gig that stays in its column keeps
+// its position, one that enters another goes after the gigs of its epic there, else to the bottom.
 type Move struct {
 	StatusID  *int64 // in the target project
 	Category  string // alternative to StatusID: first status of this category
@@ -1254,9 +1285,15 @@ func MoveGig(ctx context.Context, q Q, a Actor, t *Gig, expect int64, m Move) (*
 		}
 	}
 	if m.Place.Where == "" {
-		m.Place.Where = "bottom"
-		if st.ID == t.StatusID {
-			m.Place.Where = "keep"
+		m.Place.Where = "keep"
+		if st.ID != t.StatusID {
+			epic, err := epicUnder(ctx, q, t.ParentID)
+			if err != nil {
+				return nil, err
+			}
+			if m.Place, err = epicPlace(ctx, q, st.ID, t.ID, epic, Place{Where: "bottom"}); err != nil {
+				return nil, err
+			}
 		}
 	}
 	pos := t.Position

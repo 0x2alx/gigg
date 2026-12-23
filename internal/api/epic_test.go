@@ -88,3 +88,44 @@ func TestEpic(t *testing.T) {
 		t.Fatalf("list_gigs epic=only: %s", text(r))
 	}
 }
+
+// TestBoardEpics: a project's board names the epics its gigs belong to, also one of another project; a
+// reader who can't see that project gets the board without it.
+func TestBoardEpics(t *testing.T) {
+	e := newEnv(t)
+	ada := e.ada()
+	side, main := e.ids["atlas.p2"], e.ids["atlas.p"]
+	mk := func(project int64, body string) store.Gig {
+		t.Helper()
+		code, out, _ := e.req("POST", fmt.Sprintf("/projects/%d/gigs", project), body, ada)
+		e.ok(code, out, 201)
+		var g store.Gig
+		_ = json.Unmarshal(out, &g)
+		return g
+	}
+	board := func(c cred) (Board, string) {
+		t.Helper()
+		code, out, _ := e.req("GET", fmt.Sprintf("/projects/%d/board", side), "", c)
+		e.ok(code, out, 200)
+		var b Board
+		_ = json.Unmarshal(out, &b)
+		return b, string(out)
+	}
+	hidden := mk(main, `{"title":"main secret epic","epic":true,"color":"#8E4EC6"}`)
+	seen := mk(side, `{"title":"side epic","epic":true}`)
+	far := mk(side, fmt.Sprintf(`{"title":"far","parent_id":%d}`, hidden.ID))
+	near := mk(side, fmt.Sprintf(`{"title":"near","parent_id":%d}`, seen.ID))
+	if code, out, _ := e.reqH("PUT", fmt.Sprintf("/projects/%d/members/%d", side, e.ids["bob"]), `{"role":"viewer"}`, ada, map[string]string{"X-Gigg-CSRF": "1"}); code != 204 {
+		t.Fatalf("grant: %d %s", code, out)
+	}
+
+	b, out := board(ada)
+	if len(b.Epics) != 2 || b.Epics[0].ID != hidden.ID || b.Epics[0].Color == nil || fmt.Sprint(b.Epics[0].Gigs) != fmt.Sprint([]int64{far.ID}) ||
+		b.Epics[1].Key != seen.Key || fmt.Sprint(b.Epics[1].Gigs) != fmt.Sprint([]int64{near.ID}) {
+		t.Fatalf("ada's board epics: %s", out)
+	}
+	b, out = board(e.loginAs("bob", "bob's long password"))
+	if len(b.Epics) != 1 || b.Epics[0].ID != seen.ID || strings.Contains(out, "main secret epic") {
+		t.Fatalf("bob's board epics: %s", out)
+	}
+}

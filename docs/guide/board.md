@@ -15,7 +15,7 @@ On a phone the two pages are icons, and **+** holds New gig and New errand.
 ## Columns
 
 - **Several projects in view:** one column per stage: Backlog, To-Do, Doing, Waiting and Done. A column takes a project's own name for a stage when every project in view uses the same name; otherwise it shows the stage's general name, and each card shows its project's status name (for example "Needs review") when it differs. Cards are ordered by priority, then by the earliest due date.
-- **One project in view:** that project's own statuses as columns, in the order you set. Drag cards up and down to reorder them, or use the card's **gear** menu (To top, Up, Down, To bottom).
+- **One project in view:** that project's own statuses as columns, in the order you set. Drag cards up and down to reorder them, or use the card's **gear** menu (To top, Up, Down, To bottom). Gigs of the same epic start out together (see [Epics on the board](#epics-on-the-board)).
 
 Cancelled gigs don't appear on the board. Use the table view to see them.
 
@@ -29,6 +29,16 @@ Each column header shows the column's name on a label filled with its colour (wi
 A done card has an archive button at its bottom left, right of the gear: one click archives that gig, and the message that follows has **Undo**. Each column ends with **+ New gig**, after its last card. Done has none; its header has a small **Archive all** with a count, left of the sort button: one click archives the done gigs the column shows, under the filters in use, and the message has **Undo**. To archive whole projects, or only gigs finished some time ago, use **Archive done** in the account menu (below). With **Show archived gigs** on (in **More filters**), archived gigs show in their column, dimmed: first in board order, and in their place when the column is sorted (by done date, name and so on). Cancelled gigs never show on the board; **Archive done** in the account menu archives them too. On a phone, the columns are tabs above the cards.
 
 ![The board on a phone (Daywalker theme)](../images/board-mobile-day.png)
+
+## Epics on the board
+
+With one project in view, the gigs of an epic sit next to each other in each column. A new gig goes right after its epic's gigs in its column, and so does a gig you give a parent under another epic, or one that enters another column without a place picked for it (from the panel or a card's menu, by an agent, or dropped on a collapsed column's button). When the column has none of the epic's gigs, the gig goes to the bottom, or stays where it is if only its parent changed.
+
+A gig belongs to the nearest epic above it: its parent, its parent's parent and so on, also when the epic is in another project of the workspace.
+
+Two or more cards of one epic in a row get a slim strip above them with the epic's key and title, in its colour. In the rows layout the strip runs over all of them. The strip is only a label: the epic's own card is in the column of its own status.
+
+This is the starting order, not a rule. Drag a card anywhere and it stays there; away from the others it has no strip. The strips show only in **Board order**, with no assignee, label, priority, text or other gig filter on.
 
 ## Cards
 

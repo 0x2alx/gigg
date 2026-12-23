@@ -409,7 +409,7 @@ in [access.md](access.md).
 | GET | `/projects/{p}` | A project. |
 | PATCH | `/projects/{p}` | Change a project (managers). |
 | DELETE | `/projects/{p}` | Delete an empty project (managers). It can't be restored; its slug and key are free for a new project (the key stays taken while moved gigs still answer to old keys with it). |
-| GET | `/projects/{p}/board` | The board: statuses with their gigs, and the workspace's labels. Up to 5000 unarchived gigs; past that, `truncated: true` (the rest are in gig lists). |
+| GET | `/projects/{p}/board` | The board: statuses with their gigs, the workspace's labels, and `epics`: the epics those gigs belong to (the nearest one above each gig, maybe in another project), each with `id`, `key`, `project_id`, `title`, `color` and `gigs` (the ids of its gigs on this board). An epic you can't see is left out. Up to 5000 unarchived gigs; past that, `truncated: true` (the rest are in gig lists). |
 | GET | `/projects/{p}/statuses` | Statuses in board order. |
 | POST | `/projects/{p}/statuses` | Add a status (managers). |
 | POST | `/projects/{p}/statuses/reorder` | Set the order of statuses (managers). |
@@ -424,8 +424,8 @@ in [access.md](access.md).
 | GET | `/projects/{p}/gigs` | A project's gigs (filters combine). |
 | POST | `/projects/{p}/gigs` | Create a gig; `subgigs` (`{title, blocks_parent}`) and `relations` (`{gig, direction}`) are created with it, in one transaction. |
 | GET | `/gigs/{id}` | A gig, by id or key. |
-| PATCH | `/gigs/{id}` | Change a gig's fields (`null` clears). `epic` (true/false) marks the gig as an epic: it stands out on the board, and nothing else reads it; it is set at creation too, and a clone keeps it. |
-| POST | `/gigs/{id}/move` | Move a gig: status, position, or another project of the workspace. |
+| PATCH | `/gigs/{id}` | Change a gig's fields (`null` clears). `epic` (true/false) marks the gig as an epic: it stands out on the board, and its subgigs are placed together there; runners and claims ignore it. It is set at creation too, and a clone keeps it. |
+| POST | `/gigs/{id}/move` | Move a gig: status, position, or another project of the workspace. Without `position`, a gig that enters another status goes right after the gigs of its epic there, else to the bottom; one that stays keeps its place. A new gig, and a gig whose new `parent_id` puts it under another epic, is placed the same way (the latter stays put when its status has none of that epic's gigs). |
 | POST | `/gigs/{id}/clone` | Copy a gig (optionally into another project): content, labels, assignees, followers, dates, custom field values, and the checklist unticked. |
 | DELETE | `/gigs/{id}` | Move a gig to the trash. |
 | POST | `/gigs/{id}/restore` | Restore a gig from the trash. |

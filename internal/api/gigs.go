@@ -219,7 +219,7 @@ type GigCreate struct {
 	NotAfter      *int64                 `json:"not_after,omitempty" doc:"The window closes (unix ms): not claimable after this; untouched it becomes missed"`
 	ParentID      *int64                 `json:"parent_id,omitempty"`
 	BlocksParent  bool                   `json:"blocks_parent,omitempty" doc:"A subgig that holds its parent back while it is open (needs parent_id)"`
-	Epic          bool                   `json:"epic,omitempty" doc:"A bigger piece of work that stands out on the board (nothing else reads it)"`
+	Epic          bool                   `json:"epic,omitempty" doc:"A bigger piece of work: it stands out on the board, and its subgigs are placed together in a column"`
 	Labels        []string               `json:"labels,omitempty" maxItems:"20" doc:"Label names; missing ones are created"`
 	Assignees     []int64                `json:"assignees,omitempty" maxItems:"50"`
 	Followers     []int64                `json:"followers,omitempty" maxItems:"50" doc:"Users who follow it (get its bells); you follow it too when your follow_own_gigs preference is on (the default)"`
@@ -274,7 +274,7 @@ type gigMoveIn struct {
 		Status   int64  `json:"status,omitempty" doc:"Target status id"`
 		Category string `json:"category,omitempty" enum:"backlog,todo,doing,waiting,done,cancelled," doc:"Alternative: first status of this category"`
 		Project  int64  `json:"project,omitempty" doc:"Another project of the same workspace (gets a new key; the old one stays an alias)"`
-		Position string `json:"position,omitempty" enum:"top,bottom,before,after," doc:"Default: bottom (keep when the status doesn't change)"`
+		Position string `json:"position,omitempty" enum:"top,bottom,before,after," doc:"Default: keep when the status doesn't change; in another status, after the last gig of the same epic there, else bottom"`
 		Gig      int64  `json:"gig,omitempty" doc:"Reference gig for before/after"`
 	}
 }

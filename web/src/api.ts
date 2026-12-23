@@ -567,10 +567,21 @@ export interface Run {
   progress_note: string | null;
 }
 
+// An epic that gigs on a board belong to: their nearest epic ancestor, maybe in another project.
+export interface BoardEpic {
+  id: number;
+  key: string;
+  project_id: number;
+  title: string;
+  color: string | null;
+  gigs: number[]; // the board's gigs that belong to it
+}
+
 export interface Board {
   project: Project;
   statuses: (Status & { gigs: Gig[] })[];
   labels: Tag[];
+  epics: BoardEpic[]; // the epics its gigs belong to (those you can see)
   truncated?: boolean; // more unarchived gigs than a board shows: the rest are only in Table and search
 }
 

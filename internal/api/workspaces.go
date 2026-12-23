@@ -268,6 +268,8 @@ type Board struct {
 	Project  *store.Project `json:"project"`
 	Statuses []*BoardColumn `json:"statuses"`
 	Labels   []*store.Label `json:"labels"`
+	// Epics: only those the caller can see (an epic may be in another project)
+	Epics []*store.BoardEpic `json:"epics" doc:"The epics the board's gigs belong to, each with its gigs here; one the caller can't see is left out"`
 	// Truncated: the project has more unarchived gigs than a board shows (boardMax); the rest are in lists
 	Truncated bool `json:"truncated,omitempty"`
 }
@@ -751,6 +753,10 @@ func (a *API) registerWorkspaces() {
 		if b.Labels == nil {
 			b.Labels = []*store.Label{}
 		}
+		if b.Epics, err = store.BoardEpics(ctx, a.st.R, pr.ID, ts); err != nil {
+			return nil, err
+		}
+		b.Epics = slices.DeleteFunc(b.Epics, func(e *store.BoardEpic) bool { return !p.SeesProject(pr.WorkspaceID, e.ProjectID) })
 		return &struct{ Body *Board }{Body: b}, nil
 	})
 

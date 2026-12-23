@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useSearch } from "wouter";
-import { api, ApiError, fmtTime, canCreateGigIn, canWriteIn, gigChoices, hasCap, priorityNames, type Board, type Category, type CustomField, type Snooze, type Status, type Tag, type Gig } from "./api";
+import { api, ApiError, fmtTime, canCreateGigIn, canWriteIn, gigChoices, hasCap, priorityNames, type Board, type BoardEpic, type Category, type CustomField, type Snooze, type Status, type Tag, type Gig } from "./api";
 import { fmtDue } from "./dates";
 import { useApp, type WorkspaceTree } from "./App";
 import {
@@ -9,6 +9,7 @@ import {
   CATEGORY_LABEL,
   categoryColumns,
   EMPTY_FILTER,
+  epicRuns,
   FLAG_FILTERS,
   filterQuery,
   isFiltered,
@@ -363,13 +364,15 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
     },
     [allGigs, changed, load],
   );
-  const moveInProject = (gigId: number, statusId: number, index: number) => {
+  // index null: no place picked (a collapsed column, a phone's tab, a sorted column), so in another
+  // column the server chooses it (with the gigs of its epic, else the end)
+  const moveInProject = (gigId: number, statusId: number, index: number | null) => {
     const t = gigById(gigId);
     const b = t && boards.get(t.project_id);
     if (!t || !b) return;
-    const m = applyMove(b, gigId, statusId, fullIndex(b, gigId, statusId, index, hiddenSnooze));
+    const m = applyMove(b, gigId, statusId, index === null ? Infinity : fullIndex(b, gigId, statusId, index, hiddenSnooze));
     if (!m) return;
-    sendMove(gigId, m.body, new Map(boards).set(t.project_id, m.board));
+    sendMove(gigId, index === null && t.status_id !== statusId ? { status: statusId } : m.body, new Map(boards).set(t.project_id, m.board));
   };
   const moveToCat = (gigId: number, category: Category) => {
     const t = gigById(gigId);
@@ -579,9 +582,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
     if (drag === null) return;
     e.preventDefault();
     if (c.statusId !== undefined) {
-      const all = boards.get(single!.project.id)?.statuses.find((s) => s.id === c.statusId)?.gigs ?? c.gigs; // unfiltered
-      const index = manualIn(c) && drop?.col === c.key && drop.index >= 0 ? drop.index : all.filter((t) => t.id !== drag).length;
-      moveInProject(drag, c.statusId, index);
+      moveInProject(drag, c.statusId, manualIn(c) && drop?.col === c.key && drop.index >= 0 ? drop.index : null);
     } else moveToCat(drag, c.category);
     endDrag();
   };
@@ -801,6 +802,7 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
           const others = c.gigs.filter((t) => t.id !== drag);
           const line = drop?.col === c.key ? drop.index : -1;
           let k = -1;
+          const runs = manualIn(c) ? epicRuns(c.gigs, boards.get(single!.project.id)?.epics ?? []) : null;
           const addHere = canAddIn(c);
           return (
             <section
@@ -843,10 +845,12 @@ export function BoardPage({ gigPid, gigKey }: { gigPid?: number; gigKey?: string
                     );
                   const i = c.gigs.indexOf(t);
                   if (t.id !== drag) k++;
+                  const run = runs?.get(t.id);
                   const showLine = manualIn(c) && c.statusId !== undefined && t.id !== drag && k === line;
                   return (
                     <div key={t.id} className="card-slot" data-slot={t.id} data-place={`${c.key}:${i}:${c.gigs.length}`}>
                       {showLine && <div className="drop-line" aria-hidden="true" />}
+                      {run && (run.first || rows) && <EpicStrip {...run} />}
                       {cardFor(t, c, i, false)}
                     </div>
                   );
@@ -1338,6 +1342,22 @@ function useNow(every: number): number {
     return () => clearInterval(id);
   }, [every]);
   return every ? now : Date.now();
+}
+
+// EpicStrip: the slim header above a run of cards of one epic. In rows it runs on over the rest of the
+// run: each further card draws a blank piece of it.
+function EpicStrip({ epic, first, last }: { epic: BoardEpic; first: boolean; last: boolean }) {
+  const style = { "--epic-c": epic.color ?? "var(--accent)" } as CSSProperties;
+  const cls = "epic-strip" + (first ? " first" : "") + (last ? " last" : "");
+  if (!first) return <div className={cls} style={style} aria-hidden="true" />;
+  return (
+    <h3 className={cls} style={style} data-tip={`Epic ${epic.key}: ${epic.title}`}>
+      <Icon name="mountain" strokeWidth={2.2} />
+      <span className="sr-only">Epic </span>
+      <span className="epic-strip-key">{epic.key}</span>
+      <span className="epic-strip-title">{epic.title}</span>
+    </h3>
+  );
 }
 
 // SortMenu: a column's sort, as an icon button with a drop-down of the orders it offers. It stays in
