@@ -1239,15 +1239,10 @@ label.check:has(> span) > input { margin-top: 0.2rem; }
 /* an archived or (shown) snoozed card fades, all but its tools */
 .gig-card:is(.archived, .snoozed) > :not(.card-bottom), .gig-card:is(.archived, .snoozed) .card-foot-row > :not(.card-tools), .gig-card:is(.archived, .snoozed) :is(.card-when, .card-foot > .people) { opacity: 0.55; }
 .gig-card.snoozed { border-style: dotted; }
-/* snooze on the card: the clock (a day) and its caret (the other choices), shown on hover and focus
-   where there is hover, so a resting card stays clean; always there on touch */
+/* snooze on the card: the clock (a day) and its caret (the other choices) */
 .card-snooze { display: inline-flex; align-items: center; }
 .card-tools .card-snooze-more { width: calc(var(--card-menu) * 0.62); }
 .card-tools .card-snooze-more svg { width: 0.75em; height: 0.75em; }
-@media (hover: hover) {
-  .card-snooze { opacity: 0; }
-  .gig-card:hover .card-snooze, .card-snooze:focus-within, .card-snooze.open { opacity: 1; }
-}
 .snooze-date { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.35rem 0.6rem 0.5rem; }
 .snooze-state { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; }
 .snooze-action { flex: none; }

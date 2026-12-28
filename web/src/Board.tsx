@@ -1722,14 +1722,14 @@ function Card({ gig, statuses, ws, showWs, labels, canWrite, canArchive, canReor
           <Icon name="archive" />
         </button>
       )}
-      {/* snooze: one click for a day, the caret for the other choices; shown on hover and focus where
-          there is hover. A snoozed card (snoozed gigs shown) has Unsnooze there instead, always in view */}
+      {/* snooze: one click for a day, the caret for the other choices. A snoozed card (snoozed gigs
+          shown) has Unsnooze there instead */}
       {gig.archived_at ? null : snooze ? (
         <button type="button" className="icon-button card-unsnooze" onClick={() => unsnoozeGig(gig, onChanged)} aria-label={`Unsnooze ${gig.key}`} data-tip="Unsnooze">
           <Icon name="clock" />
         </button>
       ) : (
-        <span className={"card-snooze" + (menu === "snooze" ? " open" : "")}>
+        <span className="card-snooze">
           <button type="button" className="icon-button" onClick={() => snoozeGig(gig, Date.now() + 86_400_000, onChanged)} aria-label={`Snooze ${gig.key} for 24 hours`} data-tip="Snooze for a day">
             <Icon name="clock" />
           </button>
