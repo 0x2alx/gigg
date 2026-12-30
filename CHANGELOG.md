@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-30)
+
+The main additions since 0.1.0: a summary on every gig, attachments, epics, snoozing, read marks in
+the Inbox, stale gigs, metrics, and PostgreSQL as an alternative to SQLite. The database migrates by
+itself on the first start, after a snapshot (SQLite only; back up PostgreSQL yourself first).
 
 - **A card's snooze button is always in view**: the clock and its caret at the bottom of a board card showed only while the pointer was on the card, which left a gap in its row of icons.
 - **An epic's gigs sit together on the board**: in a project's board order, a new gig goes right after the gigs of its epic in its column, and so does a gig that gets a parent under another epic or enters another column without a place picked for it (the panel, a card's menu, an agent, a drop on a collapsed column). A gig belongs to the nearest epic above it, at any depth and in any project of the workspace; with none of the epic's gigs in the column it is placed as before. It is only the default order: a card dragged elsewhere, or a move that names a position, stays where it was put, and existing gigs aren't reordered. Two or more adjacent cards of one epic get a slim strip above them with the epic's key and title in its colour (one band over the run in the rows layout), only in board order with one project in view and no gig filter. API: `GET /projects/{p}/board` returns `epics` (each with the ids of its gigs there; an epic you can't see is left out), and `POST /gigs/{id}/move` (MCP `move_gig`) to another status without `position` places by epic.
